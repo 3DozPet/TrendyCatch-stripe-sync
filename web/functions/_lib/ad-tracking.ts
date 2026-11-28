@@ -1,0 +1,116 @@
+// Shared across every place this project talks to an ad platform's
+// server-side events API.
+//
+// buildOrderContents() resolves Stripe checkout-session line items down to a
+// stable product id. TikTok's Events API and Meta's Conversions API both need
+// this, and it used to be duplicated per-platform — which is exactly how the
+// Nov 2026 TikTok bug happened (a blank Stripe product `metadata.product_id`
+// slipped through as `content_id: ""` because `?? "unknown"` only catches
+// null/undefined, not an empty string). Fixed once here so the fix can't
+// quietly go missing from one platform while present in the other.
+//
+// fireMetaCapiEvent() fires a single Meta Conversions API event. It's used
+// both for the Purchase event fired from the Stripe webhook
+// (stripe-sync-core.ts) and the InitiateCheckout event fired from
+// create-checkout.ts the moment a Stripe Checkout Session is created — so the
+// hashing and payload shape stay identical between the two.
+
+export interface OrderContent {
+  content_id: string
+  content_type: string
+  content_name: string
+  quantity: number
+  price: number
+}
+
+export function buildOrderContents(lineItems: any[]): OrderContent[] {
+  return (lineItems ?? []).map((li: any) => {
+    const product = li.price?.product
+    const metaProductId = typeof product === "object" ? product?.metadata?.product_id : undefined
+    // Trim it, and fall back to Stripe's own (always-present, never-blank)
+    // product id before the generic placeholder, so content_id is never
+    // blank and stays as close to a real, stable product identifier as
+    // possible.
+    const productId =
+      (typeof metaProductId === "string" && metaProductId.trim()) ||
+      (typeof product === "object" ? product?.id : undefined) ||
+      "unknown"
+    const productName = typeof product === "object" && product?.name ? product.name : li.description ?? "Item"
+    return {
+      content_id: productId,
+      content_type: "product",
+      content_name: productName,
+      quantity: li.quantity ?? 1,
+      price: (li.price?.unit_amount ?? 0) / 100,
+    }
+  })
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const data = new TextEncoder().encode(input)
+  const digest = await crypto.subtle.digest("SHA-256", data)
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")
+}
+
+export async function hashForMeta(v?: string): Promise<string | undefined> {
+  return v ? await sha256Hex(v.trim().toLowerCase()) : undefined
+}
+
+export async function fireMetaCapiEvent(opts: {
+  pixelId: string
+  accessToken: string
+  eventName: string
+  eventId: string
+  url: string
+  email?: string
+  phone?: string
+  ip?: string
+  userAgent?: string
+  value?: number
+  currency?: string
+  contents?: OrderContent[]
+}) {
+  const body = {
+    data: [
+      {
+        event_name: opts.eventName,
+        event_time: Math.floor(Date.now() / 1000),
+        event_id: opts.eventId,
+        action_source: "website",
+        event_source_url: opts.url,
+        user_data: {
+          em: opts.email ? [await hashForMeta(opts.email)] : undefined,
+          ph: opts.phone ? [await hashForMeta(opts.phone)] : undefined,
+          client_ip_address: opts.ip,
+          client_user_agent: opts.userAgent,
+        },
+        custom_data: {
+          currency: opts.currency,
+          value: opts.value,
+          // Needed for Meta's catalog/dynamic-ads matching and content-level
+          // optimization — previously only sent on TikTok's Purchase event,
+          // never on Meta's.
+          content_type: opts.contents?.length ? "product" : undefined,
+          content_ids: opts.contents?.map((c) => c.content_id),
+          contents: opts.contents?.map((c) => ({
+            id: c.content_id,
+            quantity: c.quantity,
+            item_price: c.price,
+          })),
+        },
+      },
+    ],
+  }
+  try {
+    const res = await fetch(`https://graph.facebook.com/v21.0/${opts.pixelId}/events?access_token=${opts.accessToken}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    })
+    const json: any = await res.json()
+    if (json.error) console.error(`Meta Conversions API error (${opts.eventName}):`, JSON.stringify(json.error))
+    else console.log(`Meta ${opts.eventName} event sent:`, opts.eventId)
+  } catch (err) {
+    console.error(`Meta Conversions API call failed (${opts.eventName}):`, (err as Error).message)
+  }
+}

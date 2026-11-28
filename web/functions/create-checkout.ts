@@ -4,10 +4,14 @@
 // Collects full name, email, phone and shipping address on Stripe's own page,
 // and records the chosen variant so it shows up on the synced Shopify order.
 
+import { fireMetaCapiEvent } from "./_lib/ad-tracking"
+
 interface Env {
   STRIPE_SECRET_KEY: string
   SITE_URL?: string
   ORDERS_KV?: KVNamespace
+  META_CAPI_ACCESS_TOKEN?: string
+  META_PIXEL_ID?: string
 }
 
 // Welcome coupon (issued by /subscribe): 10% off the first 30.00 of the item
@@ -38,7 +42,19 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return json({ error: "Server misconfigured: missing STRIPE_SECRET_KEY" }, 500)
   }
 
-  let body: { productId?: string; variantSku?: string; country?: string; source?: string; landingUrl?: string; couponCode?: string }
+  let body: {
+    productId?: string
+    variantSku?: string
+    country?: string
+    source?: string
+    landingUrl?: string
+    couponCode?: string
+    // Generated client-side (the same id the browser passes as fbq's
+    // eventID on its own InitiateCheckout pixel call) so the client pixel
+    // and this server-side Conversions API call dedupe as one Meta event
+    // instead of being counted twice.
+    metaEventId?: string
+  }
   try {
     body = await request.json()
   } catch {
@@ -112,6 +128,39 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   const currency = CURRENCY_BY_COUNTRY[country]
+
+  // Server-side Meta InitiateCheckout, fired the moment a Checkout Session is
+  // about to be created — this is the one funnel step the browser can't be
+  // fully trusted to report alone (an ad blocker or Safari's ITP can drop the
+  // client-side pixel call entirely). Deliberately not awaited inline:
+  // context.waitUntil lets it finish after the response is sent, so a slow
+  // or failing Meta API call never adds latency to checkout, and
+  // fireMetaCapiEvent already swallows its own errors.
+  const metaEventId = typeof body.metaEventId === "string" && body.metaEventId.trim() ? body.metaEventId.trim().slice(0, 100) : undefined
+  if (env.META_CAPI_ACCESS_TOKEN && env.META_PIXEL_ID && metaEventId) {
+    context.waitUntil(
+      fireMetaCapiEvent({
+        pixelId: env.META_PIXEL_ID,
+        accessToken: env.META_CAPI_ACCESS_TOKEN,
+        eventName: "InitiateCheckout",
+        eventId: metaEventId,
+        url: landingUrl || siteUrl,
+        ip: request.headers.get("x-forwarded-for") ?? undefined,
+        userAgent: request.headers.get("user-agent") ?? undefined,
+        value: unitPrice,
+        currency,
+        contents: [
+          {
+            content_id: product.id,
+            content_type: "product",
+            content_name: product.title,
+            quantity: 1,
+            price: unitPrice,
+          },
+        ],
+      }),
+    )
+  }
 
   // Welcome coupon. A code is single-use: "unused" can be redeemed; "pending"
   // means an earlier checkout was started with it, so that session is looked
