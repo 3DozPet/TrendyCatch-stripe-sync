@@ -94,21 +94,22 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   for (const row of rows) {
     const country = row.country ?? "UNKNOWN"
     byCountry[country] = (byCountry[country] ?? 0) + 1
-    // The map only needs a stable per-heartbeat id and a point to plot —
-    // drop entries Cloudflare couldn't geolocate rather than guessing.
-    if (typeof row.lat === "number" && typeof row.lon === "number") {
-      visitors.push({
-        id: row.visitor_id,
-        country,
-        city: row.city ?? undefined,
-        region: row.region ?? undefined,
-        postalCode: row.postal_code ?? undefined,
-        lat: row.lat,
-        lon: row.lon,
-        page: row.page ?? undefined,
-        ts: row.last_seen_at,
-      })
-    }
+    // Every live visitor goes in the list now, not just ones Cloudflare could
+    // plot a lat/lon for — the admin map's "who's looking at what, from
+    // where" swatches need country+page for all of them, even the rare ones
+    // with no coordinates. lat/lon stay optional; the map still only drops a
+    // pin for visitors that have them (see renderLiveMap in admin.html).
+    visitors.push({
+      id: row.visitor_id,
+      country,
+      city: row.city ?? undefined,
+      region: row.region ?? undefined,
+      postalCode: row.postal_code ?? undefined,
+      lat: typeof row.lat === "number" ? row.lat : undefined,
+      lon: typeof row.lon === "number" ? row.lon : undefined,
+      page: row.page ?? undefined,
+      ts: row.last_seen_at,
+    })
   }
 
   return json({ count: rows.length, byCountry, visitors })
