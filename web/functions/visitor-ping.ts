@@ -1,23 +1,32 @@
 // POST /visitor-ping
-// A tiny heartbeat the landing page (index.html) sends every ~20s while
-// someone has it open, so the admin dashboard can show "who's live on the
-// page right now" — the same kind of thing Shopify's Live View shows.
-// Writes one short-lived KV entry per visitor session; entries expire on
-// their own (~45s) if the heartbeat stops, so "live" always means "actually
-// still here", never a stale count.
+// A tiny heartbeat the landing page (index.html) and product page
+// (product.html) send every ~20s while someone has it open, so the admin
+// dashboard can show "who's live on the page right now" — the same kind of
+// thing Shopify's Live View shows.
+//
+// Stored in D1 (ORDERS_DB), not Workers KV. KV is eventually consistent
+// across Cloudflare's edge network — a write can take up to ~60s to become
+// visible from a different location — and the old version wrote heartbeats
+// to KV with a 60s TTL (KV's own minimum). That meant an entry could expire
+// before a read from the admin dashboard, in another region, ever saw it,
+// so "Live on site" stayed at 0 even with real traffic. D1 reads see the
+// latest write immediately, so it doesn't have that race.
+//
+// One row per visitor (upserted on every ping), so this never grows
+// unbounded; live-visitors.ts also prunes rows that have gone stale.
 //
 // Country (plus a rough lat/lon for the admin's live world map) comes from
 // Cloudflare's own edge geolocation (request.cf), not anything the client
-// claims, so it can't be spoofed by the page. The lat/lon Cloudflare gives us
-// is GeoIP-derived (city/ISP-level, not GPS) — plenty precise for a dot on a
+// claims, so it can't be spoofed. The lat/lon Cloudflare gives us is
+// GeoIP-derived (city/ISP-level, not GPS) — plenty precise for a dot on a
 // dashboard map, nowhere near precise enough to find anyone.
 
 interface Env {
-  ORDERS_KV?: KVNamespace
+  ORDERS_DB?: D1Database
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
-  if (!env.ORDERS_KV) return new Response("ok", { status: 200 })
+  if (!env.ORDERS_DB) return new Response("ok", { status: 200 })
 
   let body: { visitorId?: string; page?: string } = {}
   try {
@@ -34,21 +43,34 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     | undefined
   const lat = cf?.latitude ? Number(cf.latitude) : NaN
   const lon = cf?.longitude ? Number(cf.longitude) : NaN
-  const entry = {
-    country: cf?.country ?? "UNKNOWN",
-    city: cf?.city || undefined,
-    lat: Number.isFinite(lat) ? lat : undefined,
-    lon: Number.isFinite(lon) ? lon : undefined,
-    page: (body.page || "/").slice(0, 200),
-    ts: Date.now(),
-  }
+  const country = cf?.country ?? "UNKNOWN"
+  const city = cf?.city || null
+  const page = (body.page || "/").slice(0, 200)
 
   try {
-    // 60s is Cloudflare KV's minimum TTL. The client pings every ~20s, so a
-    // visitor stays "live" for a couple of missed beats before dropping off.
-    await env.ORDERS_KV.put(`visitor:${visitorId}`, JSON.stringify(entry), { expirationTtl: 60 })
+    await env.ORDERS_DB.prepare(
+      `INSERT INTO live_visitors (visitor_id, country, city, lat, lon, page, last_seen_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(visitor_id) DO UPDATE SET
+         country = excluded.country,
+         city = excluded.city,
+         lat = excluded.lat,
+         lon = excluded.lon,
+         page = excluded.page,
+         last_seen_at = excluded.last_seen_at`,
+    )
+      .bind(
+        visitorId,
+        country,
+        city,
+        Number.isFinite(lat) ? lat : null,
+        Number.isFinite(lon) ? lon : null,
+        page,
+        Date.now(),
+      )
+      .run()
   } catch (err) {
-    console.error("visitor-ping KV write failed:", (err as Error).message)
+    console.error("visitor-ping D1 write failed:", (err as Error).message)
   }
 
   return new Response("ok", { status: 200 })

@@ -2,92 +2,93 @@
 // Polled by /admin.html to show a Shopify-Live-View-style "N live on the
 // page right now" count, broken down by country, plus a per-visitor list
 // (id/lat/lon/country/city) that the Home tab's live world map plots as
-// pins. Counts the still-valid (not yet expired) visitor:* heartbeat
-// entries written by visitor-ping.ts.
+// pins. Reads the still-fresh rows of the live_visitors D1 table written by
+// visitor-ping.ts.
 //
-// Unlike admin-orders/admin-subscribers, this one genuinely needs list() —
-// visitor heartbeats come from many independent page loads, with no single
-// writer that could maintain a rolling count instead. But Workers KV's free
-// plan caps list() at 1,000 calls/day account-wide, and this endpoint is
-// polled every 5s by admin.html, which alone would exceed that in well
-// under an hour (it's what was causing every list()-based endpoint,
-// including the order feed, to start 500ing with "KV list() limit exceeded
-// for the day"). So the real list()+get() scan only runs once every
-// CACHE_TTL_MS; every poll in between is served the cached snapshot via a
-// single get() on "visitors:snapshot". Worst case, even left open 24/7, this
-// is 86400s / 45s ≈ 1,920 recomputes/day — comfortably under budget once
-// admin-orders and admin-subscribers (together far bigger consumers) no
-// longer call list() at all.
+// This used to scan Workers KV with list(), but KV is eventually consistent
+// across Cloudflare's edge — a write can take up to ~60s to reach another
+// location — and the heartbeats were stored with a 60s TTL (KV's own
+// minimum). So an entry could expire before this endpoint, read from a
+// different region, ever saw it: "Live on site" stayed at 0 even with real
+// ad traffic landing on the pages. D1 doesn't have that propagation lag, so
+// a simple "last_seen_at within the live window" query is both correct and
+// fast — no need for KV's list()-quota workaround or the 45s snapshot cache
+// that used to sit in front of it.
 
 import { hasValidSession } from "./_lib/auth"
 
 interface Env {
   ORDERS_KV?: KVNamespace
+  ORDERS_DB?: D1Database
 }
 
-const SNAPSHOT_KEY = "visitors:snapshot"
-const CACHE_TTL_MS = 45_000
+// How long since the last heartbeat a visitor still counts as "live". The
+// client pings every ~20s, so this gives a couple of missed beats of grace
+// before someone drops off the count.
+const LIVE_WINDOW_MS = 45_000
+// Rows older than this are deleted outright so the table doesn't grow
+// unbounded — well past LIVE_WINDOW_MS so it never races the count above.
+const PRUNE_WINDOW_MS = 5 * 60_000
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.ORDERS_KV) {
-    return json({ count: 0, byCountry: {}, error: "ORDERS_KV not bound" })
+    return json({ count: 0, byCountry: {}, visitors: [], error: "ORDERS_KV not bound" })
   }
 
   if (!(await hasValidSession(request, env.ORDERS_KV))) {
     return json({ error: "unauthorized" }, 401)
   }
 
-  const cachedRaw = await env.ORDERS_KV.get(SNAPSHOT_KEY)
-  if (cachedRaw) {
-    try {
-      const cached = JSON.parse(cachedRaw)
-      if (Date.now() - Number(cached.computedAt ?? 0) < CACHE_TTL_MS) {
-        return json({ count: cached.count, byCountry: cached.byCountry, visitors: cached.visitors ?? [] })
-      }
-    } catch {
-      // fall through and recompute
-    }
+  if (!env.ORDERS_DB) {
+    return json({ count: 0, byCountry: {}, visitors: [], error: "ORDERS_DB not bound" })
   }
 
-  const list = await env.ORDERS_KV.list({ prefix: "visitor:", limit: 500 })
+  const now = Date.now()
+
+  // Opportunistic cleanup — cheap, and keeps the table from growing forever.
+  // Safe to run on every poll: it only ever removes rows well outside the
+  // live window, never ones this request is about to count.
+  try {
+    await env.ORDERS_DB.prepare(`DELETE FROM live_visitors WHERE last_seen_at < ?`).bind(now - PRUNE_WINDOW_MS).run()
+  } catch (err) {
+    console.error("live_visitors prune failed:", (err as Error).message)
+  }
+
+  const result = await env.ORDERS_DB.prepare(
+    `SELECT visitor_id, country, city, lat, lon, last_seen_at FROM live_visitors WHERE last_seen_at >= ?`,
+  )
+    .bind(now - LIVE_WINDOW_MS)
+    .all()
+  const rows = (result.results || []) as Array<{
+    visitor_id: string
+    country: string | null
+    city: string | null
+    lat: number | null
+    lon: number | null
+    last_seen_at: number
+  }>
+
   const byCountry: Record<string, number> = {}
   const visitors: Array<{ id: string; country: string; city?: string; lat?: number; lon?: number; ts: number }> = []
-  let count = 0
 
-  for (const k of list.keys) {
-    const raw = await env.ORDERS_KV.get(k.name)
-    if (!raw) continue // already expired between list() and get()
-    try {
-      const entry = JSON.parse(raw)
-      const country = entry.country ?? "UNKNOWN"
-      byCountry[country] = (byCountry[country] ?? 0) + 1
-      count += 1
-      // The map only needs a stable per-heartbeat id and a point to plot —
-      // drop entries Cloudflare couldn't geolocate rather than guessing.
-      if (typeof entry.lat === "number" && typeof entry.lon === "number") {
-        visitors.push({
-          id: k.name.slice("visitor:".length),
-          country,
-          city: entry.city,
-          lat: entry.lat,
-          lon: entry.lon,
-          ts: entry.ts ?? Date.now(),
-        })
-      }
-    } catch {
-      // skip malformed entry
+  for (const row of rows) {
+    const country = row.country ?? "UNKNOWN"
+    byCountry[country] = (byCountry[country] ?? 0) + 1
+    // The map only needs a stable per-heartbeat id and a point to plot —
+    // drop entries Cloudflare couldn't geolocate rather than guessing.
+    if (typeof row.lat === "number" && typeof row.lon === "number") {
+      visitors.push({
+        id: row.visitor_id,
+        country,
+        city: row.city ?? undefined,
+        lat: row.lat,
+        lon: row.lon,
+        ts: row.last_seen_at,
+      })
     }
   }
 
-  try {
-    await env.ORDERS_KV.put(SNAPSHOT_KEY, JSON.stringify({ count, byCountry, visitors, computedAt: Date.now() }), {
-      expirationTtl: 120,
-    })
-  } catch (err) {
-    console.error("visitors:snapshot cache write failed (count still returned this request):", (err as Error).message)
-  }
-
-  return json({ count, byCountry, visitors })
+  return json({ count: rows.length, byCountry, visitors })
 }
 
 function json(data: unknown, status = 200): Response {

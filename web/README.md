@@ -98,6 +98,22 @@ If `ORDERS_KV` isn't bound, the site still works end-to-end — orders still
 sync to Shopify and pixels still fire — `admin.html` just won't show
 anything, since that binding only feeds the live-order-sound dashboard.
 
+### Applying a new D1 migration
+
+Order history/customers, and the live-visitor heartbeat (`visitor-ping.ts` /
+`live-visitors.ts`), are stored in the `ORDERS_DB` D1 database, under
+`web/migrations/`. A new `.sql` file there isn't applied automatically on
+deploy — run it once yourself after merging:
+
+```
+npx wrangler d1 migrations apply trendycatch-orders --remote
+```
+
+(run from the `web/` directory, logged in to the right Cloudflare account).
+Until a migration is applied, the feature it adds fails safe — e.g. with no
+`live_visitors` table yet, `/visitor-ping` and `/live-visitors` will error
+on every call rather than show live data.
+
 ## Deploying
 
 No `CLOUDFLARE_API_TOKEN` is available in the environment this was built in,
