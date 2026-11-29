@@ -55,7 +55,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const result = await env.ORDERS_DB.prepare(
-    `SELECT visitor_id, country, city, lat, lon, last_seen_at FROM live_visitors WHERE last_seen_at >= ?`,
+    `SELECT visitor_id, country, city, lat, lon, page, last_seen_at FROM live_visitors WHERE last_seen_at >= ?`,
   )
     .bind(now - LIVE_WINDOW_MS)
     .all()
@@ -65,11 +65,24 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     city: string | null
     lat: number | null
     lon: number | null
+    page: string | null
     last_seen_at: number
   }>
 
   const byCountry: Record<string, number> = {}
-  const visitors: Array<{ id: string; country: string; city?: string; lat?: number; lon?: number; ts: number }> = []
+  // `page` rides along so the admin map's live-activity toast can say what a
+  // visitor is actually looking at (e.g. "Viewing Heated Period Relief Belt"),
+  // the way Shopify's Live View corner widget shows "Page view" — ours can be
+  // more specific since visitor-ping.ts already captures the page/product path.
+  const visitors: Array<{
+    id: string
+    country: string
+    city?: string
+    lat?: number
+    lon?: number
+    page?: string
+    ts: number
+  }> = []
 
   for (const row of rows) {
     const country = row.country ?? "UNKNOWN"
@@ -83,6 +96,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
         city: row.city ?? undefined,
         lat: row.lat,
         lon: row.lon,
+        page: row.page ?? undefined,
         ts: row.last_seen_at,
       })
     }
