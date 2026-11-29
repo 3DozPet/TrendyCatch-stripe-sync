@@ -1544,7 +1544,12 @@
           "a": "Shipping is free. You'll get a tracking link by email once your order ships."
         }
       ]
-    }
+    },
+    "shipsTo": [
+      "AU",
+      "CA",
+      "US"
+    ]
   },
   {
     "id": "vacuum-zipper-storage-bags",
