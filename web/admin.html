@@ -802,45 +802,38 @@ document.getElementById("soundBtn").addEventListener("click", async () => {
   }
 });
 
-// A continuous metallic bicycle-bell ring, lasting half a second — three
-// overlapping bell tones with a tremolo wobble layered on top for a
-// "ring-ring" register-bell feel rather than a plain struck note.
+// A two-note ascending register-bell "cha-ching" — a bright struck note
+// followed by a slightly higher, longer-ringing note, each with metallic
+// overtones so it reads as a cash-register bell rather than a plain beep.
 function playChime() {
   if (!audioCtx || audioCtx.state !== "running") return;
   const now = audioCtx.currentTime;
-  const duration = 0.5;
-  const tremolo = audioCtx.createGain();
-  tremolo.gain.setValueAtTime(0.65, now);
-  tremolo.connect(audioCtx.destination);
+  const master = audioCtx.createGain();
+  master.gain.setValueAtTime(0.8, now);
+  master.connect(audioCtx.destination);
 
-  const lfo = audioCtx.createOscillator();
-  const depth = audioCtx.createGain();
-  lfo.type = "sine";
-  lfo.frequency.setValueAtTime(25, now);
-  lfo.frequency.exponentialRampToValueAtTime(15, now + duration);
-  depth.gain.value = 0.35;
-  lfo.connect(depth);
-  depth.connect(tremolo.gain);
-  lfo.start(now);
-  lfo.stop(now + duration);
+  function strike(startAt, fundamental, duration, level) {
+    // Fundamental plus two inharmonic overtones gives the bright,
+    // slightly metallic "coin bell" timbre of a cash register strike.
+    [[fundamental, level], [fundamental * 2.41, level * 0.4], [fundamental * 3.76, level * 0.18]]
+      .forEach(([frequency, peak]) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(frequency, startAt);
+        gain.gain.setValueAtTime(0.0001, startAt);
+        gain.gain.exponentialRampToValueAtTime(peak, startAt + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(startAt);
+        osc.stop(startAt + duration + 0.02);
+      });
+  }
 
-  // Three overlapping bells, each with metallic overtones, ring together.
-  [2637, 2793, 3136].flatMap((base) =>
-    [[base, 0.05], [base * 2.76, 0.02], [base * 4.1, 0.01]]
-  ).forEach(([frequency, level]) => {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(frequency, now);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(level, now + 0.005);
-    gain.gain.setValueAtTime(level, now + duration - 0.2);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
-    gain.connect(tremolo);
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
-  });
+  // "Cha" — short bright strike, then "Ching" — higher note that rings on.
+  strike(now, 1567.98 /* G6 */, 0.22, 0.22);
+  strike(now + 0.1, 2093.0 /* C7 */, 0.45, 0.24);
 }
 
 function sourceClass(code) {
