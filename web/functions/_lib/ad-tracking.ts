@@ -66,6 +66,12 @@ export async function fireMetaCapiEvent(opts: {
   phone?: string
   ip?: string
   userAgent?: string
+  // Meta's Click ID and Browser ID — read from the _fbc/_fbp cookies (or
+  // fbc rebuilt from a bare fbclid) in the browser and forwarded here so
+  // server-side events carry the same match keys as the client pixel.
+  // Never hashed — Meta requires these in plaintext.
+  fbc?: string
+  fbp?: string
   value?: number
   currency?: string
   contents?: OrderContent[]
@@ -83,6 +89,8 @@ export async function fireMetaCapiEvent(opts: {
           ph: opts.phone ? [await hashForMeta(opts.phone)] : undefined,
           client_ip_address: opts.ip,
           client_user_agent: opts.userAgent,
+          fbc: opts.fbc,
+          fbp: opts.fbp,
         },
         custom_data: {
           currency: opts.currency,
