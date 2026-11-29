@@ -546,10 +546,14 @@ function fireViewContent(product) {
   if (window.__tcTtq) window.__tcTtq.track("ViewContent", { content_id: product.id, content_name: product.title, value: product.prices[currentCountry] });
 }
 
-function fireInitiateCheckout(product) {
+function fireInitiateCheckout(product, metaEventId) {
   const value = product.prices[currentCountry];
   const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : "AUD";
-  if (window.__tcFbq) window.__tcFbq("track", "InitiateCheckout", { content_ids: [product.id], content_name: product.title, currency, value });
+  // metaEventId is also sent to /create-checkout, which fires the matching
+  // server-side Meta Conversions API InitiateCheckout event with the same
+  // event_id — Meta dedupes the two into a single event instead of counting
+  // this action twice.
+  if (window.__tcFbq) window.__tcFbq("track", "InitiateCheckout", { content_ids: [product.id], content_name: product.title, currency, value }, metaEventId ? { eventID: metaEventId } : undefined);
   if (window.__tcTtq) window.__tcTtq.track("InitiateCheckout", { content_id: product.id, content_name: product.title, value, currency });
   if (window.__tcGtag) window.__tcGtag("event", "begin_checkout", { currency, value, items: [{ item_id: product.id, item_name: product.title }] });
 }
@@ -732,8 +736,9 @@ async function handleBuy(btn) {
   const originalText = btn.textContent;
   btn.textContent = "Loading…";
 
+  const metaEventId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
   fireAddToCart(product);
-  fireInitiateCheckout(product);
+  fireInitiateCheckout(product, metaEventId);
 
   try {
     const res = await fetch("/create-checkout", {
@@ -745,6 +750,7 @@ async function handleBuy(btn) {
         country: currentCountry,
         source: visitorSource,
         landingUrl: location.href,
+        metaEventId,
       }),
     });
     const data = await res.json();

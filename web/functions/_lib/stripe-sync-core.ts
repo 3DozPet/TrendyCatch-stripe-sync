@@ -16,6 +16,7 @@
 // code and writing into the same D1/KV-backed dashboard.
 
 import { recordOrderHistory } from "./stripe-orders"
+import { buildOrderContents, fireMetaCapiEvent } from "./ad-tracking"
 
 export interface AccountConfig {
   // Short machine key distinguishing this account in KV/tags, e.g. "1", "2".
@@ -398,30 +399,9 @@ export async function handleStripeOrderSync(
   const clientIp = request.headers.get("x-forwarded-for") ?? undefined
   const clientUserAgent = request.headers.get("user-agent") ?? undefined
 
-  const tiktokContents = (session.line_items?.data ?? []).map((li: any) => {
-    const product = li.price?.product
-    const metaProductId = typeof product === "object" ? product?.metadata?.product_id : undefined
-    // TikTok's diagnostics flag a Purchase event whose content_id is empty or
-    // whitespace-only. `metadata.product_id` is sometimes left blank ("") on
-    // a Stripe product, and `?? "unknown"` only catches null/undefined — not
-    // an empty string — so a blank metadata value was slipping straight
-    // through as content_id: "". Trim it, and fall back to Stripe's own
-    // (always-present, never-blank) product id before the generic
-    // placeholder, so content_id is never blank and stays as close to a
-    // real, stable product identifier as possible.
-    const productId =
-      (typeof metaProductId === "string" && metaProductId.trim()) ||
-      (typeof product === "object" ? product?.id : undefined) ||
-      "unknown"
-    const productName = typeof product === "object" && product?.name ? product.name : li.description ?? "Item"
-    return {
-      content_id: productId,
-      content_type: "product",
-      content_name: productName,
-      quantity: li.quantity ?? 1,
-      price: (li.price?.unit_amount ?? 0) / 100,
-    }
-  })
+  // Shared by TikTok's Events API and Meta's Conversions API below — see
+  // ad-tracking.ts for why this resolution lives in one place.
+  const orderContents = buildOrderContents(session.line_items?.data ?? [])
 
   if (env.TIKTOK_ACCESS_TOKEN && env.TIKTOK_PIXEL_CODE) {
     await fireTikTokPurchaseEvent({
@@ -435,16 +415,17 @@ export async function handleStripeOrderSync(
       url: landingUrl,
       ip: clientIp,
       userAgent: clientUserAgent,
-      contents: tiktokContents,
+      contents: orderContents,
     })
   } else {
     console.log(`[${account.accountLabel}] TikTok Events API not configured — skipped`)
   }
 
   if (env.META_CAPI_ACCESS_TOKEN && env.META_PIXEL_ID) {
-    await fireMetaPurchaseEvent({
+    await fireMetaCapiEvent({
       pixelId: env.META_PIXEL_ID,
       accessToken: env.META_CAPI_ACCESS_TOKEN,
+      eventName: "Purchase",
       eventId: tagSessionId,
       email: customerDetails?.email,
       phone: customerDetails?.phone ?? undefined,
@@ -453,6 +434,10 @@ export async function handleStripeOrderSync(
       url: landingUrl,
       ip: clientIp,
       userAgent: clientUserAgent,
+      // Previously missing entirely — Meta needs content_ids/contents for
+      // catalog/dynamic-ads matching and content-level optimization, same
+      // class of gap as the TikTok content_id bug fixed in PR #27.
+      contents: orderContents,
     })
   } else {
     console.log(`[${account.accountLabel}] Meta Conversions API not configured — skipped`)
@@ -705,51 +690,6 @@ async function fireTikTokPurchaseEvent(opts: {
     else console.log("TikTok Purchase event sent:", opts.eventId)
   } catch (err) {
     console.error("TikTok Events API call failed:", (err as Error).message)
-  }
-}
-
-async function fireMetaPurchaseEvent(opts: {
-  pixelId: string
-  accessToken: string
-  eventId: string
-  email?: string
-  phone?: string
-  value: number
-  currency: string
-  url: string
-  ip?: string
-  userAgent?: string
-}) {
-  const hash = async (v?: string) => (v ? await sha256Hex(v.trim().toLowerCase()) : undefined)
-  const body = {
-    data: [
-      {
-        event_name: "Purchase",
-        event_time: Math.floor(Date.now() / 1000),
-        event_id: opts.eventId,
-        action_source: "website",
-        event_source_url: opts.url,
-        user_data: {
-          em: opts.email ? [await hash(opts.email)] : undefined,
-          ph: opts.phone ? [await hash(opts.phone)] : undefined,
-          client_ip_address: opts.ip,
-          client_user_agent: opts.userAgent,
-        },
-        custom_data: { currency: opts.currency, value: opts.value },
-      },
-    ],
-  }
-  try {
-    const res = await fetch(`https://graph.facebook.com/v21.0/${opts.pixelId}/events?access_token=${opts.accessToken}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    })
-    const json: any = await res.json()
-    if (json.error) console.error("Meta Conversions API error:", JSON.stringify(json.error))
-    else console.log("Meta Purchase event sent:", opts.eventId)
-  } catch (err) {
-    console.error("Meta Conversions API call failed:", (err as Error).message)
   }
 }
 
