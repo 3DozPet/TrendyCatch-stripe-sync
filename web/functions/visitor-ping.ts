@@ -51,6 +51,20 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const postalCode = cf?.postalCode || null
   const page = (body.page || "/").slice(0, 200)
 
+  // Looked up before the upsert below so we can tell a genuinely new page
+  // view (new visitor, or they navigated somewhere else) apart from just
+  // another ~20s heartbeat on the same page — only the former gets logged to
+  // product_view_events, the historical "who looked at what, from where" log.
+  let previousPage: string | null = null
+  try {
+    const existing = await env.ORDERS_DB.prepare(`SELECT page FROM live_visitors WHERE visitor_id = ?`)
+      .bind(visitorId)
+      .first<{ page: string | null }>()
+    previousPage = existing ? existing.page : null
+  } catch (err) {
+    console.error("visitor-ping prior-page lookup failed:", (err as Error).message)
+  }
+
   try {
     await env.ORDERS_DB.prepare(
       `INSERT INTO live_visitors (visitor_id, country, city, region, postal_code, lat, lon, page, last_seen_at)
@@ -79,6 +93,16 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       .run()
   } catch (err) {
     console.error("visitor-ping D1 write failed:", (err as Error).message)
+  }
+
+  if (previousPage === null || previousPage !== page) {
+    try {
+      await env.ORDERS_DB.prepare(`INSERT INTO product_view_events (ts, country, region, page) VALUES (?, ?, ?, ?)`)
+        .bind(Date.now(), country, region, page)
+        .run()
+    } catch (err) {
+      console.error("product_view_events insert failed:", (err as Error).message)
+    }
   }
 
   return new Response("ok", { status: 200 })

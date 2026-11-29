@@ -165,8 +165,28 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .live-map-focus {
   position:absolute; top:12px; left:12px; z-index:3;
   display:flex; flex-direction:column; gap:6px; align-items:flex-start;
-  pointer-events:none; max-width:min(62%, 230px);
+  pointer-events:none; max-width:min(68%, 250px);
 }
+.live-map-focus.hidden { display:none; }
+.live-map-focus-controls { display:flex; gap:4px; pointer-events:auto; }
+.live-map-focus-ctrl-btn {
+  display:flex; align-items:center; justify-content:center; width:22px; height:22px;
+  border:1px solid rgba(99,102,241,.18); border-radius:7px; background:rgba(255,255,255,.92);
+  color:var(--muted); cursor:pointer; padding:0; box-shadow:0 2px 6px rgba(15,18,34,.08);
+}
+.live-map-focus-ctrl-btn:hover { color:var(--ink); background:#fff; }
+.live-map-focus-ctrl-btn svg { width:12px; height:12px; }
+.live-map-focus-rows { display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+.live-map-focus-show-btn {
+  position:absolute; top:12px; left:12px; z-index:3;
+  display:none; align-items:center; gap:6px; font-size:11px; font-weight:700;
+  color:var(--muted); background:rgba(255,255,255,.96); border:1px solid rgba(99,102,241,.14);
+  border-radius:999px; padding:5px 11px 5px 9px; cursor:pointer;
+  box-shadow:0 4px 12px rgba(15,18,34,.1), 0 1px 2px rgba(15,18,34,.05);
+}
+.live-map-focus-show-btn.visible { display:flex; }
+.live-map-focus-show-btn:hover { color:var(--ink); }
+.live-map-focus-show-btn svg { width:13px; height:13px; flex:none; }
 .live-map-focus-row {
   display:flex; align-items:center; gap:7px; background:rgba(255,255,255,.96);
   border:1px solid rgba(99,102,241,.14); border-radius:9px; padding:5px 10px 5px 8px;
@@ -566,7 +586,21 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
     </svg>
     <div class="live-map-pins" id="liveMapPins"></div>
     </div>
-    <div class="live-map-focus" id="liveMapFocus"></div>
+    <div class="live-map-focus" id="liveMapFocus">
+      <div class="live-map-focus-controls" id="liveMapFocusControls">
+        <button type="button" id="liveMapFocusHideBtn" class="live-map-focus-ctrl-btn" title="Hide swatches" aria-label="Hide swatches">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.52 13.52 0 0 0 2 12s3 8 10 8a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+        </button>
+        <button type="button" id="liveMapFocusClearBtn" class="live-map-focus-ctrl-btn" title="Clear all swatches" aria-label="Clear all swatches">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        </button>
+      </div>
+      <div class="live-map-focus-rows" id="liveMapFocusRows"></div>
+    </div>
+    <button type="button" id="liveMapFocusShowBtn" class="live-map-focus-show-btn" title="Show swatches" aria-label="Show swatches">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+      <span>Swatches</span>
+    </button>
     <div class="live-map-toast-stack" id="liveMapToasts"></div>
     <div class="live-map-empty" id="liveMapEmpty">No one on the site right now</div>
   </div>
@@ -615,6 +649,17 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
       <h3>Live visitors by country</h3>
       <div id="liveByCountry"></div>
     </div>
+  </div>
+  <div class="breakdown" id="productViewsPanel" style="margin-top:0;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px;">
+      <h3 style="margin:0;">Product views by country</h3>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input type="date" id="productViewsDate" style="font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);">
+        <button type="button" id="productViewsToday" class="header-btn">Today</button>
+      </div>
+    </div>
+    <p id="productViewsSummary" class="heading-sub" style="margin:0 0 10px;">Loading…</p>
+    <div id="productViewsList"></div>
   </div>
   <div class="breakdown" id="taxpanel">
     <h3>GST to lodge — Australia (10%) &amp; New Zealand (15%)</h3>
@@ -1037,26 +1082,139 @@ function liveMapFocusColor(label) {
 
 const LIVE_FOCUS_MAX_ROWS = 5;
 
+// Panel can be hidden, or cleared for one refresh cycle — both are saved so a
+// reload remembers the choice. "Hidden" stays off until the person brings it
+// back; "cleared" just skips rendering the NEXT update (the panel then goes
+// back to showing live data automatically, since it's a live-only snapshot).
+let liveMapFocusHidden = localStorage.getItem("liveMapFocusHidden") === "1";
+let liveMapFocusClearedOnce = false;
+
+function liveMapFocusSetHidden(hidden) {
+  liveMapFocusHidden = hidden;
+  try {
+    localStorage.setItem("liveMapFocusHidden", hidden ? "1" : "0");
+  } catch (e) {
+    // private browsing / storage disabled — just keep the in-memory state
+  }
+  const panel = document.getElementById("liveMapFocus");
+  const showBtn = document.getElementById("liveMapFocusShowBtn");
+  if (panel) panel.classList.toggle("hidden", hidden);
+  if (showBtn) showBtn.classList.toggle("visible", hidden);
+}
+
+// Tallies by country + product/page combined (not product alone) — "how many
+// visitors from which country are looking at what" in one glance.
 function updateLiveMapFocus(visitors) {
   const panel = document.getElementById("liveMapFocus");
-  if (!panel) return;
-  const counts = new Map();
-  for (const v of visitors || []) {
-    const label = liveMapFocusLabel(v.page);
-    counts.set(label, (counts.get(label) || 0) + 1);
+  const rowsEl = document.getElementById("liveMapFocusRows");
+  if (!panel || !rowsEl) return;
+  panel.classList.toggle("hidden", liveMapFocusHidden);
+  const showBtn = document.getElementById("liveMapFocusShowBtn");
+  if (showBtn) showBtn.classList.toggle("visible", liveMapFocusHidden);
+  if (liveMapFocusClearedOnce) {
+    liveMapFocusClearedOnce = false;
+    rowsEl.innerHTML = "";
+    return;
   }
-  const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, LIVE_FOCUS_MAX_ROWS);
-  panel.innerHTML = rows
+  const counts = new Map(); // "country|label" -> { country, label, count }
+  for (const v of visitors || []) {
+    const country = v.country || "UNKNOWN";
+    const label = liveMapFocusLabel(v.page);
+    const key = country + "|" + label;
+    const entry = counts.get(key) || { country, label, count: 0 };
+    entry.count += 1;
+    counts.set(key, entry);
+  }
+  const rows = [...counts.values()].sort((a, b) => b.count - a.count).slice(0, LIVE_FOCUS_MAX_ROWS);
+  rowsEl.innerHTML = rows
     .map(
-      ([label, count]) => `
+      ({ country, label, count }) => `
         <div class="live-map-focus-row">
-          <span class="live-map-focus-swatch" style="background:${liveMapFocusColor(label)}"></span>
+          <span class="live-map-focus-swatch" style="background:${liveMapFocusColor(country + "|" + label)}"></span>
           <span class="live-map-focus-count">${count}</span>
-          <span class="live-map-focus-label">${escapeHtml(label)}</span>
+          <span class="live-map-focus-label">${countryFlagEmoji(country)} ${escapeHtml(label)}</span>
         </div>`
     )
     .join("");
 }
+
+(function setupLiveMapFocusControls() {
+  const hideBtn = document.getElementById("liveMapFocusHideBtn");
+  const clearBtn = document.getElementById("liveMapFocusClearBtn");
+  const showBtn = document.getElementById("liveMapFocusShowBtn");
+  liveMapFocusSetHidden(liveMapFocusHidden);
+  hideBtn?.addEventListener("click", () => liveMapFocusSetHidden(true));
+  showBtn?.addEventListener("click", () => liveMapFocusSetHidden(false));
+  clearBtn?.addEventListener("click", () => {
+    liveMapFocusClearedOnce = true;
+    const rowsEl = document.getElementById("liveMapFocusRows");
+    if (rowsEl) rowsEl.innerHTML = "";
+  });
+})();
+
+// ---- "Product views by country" (Analytics tab) — the historical, pickable
+// counterpart to the live-only focus swatches above: reads the persisted
+// product_view_events log via /admin-product-views so a day (today, or any
+// past day within the 90-day retention window) can be checked, not just this
+// instant. ----
+function localDateInputValue(d) {
+  const tzOffsetMs = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - tzOffsetMs).toISOString().slice(0, 10);
+}
+// Turns a <input type="date"> value (a plain "YYYY-MM-DD", meant in the
+// browser's own local timezone) into that day's local-midnight-to-next-
+// midnight range in epoch ms, so "today" matches what the date picker shows
+// regardless of server/UTC time.
+function dayRangeMsFromDateInput(value) {
+  const [y, m, d] = String(value || "").split("-").map(Number);
+  if (!y || !m || !d) return null;
+  return {
+    from: new Date(y, m - 1, d, 0, 0, 0, 0).getTime(),
+    to: new Date(y, m - 1, d + 1, 0, 0, 0, 0).getTime(),
+  };
+}
+
+async function loadProductViews(dateValue) {
+  const summary = document.getElementById("productViewsSummary");
+  const list = document.getElementById("productViewsList");
+  if (!summary || !list) return;
+  const range = dayRangeMsFromDateInput(dateValue);
+  if (!range) { summary.textContent = "Pick a date to see that day's views."; list.innerHTML = ""; return; }
+  summary.textContent = "Loading…";
+  try {
+    const res = await fetch(`/admin-product-views?from=${range.from}&to=${range.to}`);
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json();
+    const rows = data.rows || [];
+    if (!rows.length) {
+      summary.textContent = "No product views logged for this day.";
+      list.innerHTML = "";
+      return;
+    }
+    summary.textContent = `${data.total} view${data.total === 1 ? "" : "s"} logged`;
+    list.innerHTML = rows
+      .map(
+        (r) =>
+          `<div class="breakdown-item"><span class="tag">${countryFlagEmoji(r.country)} ${escapeHtml(countryName(r.country))} — ${escapeHtml(liveMapFocusLabel(r.page))}</span><span class="num">${r.count}</span></div>`,
+      )
+      .join("");
+  } catch (e) {
+    summary.textContent = "Couldn't load product views — try again.";
+  }
+}
+
+(function setupProductViewsPanel() {
+  const dateInput = document.getElementById("productViewsDate");
+  const todayBtn = document.getElementById("productViewsToday");
+  if (!dateInput) return;
+  dateInput.value = localDateInputValue(new Date());
+  dateInput.addEventListener("change", () => loadProductViews(dateInput.value));
+  todayBtn?.addEventListener("click", () => {
+    dateInput.value = localDateInputValue(new Date());
+    loadProductViews(dateInput.value);
+  });
+  loadProductViews(dateInput.value);
+})();
 
 // ---- "Live activity" toast stack — auto-pops per new visitor / page change,
 // the way Shopify's Home page corner widget does, but with the actual
