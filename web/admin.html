@@ -792,6 +792,7 @@ document.getElementById("soundBtn").addEventListener("click", async () => {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     await audioCtx.resume();
     if (audioCtx.state !== "running") throw new Error("Audio is unavailable");
+    await loadChimeBuffer();
     soundEnabled = true;
     document.getElementById("soundBtn").textContent = "🔊 Sound on";
     playChime();
@@ -802,38 +803,29 @@ document.getElementById("soundBtn").addEventListener("click", async () => {
   }
 });
 
-// A two-note ascending register-bell "cha-ching" — a bright struck note
-// followed by a slightly higher, longer-ringing note, each with metallic
-// overtones so it reads as a cash-register bell rather than a plain beep.
+// Plays a real cash-register sound effect (/sounds/order-sound.mp3),
+// decoded once into an AudioBuffer and then replayed on every order.
+let chimeBuffer = null;
+let chimeBufferPromise = null;
+function loadChimeBuffer() {
+  if (chimeBufferPromise) return chimeBufferPromise;
+  chimeBufferPromise = fetch("/sounds/order-sound.mp3")
+    .then((res) => res.arrayBuffer())
+    .then((arr) => audioCtx.decodeAudioData(arr))
+    .then((buffer) => { chimeBuffer = buffer; return buffer; })
+    .catch((err) => { chimeBufferPromise = null; throw err; });
+  return chimeBufferPromise;
+}
+
 function playChime() {
-  if (!audioCtx || audioCtx.state !== "running") return;
-  const now = audioCtx.currentTime;
-  const master = audioCtx.createGain();
-  master.gain.setValueAtTime(0.8, now);
-  master.connect(audioCtx.destination);
-
-  function strike(startAt, fundamental, duration, level) {
-    // Fundamental plus two inharmonic overtones gives the bright,
-    // slightly metallic "coin bell" timbre of a cash register strike.
-    [[fundamental, level], [fundamental * 2.41, level * 0.4], [fundamental * 3.76, level * 0.18]]
-      .forEach(([frequency, peak]) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(frequency, startAt);
-        gain.gain.setValueAtTime(0.0001, startAt);
-        gain.gain.exponentialRampToValueAtTime(peak, startAt + 0.006);
-        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
-        osc.connect(gain);
-        gain.connect(master);
-        osc.start(startAt);
-        osc.stop(startAt + duration + 0.02);
-      });
-  }
-
-  // "Cha" — short bright strike, then "Ching" — higher note that rings on.
-  strike(now, 1567.98 /* G6 */, 0.22, 0.22);
-  strike(now + 0.1, 2093.0 /* C7 */, 0.45, 0.24);
+  if (!audioCtx || audioCtx.state !== "running" || !chimeBuffer) return;
+  const source = audioCtx.createBufferSource();
+  source.buffer = chimeBuffer;
+  const gain = audioCtx.createGain();
+  gain.gain.setValueAtTime(0.9, audioCtx.currentTime);
+  source.connect(gain);
+  gain.connect(audioCtx.destination);
+  source.start(0);
 }
 
 function sourceClass(code) {
