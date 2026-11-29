@@ -122,3 +122,63 @@ export async function fireMetaCapiEvent(opts: {
     console.error(`Meta Conversions API call failed (${opts.eventName}):`, (err as Error).message)
   }
 }
+
+// TikTok's Events API, generalized across every event name (Purchase,
+// AddToCart, ViewContent, …) instead of the one-off Purchase-only function
+// this replaced — see the file header: duplicating this per event is exactly
+// how the Nov 2026 content_id bug happened, so there's deliberately one
+// TikTok call site now, same as fireMetaCapiEvent above.
+export async function fireTikTokCapiEvent(opts: {
+  pixelCode: string
+  accessToken: string
+  eventName: string
+  eventId: string
+  email?: string
+  phone?: string
+  externalId?: string
+  value: number
+  currency: string
+  url: string
+  ip?: string
+  userAgent?: string
+  contents?: OrderContent[]
+}) {
+  const body = {
+    event_source: "web",
+    event_source_id: opts.pixelCode,
+    data: [
+      {
+        event: opts.eventName,
+        event_time: Math.floor(Date.now() / 1000),
+        event_id: opts.eventId,
+        user: {
+          email: await hashForMeta(opts.email),
+          phone: await hashForMeta(opts.phone),
+          external_id: await hashForMeta(opts.externalId),
+          ip: opts.ip,
+          user_agent: opts.userAgent,
+        },
+        properties: {
+          currency: opts.currency,
+          value: opts.value,
+          content_type: "product",
+          content_id: opts.contents?.[0]?.content_id,
+          contents: opts.contents,
+        },
+        page: { url: opts.url },
+      },
+    ],
+  }
+  try {
+    const res = await fetch("https://business-api.tiktok.com/open_api/v1.3/event/track/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Access-Token": opts.accessToken },
+      body: JSON.stringify(body),
+    })
+    const json: any = await res.json()
+    if (json.code !== 0) console.error(`TikTok Events API error (${opts.eventName}):`, JSON.stringify(json))
+    else console.log(`TikTok ${opts.eventName} event sent:`, opts.eventId)
+  } catch (err) {
+    console.error(`TikTok Events API call failed (${opts.eventName}):`, (err as Error).message)
+  }
+}
