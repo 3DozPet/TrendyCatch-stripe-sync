@@ -1439,8 +1439,8 @@
         "sku": "2PACKS",
         "label": "2 Packs (100 Patches)",
         "prices": {
-          "AU": 32.9,
-          "CA": 32.9,
+          "AU": 32.95,
+          "CA": 32.95,
           "NZ": 39.95,
           "US": 27.95
         },
@@ -1455,8 +1455,8 @@
         "sku": "3PACKS",
         "label": "3 Packs (150 Patches) — Best Value",
         "prices": {
-          "AU": 42.85,
-          "CA": 42.85,
+          "AU": 42.95,
+          "CA": 42.95,
           "NZ": 49.95,
           "US": 37.95
         },
