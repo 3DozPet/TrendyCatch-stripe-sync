@@ -54,13 +54,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // and this server-side Conversions API call dedupe as one Meta event
     // instead of being counted twice.
     metaEventId?: string
-    // Meta's Click ID / Browser ID, read from the _fbc/_fbp cookies in the
-    // browser (see getMetaClickIds() in index.html/product.html). Forwarded
-    // to the InitiateCheckout Conversions API call below and also stashed in
-    // this Checkout Session's metadata so the Stripe webhook can attach the
-    // same values to the later Purchase event.
-    metaFbc?: string
-    metaFbp?: string
   }
   try {
     body = await request.json()
@@ -144,10 +137,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // or failing Meta API call never adds latency to checkout, and
   // fireMetaCapiEvent already swallows its own errors.
   const metaEventId = typeof body.metaEventId === "string" && body.metaEventId.trim() ? body.metaEventId.trim().slice(0, 100) : undefined
-  // Stripe metadata values are capped at 500 chars each; fbc/fbp are always
-  // well under that (~60-90 chars), so this is just a defensive clamp.
-  const metaFbc = typeof body.metaFbc === "string" && body.metaFbc.trim() ? body.metaFbc.trim().slice(0, 500) : undefined
-  const metaFbp = typeof body.metaFbp === "string" && body.metaFbp.trim() ? body.metaFbp.trim().slice(0, 500) : undefined
   if (env.META_CAPI_ACCESS_TOKEN && env.META_PIXEL_ID && metaEventId) {
     context.waitUntil(
       fireMetaCapiEvent({
@@ -158,8 +147,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         url: landingUrl || siteUrl,
         ip: request.headers.get("x-forwarded-for") ?? undefined,
         userAgent: request.headers.get("user-agent") ?? undefined,
-        fbc: metaFbc,
-        fbp: metaFbp,
         value: unitPrice,
         currency,
         contents: [
@@ -266,8 +253,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   params.set("metadata[country]", country)
   params.set("metadata[source]", source)
   if (landingUrl) params.set("metadata[landing_url]", landingUrl)
-  if (metaFbc) params.set("metadata[meta_fbc]", metaFbc)
-  if (metaFbp) params.set("metadata[meta_fbp]", metaFbp)
   if (stripeCouponId) {
     params.set("discounts[0][coupon]", stripeCouponId)
     params.set("metadata[welcome_code]", couponCode)

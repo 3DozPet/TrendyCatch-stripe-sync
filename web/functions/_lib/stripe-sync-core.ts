@@ -434,12 +434,6 @@ export async function handleStripeOrderSync(
       url: landingUrl,
       ip: clientIp,
       userAgent: clientUserAgent,
-      // Stashed in Checkout Session metadata by create-checkout.ts from the
-      // browser's _fbc/_fbp cookies — without these, Events Manager flags
-      // fbc coverage as near zero on this event even with ip/user-agent
-      // both fully covered.
-      fbc: session.metadata?.meta_fbc ?? undefined,
-      fbp: session.metadata?.meta_fbp ?? undefined,
       // Previously missing entirely — Meta needs content_ids/contents for
       // catalog/dynamic-ads matching and content-level optimization, same
       // class of gap as the TikTok content_id bug fixed in PR #27.
