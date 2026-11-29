@@ -1418,12 +1418,61 @@
       "https://ae-pic-a1.aliexpress-media.com/kf/S430c9729f875495bbceb4909b137a317k.jpg"
     ],
     "variant": "50-patch pack, bamboo charcoal",
-    "variants": [],
+    "variants": [
+      {
+        "sku": "1PACK",
+        "label": "1 Pack (50 Patches)",
+        "prices": {
+          "AU": 22.95,
+          "CA": 22.95,
+          "NZ": 29.95,
+          "US": 17.95
+        },
+        "compareAt": {
+          "AU": 49.95,
+          "CA": 49.95,
+          "NZ": 49.95,
+          "US": 49.95
+        }
+      },
+      {
+        "sku": "2PACKS",
+        "label": "2 Packs (100 Patches)",
+        "prices": {
+          "AU": 32.95,
+          "CA": 32.95,
+          "NZ": 39.95,
+          "US": 27.95
+        },
+        "compareAt": {
+          "AU": 99.9,
+          "CA": 99.9,
+          "NZ": 99.9,
+          "US": 99.9
+        }
+      },
+      {
+        "sku": "3PACKS",
+        "label": "3 Packs (150 Patches) — Best Value",
+        "prices": {
+          "AU": 42.95,
+          "CA": 42.95,
+          "NZ": 49.95,
+          "US": 37.95
+        },
+        "compareAt": {
+          "AU": 149.85,
+          "CA": 149.85,
+          "NZ": 149.85,
+          "US": 149.85
+        }
+      }
+    ],
     "prices": {
       "AU": 22.95,
       "CA": 22.95,
       "NZ": 29.95,
-      "US": 22.95
+      "US": 17.95
     },
     "compareAt": {
       "AU": 49.95,
@@ -1495,7 +1544,12 @@
           "a": "Shipping is free. You'll get a tracking link by email once your order ships."
         }
       ]
-    }
+    },
+    "shipsTo": [
+      "AU",
+      "CA",
+      "US"
+    ]
   },
   {
     "id": "vacuum-zipper-storage-bags",
