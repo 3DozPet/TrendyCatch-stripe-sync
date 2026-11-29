@@ -113,6 +113,32 @@
     content: "✓"; display: flex; align-items: center; justify-content: center;
     width: 100%; height: 100%; font-size: 12px; color: #fff; text-shadow: 0 0 2px rgba(0,0,0,0.6);
   }
+  /* Pack/quantity-tier cards — used instead of a plain dropdown for
+     non-colour options like "buy more, save more" pack sizes, so the
+     price and savings for each tier are visible at a glance. */
+  .swatch-row .pack-grid { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
+  .swatch-row .pack-card {
+    position: relative; flex: 1 1 140px; min-width: 120px;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    padding: 16px 10px 12px; border: 2px solid var(--border); border-radius: 14px;
+    background: #fff; cursor: pointer; font: inherit; color: var(--ink); text-align: center;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  }
+  .swatch-row .pack-card:hover { border-color: var(--accent-dark); }
+  .swatch-row .pack-card.selected { border-color: var(--green); background: #f3f8f3; box-shadow: 0 8px 20px rgba(46,125,50,0.14); }
+  .swatch-row .pack-label { font-weight: 800; font-size: 13.5px; line-height: 1.3; }
+  .swatch-row .pack-price-row { display: flex; align-items: baseline; gap: 6px; }
+  .swatch-row .pack-price { font-weight: 800; font-size: 17px; color: var(--green); }
+  .swatch-row .pack-was { font-size: 12px; color: var(--muted); text-decoration: line-through; }
+  .swatch-row .pack-save {
+    font-size: 10.5px; font-weight: 800; color: #fff; background: var(--green);
+    padding: 2px 9px; border-radius: 999px; letter-spacing: 0.02em;
+  }
+  .swatch-row .pack-ribbon {
+    position: absolute; top: -11px; left: 50%; transform: translateX(-50%);
+    background: #ff7a00; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: 0.03em;
+    padding: 3px 10px; border-radius: 999px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  }
   .payment-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
   .payment-badges span {
     display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--muted);
@@ -935,15 +961,27 @@ function renderProduct() {
         picker.querySelector("select").addEventListener("change", (e) => selectVariant(e.target.value));
         return;
       }
-      // Non-colour options (pack sizes, bag sizes…) use a dropdown that shows
-      // each option's price; colours keep the tappable swatches.
+      // Non-colour options (pack sizes, bag sizes, buy-more-save-more
+      // tiers…) render as a row of tappable price cards rather than a
+      // plain dropdown, so each tier's price and savings are visible at a
+      // glance; colours keep the tappable swatches.
       if (!isColourSet) {
-        picker.innerHTML = `<select class="variant-dropdown" aria-label="Option">${variants.map((v) => {
-          const price = getPriceForVariant(product, v.sku);
-          const priceText = typeof price === "number" ? ` — ${symbol}${price.toFixed(2)}` : "";
-          return `<option value="${escapeHtml(v.sku)}"${v.sku === selectedVariantSku ? " selected" : ""}>${escapeHtml(v.label)}${priceText}</option>`;
-        }).join("")}</select>`;
-        picker.querySelector("select").addEventListener("change", (e) => selectVariant(e.target.value));
+        picker.innerHTML = `<div class="pack-grid">${variants.map((v) => {
+          const { price, was, pctOff } = getPricing(product, v.sku);
+          const isBest = /best value/i.test(v.label);
+          const cleanLabel = v.label.replace(/\s*[—–-]\s*best value\s*$/i, "");
+          const ribbon = isBest ? `<span class="pack-ribbon">Best Value</span>` : "";
+          const wasHtml = was ? `<span class="pack-was">${symbol}${was.toFixed(2)}</span>` : "";
+          const saveHtml = pctOff > 0 ? `<span class="pack-save">Save ${pctOff}%</span>` : "";
+          const selected = v.sku === selectedVariantSku ? " selected" : "";
+          return `<button type="button" class="pack-card${selected}" data-sku="${escapeHtml(v.sku)}">
+            ${ribbon}
+            <span class="pack-label">${escapeHtml(cleanLabel)}</span>
+            <span class="pack-price-row"><span class="pack-price">${symbol}${price.toFixed(2)}</span>${wasHtml}</span>
+            ${saveHtml}
+          </button>`;
+        }).join("")}</div>`;
+        picker.querySelectorAll(".pack-card").forEach((btn) => btn.addEventListener("click", () => selectVariant(btn.dataset.sku)));
         return;
       }
       picker.innerHTML = variants.map((v) => {
