@@ -214,7 +214,8 @@
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "butterfly-pillow",
@@ -307,7 +308,8 @@
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "usb-c-cable-stand",
@@ -400,7 +402,8 @@
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "nose-ear-trimmer",
@@ -494,7 +497,8 @@
           "a": "If it arrives damaged or faulty, email orders@trendycatch.us within 30 days and we replace or refund it at no cost to you. For hygiene reasons, personal-care items that have been used can't be returned for change of mind."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "period-heating-belt",
@@ -587,7 +591,8 @@
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "phone-charger-stand",
@@ -680,7 +685,8 @@
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "magnetic-wall-holder",
@@ -770,7 +776,8 @@
           "a": "Each order includes 3 mounts, so you can place one in every room that needs it."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "vacuum-sealer-pump",
@@ -942,7 +949,8 @@
           "a": "Yes, the bags are suitable for both — just make sure the top is dry before sealing for the best grip."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "washing-machine-drip-tray",
@@ -1031,7 +1039,8 @@
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "dishwashing-cloth-clip",
@@ -1124,7 +1133,8 @@
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "mini-bag-sealer",
@@ -1217,7 +1227,8 @@
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "appliance-roller-base",
@@ -1307,7 +1318,8 @@
           "a": "Yes, no tools or assembly required — just position it under the appliance."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "magnetic-cabinet-catches",
@@ -1400,7 +1412,8 @@
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "nose-pore-patch",
@@ -1549,7 +1562,8 @@
       "AU",
       "CA",
       "US"
-    ]
+    ],
+    "saleTimerHours": 72
   },
   {
     "id": "vacuum-zipper-storage-bags",
@@ -1704,7 +1718,8 @@
           "a": "Yes — the BPA-free material is rated safe for both fridge and freezer storage."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "ergonomic-neck-pillow",
@@ -1797,7 +1812,8 @@
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "mini-vacuum-pump-sealer",
@@ -1953,7 +1969,8 @@
           "a": "Yes — sealed bags are safe for fridge storage and deep freezing."
         }
       ]
-    }
+    },
+    "saleTimerHours": 72
   },
   {
     "id": "led-curtain-string-lights",
@@ -2389,8 +2406,8 @@
         "label": "Blush Pink",
         "sku": "BLUSH-PINK",
         "prices": {
-          "AU": 39.95,
-          "CA": 37.95,
+          "AU": 34.95,
+          "CA": 34.95,
           "NZ": 47.95,
           "US": 26.95
         },
@@ -2405,8 +2422,8 @@
         "label": "Cloud White",
         "sku": "CLOUD-WHITE",
         "prices": {
-          "AU": 39.95,
-          "CA": 37.95,
+          "AU": 34.95,
+          "CA": 34.95,
           "NZ": 47.95,
           "US": 26.95
         },
@@ -2419,8 +2436,8 @@
       }
     ],
     "prices": {
-      "AU": 39.95,
-      "CA": 37.95,
+      "AU": 34.95,
+      "CA": 34.95,
       "NZ": 47.95,
       "US": 26.95
     },
@@ -2680,6 +2697,7 @@
       ],
       "closingTitle": "Treat yourself to a little comfort",
       "closingSub": "Cordless warmth and massage, gift-boxed, delivered free."
-    }
+    },
+    "saleTimerHours": 72
   }
 ]

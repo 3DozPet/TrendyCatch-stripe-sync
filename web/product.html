@@ -269,6 +269,29 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  .ltd-popup {
+    position: fixed; inset: 0; background: rgba(43,34,48,0.55); z-index: 40; padding: 20px;
+    display: none; align-items: center; justify-content: center;
+  }
+  .ltd-popup.show { display: flex; }
+  .ltd-popup .ltd-card {
+    position: relative; background: #fff; border-radius: 22px; max-width: 360px; width: 100%;
+    padding: 28px 24px 24px; text-align: center; box-shadow: 0 24px 60px rgba(90,62,200,0.3);
+  }
+  .ltd-popup .ltd-close {
+    position: absolute; top: 10px; right: 12px; border: none; background: none; cursor: pointer;
+    font-size: 22px; line-height: 1; color: var(--muted); padding: 6px;
+  }
+  .ltd-popup .ltd-eyebrow {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--price); background: var(--pink-soft);
+    border: 1px solid #ffc9de; padding: 6px 12px; border-radius: 999px; margin-bottom: 14px;
+  }
+  .ltd-popup h3 { font-family: var(--heading-font); font-size: 22px; margin: 0 0 8px; }
+  .ltd-popup p { font-size: 14px; color: var(--muted); margin: 0 0 16px; line-height: 1.5; }
+  .ltd-popup .ltd-timer { font-size: 26px; font-weight: 800; color: var(--price); font-variant-numeric: tabular-nums; margin-bottom: 18px; }
+  .ltd-popup .buy-btn { max-width: none; }
+
 
   /* ===== Pastel redesign (draft) ===== */
   body { background: var(--bg) linear-gradient(180deg, var(--pink-soft) 0, var(--lilac-soft) 340px, var(--blue-soft) 760px, var(--bg) 1180px) no-repeat; }
@@ -521,6 +544,17 @@
 
 <div class="toast" id="toast"></div>
 
+<div class="ltd-popup" id="ltdPopup">
+  <div class="ltd-card">
+    <button class="ltd-close" id="ltdClose" aria-label="Close">&times;</button>
+    <span class="ltd-eyebrow">⏰ Limited Time Deal</span>
+    <h3>This offer won't last</h3>
+    <p>Grab it at today's price before the sale ends.</p>
+    <div class="ltd-timer" id="ltdTimerText">--:--:--</div>
+    <button class="buy-btn" id="ltdShopNow">Shop now</button>
+  </div>
+</div>
+
 <div class="lightbox" id="lightbox">
   <button class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
   <img id="lightboxImg" src="" alt="" />
@@ -609,6 +643,51 @@ function startSaleTimer(hours) {
   tick();
   window.__tcSaleTimerInterval = setInterval(tick, 1000);
 }
+
+// Limited-time-deal popup — shown once per browser session per product,
+// a few seconds after the page loads, only for products running a sale
+// countdown (product.saleTimerHours). Reuses the same epoch-aligned cycle
+// maths as the inline sale-timer pill so both always agree.
+let __ltdInterval = null;
+function ltdRemainingText(hours) {
+  const cycleMs = hours * 60 * 60 * 1000;
+  const now = Date.now();
+  const cycleStart = Math.floor(now / cycleMs) * cycleMs;
+  const remaining = cycleStart + cycleMs - now;
+  const totalHours = Math.floor(remaining / 3600000);
+  const days = Math.floor(totalHours / 24);
+  const hh = totalHours % 24;
+  const mm = Math.floor((remaining % 3600000) / 60000);
+  const ss = Math.floor((remaining % 60000) / 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return days > 0 ? `${days}d ${pad(hh)}h ${pad(mm)}m ${pad(ss)}s` : `${pad(hh)}:${pad(mm)}:${pad(ss)}`;
+}
+function closeLtdPopup() {
+  document.getElementById("ltdPopup").classList.remove("show");
+  if (__ltdInterval) { clearInterval(__ltdInterval); __ltdInterval = null; }
+}
+function maybeShowLimitedTimeDealPopup(prod) {
+  if (!prod.saleTimerHours) return;
+  const seenKey = `tc_ltd_seen_${prod.id}`;
+  if (sessionStorage.getItem(seenKey)) return;
+  setTimeout(() => {
+    // Don't interrupt if the shopper already started checking out, or left the page.
+    if (document.hidden) return;
+    sessionStorage.setItem(seenKey, "1");
+    const popup = document.getElementById("ltdPopup");
+    const textEl = document.getElementById("ltdTimerText");
+    const tick = () => { textEl.textContent = ltdRemainingText(prod.saleTimerHours); };
+    tick();
+    __ltdInterval = setInterval(tick, 1000);
+    popup.classList.add("show");
+  }, 3500);
+}
+document.getElementById("ltdClose").addEventListener("click", closeLtdPopup);
+document.getElementById("ltdPopup").addEventListener("click", (e) => { if (e.target.id === "ltdPopup") closeLtdPopup(); });
+document.getElementById("ltdShopNow").addEventListener("click", () => {
+  closeLtdPopup();
+  document.querySelector(".buybox .buy-btn")?.scrollIntoView({ behavior: "smooth", block: "center" });
+});
 
 function showToast(msg) {
   const t = document.getElementById("toast");
@@ -1186,6 +1265,7 @@ function renderProduct() {
   }
 
   startSaleTimer(product.saleTimerHours);
+  maybeShowLimitedTimeDealPopup(product);
 
   updatePriceDisplay();
 
