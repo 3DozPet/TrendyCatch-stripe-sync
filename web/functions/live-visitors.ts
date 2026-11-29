@@ -55,7 +55,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const result = await env.ORDERS_DB.prepare(
-    `SELECT visitor_id, country, city, lat, lon, page, last_seen_at FROM live_visitors WHERE last_seen_at >= ?`,
+    `SELECT visitor_id, country, city, region, postal_code, lat, lon, page, last_seen_at FROM live_visitors WHERE last_seen_at >= ?`,
   )
     .bind(now - LIVE_WINDOW_MS)
     .all()
@@ -63,6 +63,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     visitor_id: string
     country: string | null
     city: string | null
+    region: string | null
+    postal_code: string | null
     lat: number | null
     lon: number | null
     page: string | null
@@ -74,10 +76,15 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   // visitor is actually looking at (e.g. "Viewing Heated Period Relief Belt"),
   // the way Shopify's Live View corner widget shows "Page view" — ours can be
   // more specific since visitor-ping.ts already captures the page/product path.
+  // `region` + `postalCode` ride along too, so the toast can get closer to a
+  // suburb than city alone (Cloudflare's edge geolocation has no "suburb"
+  // field, but in Australia a postcode usually pins down one specific suburb).
   const visitors: Array<{
     id: string
     country: string
     city?: string
+    region?: string
+    postalCode?: string
     lat?: number
     lon?: number
     page?: string
@@ -94,6 +101,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
         id: row.visitor_id,
         country,
         city: row.city ?? undefined,
+        region: row.region ?? undefined,
+        postalCode: row.postal_code ?? undefined,
         lat: row.lat,
         lon: row.lon,
         page: row.page ?? undefined,

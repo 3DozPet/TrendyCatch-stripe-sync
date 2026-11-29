@@ -15,12 +15,14 @@
 // One row per visitor (upserted on every ping), so this never grows
 // unbounded; live-visitors.ts also prunes rows that have gone stale.
 //
-// Country (plus a rough lat/lon for the admin's live world map) comes from
-// Cloudflare's own edge geolocation (request.cf), not anything the client
-// claims, so it can't be spoofed. The lat/lon Cloudflare gives us is
-// GeoIP-derived (city/ISP-level, not GPS) — plenty precise for a dot on a
-// dashboard map, nowhere near precise enough to find anyone.
-
+// Country, region/state, postal code and a rough lat/lon (for the admin's
+// live world map) all come from Cloudflare's own edge geolocation
+// (request.cf), not anything the client claims, so none of it can be
+// spoofed. It's still IP-based, not GPS, so it tops out at roughly
+// city/postal-code precision — Cloudflare doesn't expose a "suburb" field at
+// all. In Australia a postal code often lines up with a single suburb, so
+// pairing city + postalCode gets the admin dashboard noticeably closer to
+// suburb-level without pretending to a precision IP geolocation can't give.
 interface Env {
   ORDERS_DB?: D1Database
 }
@@ -39,21 +41,25 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!visitorId) return new Response("missing visitorId", { status: 400 })
 
   const cf = (request as any).cf as
-    | { country?: string; city?: string; latitude?: string; longitude?: string }
+    | { country?: string; city?: string; region?: string; postalCode?: string; latitude?: string; longitude?: string }
     | undefined
   const lat = cf?.latitude ? Number(cf.latitude) : NaN
   const lon = cf?.longitude ? Number(cf.longitude) : NaN
   const country = cf?.country ?? "UNKNOWN"
   const city = cf?.city || null
+  const region = cf?.region || null
+  const postalCode = cf?.postalCode || null
   const page = (body.page || "/").slice(0, 200)
 
   try {
     await env.ORDERS_DB.prepare(
-      `INSERT INTO live_visitors (visitor_id, country, city, lat, lon, page, last_seen_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO live_visitors (visitor_id, country, city, region, postal_code, lat, lon, page, last_seen_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(visitor_id) DO UPDATE SET
          country = excluded.country,
          city = excluded.city,
+         region = excluded.region,
+         postal_code = excluded.postal_code,
          lat = excluded.lat,
          lon = excluded.lon,
          page = excluded.page,
@@ -63,6 +69,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         visitorId,
         country,
         city,
+        region,
+        postalCode,
         Number.isFinite(lat) ? lat : null,
         Number.isFinite(lon) ? lon : null,
         page,
