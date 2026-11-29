@@ -7,13 +7,13 @@
 import { fireMetaCapiEvent, fireTikTokCapiEvent } from "./_lib/ad-tracking"
 
 interface Env {
-  STRIPE_SECRET_KEY: string
-  SITE_URL?: string
-  ORDERS_KV?: KVNamespace
-  META_CAPI_ACCESS_TOKEN?: string
-  META_PIXEL_ID?: string
-  TIKTOK_ACCESS_TOKEN?: string
-  TIKTOK_PIXEL_CODE?: string
+    STRIPE_SECRET_KEY: string
+    SITE_URL?: string
+    ORDERS_KV?: KVNamespace
+    META_CAPI_ACCESS_TOKEN?: string
+    META_PIXEL_ID?: string
+    TIKTOK_ACCESS_TOKEN?: string
+    TIKTOK_PIXEL_CODE?: string
 }
 
 // Welcome coupon (issued by /subscribe): 10% off the first 30.00 of the item
@@ -24,375 +24,415 @@ const COUPON_SPEND_CAP = 30
 type CountryCode = "AU" | "NZ" | "US" | "CA"
 
 const CURRENCY_BY_COUNTRY: Record<CountryCode, string> = {
-  AU: "aud",
-  NZ: "nzd",
-  US: "usd",
-  CA: "cad",
+    AU: "aud",
+    NZ: "nzd",
+    US: "usd",
+    CA: "cad",
 }
 
 const SHIP_TO_COUNTRIES: CountryCode[] = ["AU", "NZ", "US", "CA"]
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
-  const { request, env } = context
+    const { request, env } = context
 
-  // Secrets pasted into the Cloudflare dashboard sometimes pick up a trailing
-  // newline or space from the copy — that's an invisible difference that
-  // otherwise throws an uncaught "invalid header value" error and crashes the
-  // whole function (a raw Cloudflare 502, not our own JSON error below).
-  const stripeSecretKey = (env.STRIPE_SECRET_KEY || "").trim()
-  if (!stripeSecretKey) {
-    return json({ error: "Server misconfigured: missing STRIPE_SECRET_KEY" }, 500)
-  }
-
-  let body: {
-    productId?: string
-    variantSku?: string
-    country?: string
-    source?: string
-    landingUrl?: string
-    couponCode?: string
-    // Generated client-side (the same id the browser passes as fbq's
-    // eventID on its own InitiateCheckout pixel call) so the client pixel
-    // and this server-side Conversions API call dedupe as one Meta event
-    // instead of being counted twice.
-    metaEventId?: string
-    // Meta's Click ID / Browser ID, read from the _fbc/_fbp cookies in the
-    // browser (see getMetaClickIds() in index.html/product.html). Forwarded
-    // to the InitiateCheckout Conversions API call below and also stashed in
-    // this Checkout Session's metadata so the Stripe webhook can attach the
-    // same values to the later Purchase event.
-    metaFbc?: string
-    metaFbp?: string
-    // Same dedup pattern as metaEventId above, but for AddToCart — a separate
-    // id because it's a different event than InitiateCheckout, generated
-    // client-side at the same moment fireAddToCart() fires the browser pixel
-    // call, and passed to both TikTok's and Meta's track() calls as their
-    // own event_id/eventID so each platform dedupes against this server call
-    // instead of double-counting the tap.
-    addToCartEventId?: string
-    externalId?: string
-  }
-  try {
-    body = await request.json()
-  } catch {
-    return json({ error: "Invalid JSON body" }, 400)
-  }
-
-  const productId = body.productId
-  const country = (body.country || "").toUpperCase() as CountryCode
-  if (!productId || !SHIP_TO_COUNTRIES.includes(country)) {
-    return json({ error: "Missing or invalid productId/country" }, 400)
-  }
-
-  // Attribution: which ad platform this visitor arrived from, worked out in
-  // the browser from the landing page's own URL (UTM params + the
-  // platform-specific click-id params each ad network appends) and passed
-  // through here so it survives all the way to the Shopify order + admin feed.
-  const source = (body.source || "direct").slice(0, 100)
-  const landingUrl = (body.landingUrl || "").slice(0, 500)
-
-  const origin = new URL(request.url).origin
-  const siteUrl = (env.SITE_URL || origin).replace(/\/$/, "")
-
-  // Load the authoritative product + price list from this same deployment's
-  // static assets, so the price charged always matches what's on products.json
-  // — a client could otherwise tamper with the amount in the request body.
-  const productsRes = await fetch(`${origin}/products.json`)
-  if (!productsRes.ok) {
-    return json({ error: "Could not load product catalog" }, 500)
-  }
-  const products: Array<{
-    id: string
-    title: string
-    variant: string
-    variants?: Array<{ label: string; sku: string; prices?: Record<CountryCode, number> }>
-    image?: string
-    images?: string[]
-    prices: Record<CountryCode, number>
-    shipsTo?: CountryCode[]
-  }> = await productsRes.json()
-
-  const product = products.find((p) => p.id === productId)
-  if (!product) {
-    return json({ error: "Unknown product" }, 404)
-  }
-
-  // Some products can't be delivered everywhere (e.g. not to NZ). Such a
-  // product lists the countries it ships to; checkout is refused elsewhere,
-  // and Stripe only accepts a shipping address in one of those countries.
-  const shipTo = product.shipsTo && product.shipsTo.length ? product.shipsTo : SHIP_TO_COUNTRIES
-  if (!shipTo.includes(country)) {
-    return json({ error: "This product isn't available for delivery to your country" }, 400)
-  }
-
-  // If this product has real selectable options, the chosen one must be one
-  // of the catalog's own skus — never trust an arbitrary string from the
-  // browser. Falls back to the product's single descriptive variant text
-  // when it has no selectable options (or none/an invalid one was sent).
-  const availableVariants = product.variants ?? []
-  const matchedVariant = availableVariants.find((v) => v.sku === body.variantSku)
-  const variantLabel = matchedVariant ? matchedVariant.label : product.variant
-
-  // A variant like a bigger pack or bag size can cost more than the base
-  // product price. The charged amount always comes from this catalog file,
-  // computed from the matched variant — never from a price the browser
-  // sends — so it can't be tampered with and stays correct if the variant
-  // carries its own price for this country; otherwise it falls back to the
-  // product's flat price, same as before per-variant pricing existed.
-  const unitPrice = matchedVariant?.prices?.[country] ?? product.prices[country]
-  if (typeof unitPrice !== "number") {
-    return json({ error: "No price configured for this country" }, 400)
-  }
-
-  const currency = CURRENCY_BY_COUNTRY[country]
-
-  // Server-side Meta InitiateCheckout, fired the moment a Checkout Session is
-  // about to be created — this is the one funnel step the browser can't be
-  // fully trusted to report alone (an ad blocker or Safari's ITP can drop the
-  // client-side pixel call entirely). Deliberately not awaited inline:
-  // context.waitUntil lets it finish after the response is sent, so a slow
-  // or failing Meta API call never adds latency to checkout, and
-  // fireMetaCapiEvent already swallows its own errors.
-  const metaEventId = typeof body.metaEventId === "string" && body.metaEventId.trim() ? body.metaEventId.trim().slice(0, 100) : undefined
-  // Stripe metadata values are capped at 500 chars each; fbc/fbp are always
-  // well under that (~60-90 chars), so this is just a defensive clamp.
-  const metaFbc = typeof body.metaFbc === "string" && body.metaFbc.trim() ? body.metaFbc.trim().slice(0, 500) : undefined
-  const metaFbp = typeof body.metaFbp === "string" && body.metaFbp.trim() ? body.metaFbp.trim().slice(0, 500) : undefined
-  const clientIp = request.headers.get("x-forwarded-for") ?? undefined
-  const clientUserAgent = request.headers.get("user-agent") ?? undefined
-  const orderContents = [
-    {
-      content_id: product.id,
-      content_type: "product",
-      content_name: product.title,
-      quantity: 1,
-      price: unitPrice,
-    },
-  ]
-
-  if (env.META_CAPI_ACCESS_TOKEN && env.META_PIXEL_ID && metaEventId) {
-    context.waitUntil(
-      fireMetaCapiEvent({
-        pixelId: env.META_PIXEL_ID,
-        accessToken: env.META_CAPI_ACCESS_TOKEN,
-        eventName: "InitiateCheckout",
-        eventId: metaEventId,
-        url: landingUrl || siteUrl,
-        ip: clientIp,
-        userAgent: clientUserAgent,
-        fbc: metaFbc,
-        fbp: metaFbp,
-        value: unitPrice,
-        currency,
-        contents: orderContents,
-      }),
-    )
-  }
-
-  // AddToCart, server-side, same reasoning as InitiateCheckout above: this is
-  // the tap right before checkout, and it's the one point in the funnel
-  // between ViewContent and Purchase where the browser pixel is most likely
-  // to be the only record — covering it here means an ad blocker or Safari
-  // ITP dropping the client-side ttq/fbq call no longer loses the event
-  // outright, for either platform (TikTok had no server-side event here at
-  // all before this).
-  const addToCartEventId = typeof body.addToCartEventId === "string" && body.addToCartEventId.trim() ? body.addToCartEventId.trim().slice(0, 100) : undefined
-  const externalId = typeof body.externalId === "string" && body.externalId.trim() ? body.externalId.trim().slice(0, 200) : undefined
-  if (addToCartEventId) {
-    if (env.META_CAPI_ACCESS_TOKEN && env.META_PIXEL_ID) {
-      context.waitUntil(
-        fireMetaCapiEvent({
-          pixelId: env.META_PIXEL_ID,
-          accessToken: env.META_CAPI_ACCESS_TOKEN,
-          eventName: "AddToCart",
-          eventId: addToCartEventId,
-          url: landingUrl || siteUrl,
-          ip: clientIp,
-          userAgent: clientUserAgent,
-          fbc: metaFbc,
-          fbp: metaFbp,
-          value: unitPrice,
-          currency,
-          contents: orderContents,
-        }),
-      )
+    // Secrets pasted into the Cloudflare dashboard sometimes pick up a trailing
+    // newline or space from the copy — that's an invisible difference that
+    // otherwise throws an uncaught "invalid header value" error and crashes the
+    // whole function (a raw Cloudflare 502, not our own JSON error below).
+    const stripeSecretKey = (env.STRIPE_SECRET_KEY || "").trim()
+    if (!stripeSecretKey) {
+          return json({ error: "Server misconfigured: missing STRIPE_SECRET_KEY" }, 500)
     }
-    if (env.TIKTOK_ACCESS_TOKEN && env.TIKTOK_PIXEL_CODE) {
-      context.waitUntil(
-        fireTikTokCapiEvent({
-          pixelCode: env.TIKTOK_PIXEL_CODE,
-          accessToken: env.TIKTOK_ACCESS_TOKEN,
-          eventName: "AddToCart",
-          eventId: addToCartEventId,
-          externalId,
-          url: landingUrl || siteUrl,
-          ip: clientIp,
-          userAgent: clientUserAgent,
-          value: unitPrice,
-          currency,
-          contents: orderContents,
-        }),
-      )
-    }
-  }
 
-  // Welcome coupon. A code is single-use: "unused" can be redeemed; "pending"
-  // means an earlier checkout was started with it, so that session is looked
-  // up — if it was paid the code is spent, otherwise the old session is
-  // expired (so it can't also be paid) and the code is free to use again.
-  const couponCode = (body.couponCode || "").trim().toUpperCase().slice(0, 40)
-  const couponKey = couponCode ? `coupon:${couponCode}` : ""
-  let couponRecord: any = null
-  let stripeCouponId = ""
-  const stripeHeaders = {
-    Authorization: `Bearer ${stripeSecretKey}`,
-    "Content-Type": "application/x-www-form-urlencoded",
-  }
-  if (couponCode) {
-    const invalid = () => json({ error: "That code isn't valid or has already been used. Remove it to check out without a discount." }, 400)
-    if (!env.ORDERS_KV || !/^(TC-[A-Z0-9]{8}|[A-Z0-9]{6})$/.test(couponCode)) return invalid()
-    const raw = await env.ORDERS_KV.get(couponKey)
-    if (!raw) return invalid()
-    couponRecord = JSON.parse(raw)
-    if (couponRecord.status === "used") return invalid()
+    let body: {
+          productId?: string
+          variantSku?: string
+          // "Buy more, save more" quantity (see bundleQtyExtra in products.json).
+          // Only honoured for products that actually configure bundle pricing —
+          // for every other product this is ignored and quantity stays 1, so an
+          // arbitrary value from the browser can't be used to under-charge.
+          bundleQty?: number
+          country?: string
+          source?: string
+          landingUrl?: string
+          couponCode?: string
+          // Generated client-side (the same id the browser passes as fbq's
+          // eventID on its own InitiateCheckout pixel call) so the client pixel
+          // and this server-side Conversions API call dedupe as one Meta event
+          // instead of being counted twice.
+          metaEventId?: string
+          // Meta's Click ID / Browser ID, read from the _fbc/_fbp cookies in the
+          // browser (see getMetaClickIds() in index.html/product.html). Forwarded
+          // to the InitiateCheckout Conversions API call below and also stashed in
+          // this Checkout Session's metadata so the Stripe webhook can attach the
+          // same values to the later Purchase event.
+          metaFbc?: string
+          metaFbp?: string
+          // Same dedup pattern as metaEventId above, but for AddToCart — a separate
+          // id because it's a different event than InitiateCheckout, generated
+          // client-side at the same moment fireAddToCart() fires the browser pixel
+          // call, and passed to both TikTok's and Meta's track() calls as their
+          // own event_id/eventID so each platform dedupes against this server call
+          // instead of double-counting the tap.
+          addToCartEventId?: string
+          externalId?: string
+    }
     try {
-      if (couponRecord.status === "pending" && couponRecord.sessionId) {
-        const prev: any = await fetch(`https://api.stripe.com/v1/checkout/sessions/${couponRecord.sessionId}`, { headers: stripeHeaders }).then((r) => r.json())
-        if (prev?.payment_status === "paid" || prev?.status === "complete") {
-          await env.ORDERS_KV.put(couponKey, JSON.stringify({ ...couponRecord, status: "used", usedAt: new Date().toISOString() }))
-          return invalid()
-        }
-        if (prev?.status === "open") {
-          await fetch(`https://api.stripe.com/v1/checkout/sessions/${couponRecord.sessionId}/expire`, { method: "POST", headers: stripeHeaders })
-        }
-      }
-      // A record with no discountType is a pre-existing welcome coupon
-      // (issued by /subscribe before admin-created coupons existed) — keep
-      // its math exactly as it always was (that formula's COUPON_SPEND_CAP is
-      // a cap on qualifying SPEND, e.g. "10% off the first $30"). A record
-      // with discountType is one issued by /admin-create-coupon: 'amount' is
-      // a flat dollar amount off (never more than the item's own price);
-      // 'percent' is a percent off with maxDiscount as a cap on the resulting
-      // DISCOUNT dollar amount itself (e.g. "20% off, up to $5"), not on
-      // qualifying spend — those are different caps, so this is deliberately
-      // not reusing the legacy branch's formula shape.
-      let discountMinor: number
-      if (!couponRecord.discountType) {
-        discountMinor = Math.round(Math.min(unitPrice, COUPON_SPEND_CAP) * COUPON_PERCENT)
-      } else if (couponRecord.discountType === "amount") {
-        discountMinor = Math.round(Number(couponRecord.value) * 100)
-      } else {
-        const rawDiscount = unitPrice * (Number(couponRecord.value) / 100)
-        const cappedDiscount = couponRecord.maxDiscount != null ? Math.min(rawDiscount, Number(couponRecord.maxDiscount)) : rawDiscount
-        discountMinor = Math.round(cappedDiscount * 100)
-      }
-      // Never negative, never more than the item itself is worth in cents,
-      // and never NaN (a malformed stored record falls back to no discount
-      // rather than crashing the Stripe call with an invalid amount_off).
-      if (!Number.isFinite(discountMinor)) discountMinor = 0
-      discountMinor = Math.max(0, Math.min(discountMinor, Math.round(unitPrice * 100)))
-      const couponParams = new URLSearchParams()
-      couponParams.set("amount_off", String(discountMinor))
-      couponParams.set("currency", currency)
-      couponParams.set("duration", "once")
-      couponParams.set("max_redemptions", "1")
-      couponParams.set("name", couponRecord.discountType ? "Discount code" : "Welcome code")
-      couponParams.set("metadata[welcome_code]", couponCode)
-      const couponRes = await fetch("https://api.stripe.com/v1/coupons", { method: "POST", headers: stripeHeaders, body: couponParams.toString() })
-      const created: any = await couponRes.json()
-      if (!couponRes.ok || !created?.id) throw new Error(created?.error?.message || "coupon create failed")
-      stripeCouponId = created.id
+          body = await request.json()
+    } catch {
+          return json({ error: "Invalid JSON body" }, 400)
+    }
+
+    const productId = body.productId
+    const country = (body.country || "").toUpperCase() as CountryCode
+    if (!productId || !SHIP_TO_COUNTRIES.includes(country)) {
+          return json({ error: "Missing or invalid productId/country" }, 400)
+    }
+
+    // Attribution: which ad platform this visitor arrived from, worked out in
+    // the browser from the landing page's own URL (UTM params + the
+    // platform-specific click-id params each ad network appends) and passed
+    // through here so it survives all the way to the Shopify order + admin feed.
+    const source = (body.source || "direct").slice(0, 100)
+    const landingUrl = (body.landingUrl || "").slice(0, 500)
+
+    const origin = new URL(request.url).origin
+    const siteUrl = (env.SITE_URL || origin).replace(/\/$/, "")
+
+    // Load the authoritative product + price list from this same deployment's
+    // static assets, so the price charged always matches what's on products.json
+    // — a client could otherwise tamper with the amount in the request body.
+    const productsRes = await fetch(`${origin}/products.json`)
+    if (!productsRes.ok) {
+          return json({ error: "Could not load product catalog" }, 500)
+    }
+    const products: Array<{
+          id: string
+          title: string
+          variant: string
+          variants?: Array<{ label: string; sku: string; prices?: Record<CountryCode, number> }>
+          image?: string
+          images?: string[]
+          prices: Record<CountryCode, number>
+          shipsTo?: CountryCode[]
+          // "Buy more, save more" pricing: each extra unit beyond the first costs
+          // a flat top-up instead of the full per-unit price again. Keyed by the
+          // size "band" encoded in the variant sku (the "3" in "300LED-3x3-MC"),
+          // since a bigger item can cost more to add than a smaller one.
+          bundleQtyExtra?: Record<string, Record<CountryCode, number>>
+          bundleMaxQty?: number
+    }> = await productsRes.json()
+
+    const product = products.find((p) => p.id === productId)
+    if (!product) {
+          return json({ error: "Unknown product" }, 404)
+    }
+
+    // Some products can't be delivered everywhere (e.g. not to NZ). Such a
+    // product lists the countries it ships to; checkout is refused elsewhere,
+    // and Stripe only accepts a shipping address in one of those countries.
+    const shipTo = product.shipsTo && product.shipsTo.length ? product.shipsTo : SHIP_TO_COUNTRIES
+    if (!shipTo.includes(country)) {
+          return json({ error: "This product isn't available for delivery to your country" }, 400)
+    }
+
+    // If this product has real selectable options, the chosen one must be one
+    // of the catalog's own skus — never trust an arbitrary string from the
+    // browser. Falls back to the product's single descriptive variant text
+    // when it has no selectable options (or none/an invalid one was sent).
+    const availableVariants = product.variants ?? []
+        const matchedVariant = availableVariants.find((v) => v.sku === body.variantSku)
+    const variantLabel = matchedVariant ? matchedVariant.label : product.variant
+
+    // A variant like a bigger pack or bag size can cost more than the base
+    // product price. The charged amount always comes from this catalog file,
+    // computed from the matched variant — never from a price the browser
+    // sends — so it can't be tampered with and stays correct if the variant
+    // carries its own price for this country; otherwise it falls back to the
+    // product's flat price, same as before per-variant pricing existed.
+    const unitPrice = matchedVariant?.prices?.[country] ?? product.prices[country]
+    if (typeof unitPrice !== "number") {
+          return json({ error: "No price configured for this country" }, 400)
+    }
+
+    // Bundle quantity: only honoured when (a) the product actually configures
+    // bundleQtyExtra and (b) the matched variant's sku carries a recognised
+    // size band with a configured top-up for this country — otherwise the
+    // requested quantity is silently clamped back to 1, so a crafted request
+    // against a product/variant with no bundle pricing can never buy more
+    // than one unit for the price of one.
+    const bundleBand = matchedVariant ? /-(\d+)x\d+/i.exec(matchedVariant.sku)?.[1] : undefined
+    const extraPerUnit = bundleBand ? product.bundleQtyExtra?.[bundleBand]?.[country] : undefined
+    const maxBundleQty = product.bundleMaxQty && product.bundleMaxQty > 0 ? Math.floor(product.bundleMaxQty) : 1
+    const requestedQty = typeof body.bundleQty === "number" && Number.isFinite(body.bundleQty) ? Math.floor(body.bundleQty) : 1
+    const bundleQty = typeof extraPerUnit === "number" ? Math.min(Math.max(requestedQty, 1), maxBundleQty) : 1
+    const extraUnits = bundleQty - 1
+    const chargeAmount = unitPrice + (typeof extraPerUnit === "number" ? extraPerUnit * extraUnits : 0)
+
+    const currency = CURRENCY_BY_COUNTRY[country]
+
+    // Server-side Meta InitiateCheckout, fired the moment a Checkout Session is
+    // about to be created — this is the one funnel step the browser can't be
+    // fully trusted to report alone (an ad blocker or Safari's ITP can drop the
+    // client-side pixel call entirely). Deliberately not awaited inline:
+    // context.waitUntil lets it finish after the response is sent, so a slow
+    // or failing Meta API call never adds latency to checkout, and
+    // fireMetaCapiEvent already swallows its own errors.
+    const metaEventId = typeof body.metaEventId === "string" && body.metaEventId.trim() ? body.metaEventId.trim().slice(0, 100) : undefined
+    // Stripe metadata values are capped at 500 chars each; fbc/fbp are always
+    // well under that (~60-90 chars), so this is just a defensive clamp.
+    const metaFbc = typeof body.metaFbc === "string" && body.metaFbc.trim() ? body.metaFbc.trim().slice(0, 500) : undefined
+    const metaFbp = typeof body.metaFbp === "string" && body.metaFbp.trim() ? body.metaFbp.trim().slice(0, 500) : undefined
+    const clientIp = request.headers.get("x-forwarded-for") ?? undefined
+    const clientUserAgent = request.headers.get("user-agent") ?? undefined
+    const orderContents = [
+      {
+              content_id: product.id,
+              content_type: "product",
+              content_name: product.title,
+              quantity: bundleQty,
+              price: unitPrice,
+      },
+        ]
+
+    if (env.META_CAPI_ACCESS_TOKEN && env.META_PIXEL_ID && metaEventId) {
+          context.waitUntil(
+                  fireMetaCapiEvent({
+                            pixelId: env.META_PIXEL_ID,
+                            accessToken: env.META_CAPI_ACCESS_TOKEN,
+                            eventName: "InitiateCheckout",
+                            eventId: metaEventId,
+                            url: landingUrl || siteUrl,
+                            ip: clientIp,
+                            userAgent: clientUserAgent,
+                            fbc: metaFbc,
+                            fbp: metaFbp,
+                            value: chargeAmount,
+                            currency,
+                            contents: orderContents,
+                  }),
+                )
+    }
+
+    // AddToCart, server-side, same reasoning as InitiateCheckout above: this is
+    // the tap right before checkout, and it's the one point in the funnel
+    // between ViewContent and Purchase where the browser pixel is most likely
+    // to be the only record — covering it here means an ad blocker or Safari
+    // ITP dropping the client-side ttq/fbq call no longer loses the event
+    // outright, for either platform (TikTok had no server-side event here at
+    // all before this).
+    const addToCartEventId = typeof body.addToCartEventId === "string" && body.addToCartEventId.trim() ? body.addToCartEventId.trim().slice(0, 100) : undefined
+    const externalId = typeof body.externalId === "string" && body.externalId.trim() ? body.externalId.trim().slice(0, 200) : undefined
+    if (addToCartEventId) {
+          if (env.META_CAPI_ACCESS_TOKEN && env.META_PIXEL_ID) {
+                  context.waitUntil(
+                            fireMetaCapiEvent({
+                                        pixelId: env.META_PIXEL_ID,
+                                        accessToken: env.META_CAPI_ACCESS_TOKEN,
+                                        eventName: "AddToCart",
+                                        eventId: addToCartEventId,
+                                        url: landingUrl || siteUrl,
+                                        ip: clientIp,
+                                        userAgent: clientUserAgent,
+                                        fbc: metaFbc,
+                                        fbp: metaFbp,
+                                        value: chargeAmount,
+                                        currency,
+                                        contents: orderContents,
+                            }),
+                          )
+          }
+          if (env.TIKTOK_ACCESS_TOKEN && env.TIKTOK_PIXEL_CODE) {
+                  context.waitUntil(
+                            fireTikTokCapiEvent({
+                                        pixelCode: env.TIKTOK_PIXEL_CODE,
+                                        accessToken: env.TIKTOK_ACCESS_TOKEN,
+                                        eventName: "AddToCart",
+                                        eventId: addToCartEventId,
+                                        externalId,
+                                        url: landingUrl || siteUrl,
+                                        ip: clientIp,
+                                        userAgent: clientUserAgent,
+                                        value: chargeAmount,
+                                        currency,
+                                        contents: orderContents,
+                            }),
+                          )
+          }
+    }
+
+    // Welcome coupon. A code is single-use: "unused" can be redeemed; "pending"
+    // means an earlier checkout was started with it, so that session is looked
+    // up — if it was paid the code is spent, otherwise the old session is
+    // expired (so it can't also be paid) and the code is free to use again.
+    const couponCode = (body.couponCode || "").trim().toUpperCase().slice(0, 40)
+    const couponKey = couponCode ? `coupon:${couponCode}` : ""
+    let couponRecord: any = null
+    let stripeCouponId = ""
+    const stripeHeaders = {
+          Authorization: `Bearer ${stripeSecretKey}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+    }
+    if (couponCode) {
+          const invalid = () => json({ error: "That code isn't valid or has already been used. Remove it to check out without a discount." }, 400)
+          if (!env.ORDERS_KV || !/^(TC-[A-Z0-9]{8}|[A-Z0-9]{6})$/.test(couponCode)) return invalid()
+          const raw = await env.ORDERS_KV.get(couponKey)
+          if (!raw) return invalid()
+          couponRecord = JSON.parse(raw)
+          if (couponRecord.status === "used") return invalid()
+          try {
+                  if (couponRecord.status === "pending" && couponRecord.sessionId) {
+                            const prev: any = await fetch(`https://api.stripe.com/v1/checkout/sessions/${couponRecord.sessionId}`, { headers: stripeHeaders }).then((r) => r.json())
+                            if (prev?.payment_status === "paid" || prev?.status === "complete") {
+                                        await env.ORDERS_KV.put(couponKey, JSON.stringify({ ...couponRecord, status: "used", usedAt: new Date().toISOString() }))
+                                        return invalid()
+                            }
+                            if (prev?.status === "open") {
+                                        await fetch(`https://api.stripe.com/v1/checkout/sessions/${couponRecord.sessionId}/expire`, { method: "POST", headers: stripeHeaders })
+                            }
+                  }
+                  // A record with no discountType is a pre-existing welcome coupon
+            // (issued by /subscribe before admin-created coupons existed) — keep
+            // its math exactly as it always was (that formula's COUPON_SPEND_CAP is
+            // a cap on qualifying SPEND, e.g. "10% off the first $30"). A record
+            // with discountType is one issued by /admin-create-coupon: 'amount' is
+            // a flat dollar amount off (never more than the item's own price);
+            // 'percent' is a percent off with maxDiscount as a cap on the resulting
+            // DISCOUNT dollar amount itself (e.g. "20% off, up to $5"), not on
+            // qualifying spend — those are different caps, so this is deliberately
+            // not reusing the legacy branch's formula shape.
+            let discountMinor: number
+                  if (!couponRecord.discountType) {
+                            discountMinor = Math.round(Math.min(unitPrice, COUPON_SPEND_CAP) * COUPON_PERCENT)
+                  } else if (couponRecord.discountType === "amount") {
+                            discountMinor = Math.round(Number(couponRecord.value) * 100)
+                  } else {
+                            const rawDiscount = unitPrice * (Number(couponRecord.value) / 100)
+                            const cappedDiscount = couponRecord.maxDiscount != null ? Math.min(rawDiscount, Number(couponRecord.maxDiscount)) : rawDiscount
+                            discountMinor = Math.round(cappedDiscount * 100)
+                  }
+                  // Never negative, never more than the item itself is worth in cents,
+            // and never NaN (a malformed stored record falls back to no discount
+            // rather than crashing the Stripe call with an invalid amount_off).
+            if (!Number.isFinite(discountMinor)) discountMinor = 0
+                  discountMinor = Math.max(0, Math.min(discountMinor, Math.round(unitPrice * 100)))
+                  const couponParams = new URLSearchParams()
+                  couponParams.set("amount_off", String(discountMinor))
+                  couponParams.set("currency", currency)
+                  couponParams.set("duration", "once")
+                  couponParams.set("max_redemptions", "1")
+                  couponParams.set("name", couponRecord.discountType ? "Discount code" : "Welcome code")
+                  couponParams.set("metadata[welcome_code]", couponCode)
+                  const couponRes = await fetch("https://api.stripe.com/v1/coupons", { method: "POST", headers: stripeHeaders, body: couponParams.toString() })
+                  const created: any = await couponRes.json()
+                  if (!couponRes.ok || !created?.id) throw new Error(created?.error?.message || "coupon create failed")
+                  stripeCouponId = created.id
+          } catch (err) {
+                  console.error("Welcome code could not be applied:", err instanceof Error ? err.message : err)
+                  return json({ error: "We couldn't apply that code just now. Please try again, or remove it to check out." }, 502)
+          }
+    }
+
+    const params = new URLSearchParams()
+    params.set("mode", "payment")
+    params.set("success_url", `${siteUrl}/thank-you.html?session_id={CHECKOUT_SESSION_ID}`)
+    params.set("cancel_url", `${siteUrl}/?cancelled=1`)
+    params.set("phone_number_collection[enabled]", "true")
+    params.set("billing_address_collection", "required")
+    shipTo.forEach((c, i) => params.append(`shipping_address_collection[allowed_countries][${i}]`, c))
+    params.set("line_items[0][quantity]", "1")
+    params.set("line_items[0][price_data][currency]", currency)
+    params.set("line_items[0][price_data][unit_amount]", String(Math.round(unitPrice * 100)))
+    params.set("line_items[0][price_data][product_data][name]", product.title)
+    params.set("line_items[0][price_data][product_data][description]", variantLabel)
+    params.set("line_items[0][price_data][product_data][metadata][product_id]", product.id)
+    params.set("line_items[0][price_data][product_data][metadata][variant]", variantLabel)
+    // Bundle "buy more, save more": the first unit is always the full variant
+    // price (line 0 above); every extra unit beyond it is a separate line item
+    // at the lower per-extra-unit price, so Stripe's own total is exactly
+    // unitPrice + extraPerUnit*extraUnits — never the full price multiplied by
+    // quantity — and the order still shows the true total units purchased.
+    if (extraUnits > 0 && typeof extraPerUnit === "number") {
+          params.set("line_items[1][quantity]", String(extraUnits))
+          params.set("line_items[1][price_data][currency]", currency)
+          params.set("line_items[1][price_data][unit_amount]", String(Math.round(extraPerUnit * 100)))
+          params.set("line_items[1][price_data][product_data][name]", `${product.title} — extra unit`)
+          params.set("line_items[1][price_data][product_data][description]", `${variantLabel} (bundle add-on)`)
+          params.set("line_items[1][price_data][product_data][metadata][product_id]", product.id)
+          params.set("line_items[1][price_data][product_data][metadata][variant]", variantLabel)
+    }
+    params.set("metadata[product_id]", product.id)
+    params.set("metadata[variant]", variantLabel)
+    params.set("metadata[bundle_qty]", String(bundleQty))
+    params.set("metadata[country]", country)
+    params.set("metadata[source]", source)
+    if (landingUrl) params.set("metadata[landing_url]", landingUrl)
+    if (metaFbc) params.set("metadata[meta_fbc]", metaFbc)
+    if (metaFbp) params.set("metadata[meta_fbp]", metaFbp)
+    if (stripeCouponId) {
+          params.set("discounts[0][coupon]", stripeCouponId)
+          params.set("metadata[welcome_code]", couponCode)
+    }
+
+    // Checkout page colours, matching the storefront's pastel theme (violet
+    // button on a pale lilac page, pill-shaped controls). Sent per session so
+    // only trendycatch.us checkouts change — other pages that share this Stripe
+    // account keep the account's own branding. branding_settings needs Stripe
+    // API version 2025-09-30 or later; if the account's version rejects it, the
+    // session is created again without it so checkout never breaks over colours.
+    const brandedParams = new URLSearchParams(params)
+    brandedParams.set("branding_settings[background_color]", "#f7f3ff")
+    brandedParams.set("branding_settings[button_color]", "#5a3ec8")
+    brandedParams.set("branding_settings[border_style]", "pill")
+    brandedParams.set("branding_settings[font_family]", "inter")
+
+    const createSession = (p: URLSearchParams) =>
+          fetch("https://api.stripe.com/v1/checkout/sessions", {
+                  method: "POST",
+                  headers: stripeHeaders,
+                  body: p.toString(),
+          })
+
+    // Wrapped in try/catch so a bad key, network hiccup, or malformed header
+    // never crashes the function with a raw Cloudflare 502 — the client always
+    // gets back a readable JSON error instead.
+    let stripeRes: Response
+    let session: any
+    try {
+          stripeRes = await createSession(brandedParams)
+          session = await stripeRes.json().catch(() => null)
+          const brandingRejected =
+                  !stripeRes.ok && JSON.stringify(session?.error ?? "").includes("branding_settings")
+          if (brandingRejected) {
+                  console.warn("Stripe rejected branding_settings; retrying without it:", session?.error?.message)
+                  stripeRes = await createSession(params)
+                  session = await stripeRes.json().catch(() => null)
+          }
     } catch (err) {
-      console.error("Welcome code could not be applied:", err instanceof Error ? err.message : err)
-      return json({ error: "We couldn't apply that code just now. Please try again, or remove it to check out." }, 502)
+          console.error("Stripe request failed:", err instanceof Error ? err.message : err)
+          return json({ error: "Could not reach Stripe" }, 502)
     }
-  }
 
-  const params = new URLSearchParams()
-  params.set("mode", "payment")
-  params.set("success_url", `${siteUrl}/thank-you.html?session_id={CHECKOUT_SESSION_ID}`)
-  params.set("cancel_url", `${siteUrl}/?cancelled=1`)
-  params.set("phone_number_collection[enabled]", "true")
-  params.set("billing_address_collection", "required")
-  shipTo.forEach((c, i) => params.append(`shipping_address_collection[allowed_countries][${i}]`, c))
-  params.set("line_items[0][quantity]", "1")
-  params.set("line_items[0][price_data][currency]", currency)
-  params.set("line_items[0][price_data][unit_amount]", String(Math.round(unitPrice * 100)))
-  params.set("line_items[0][price_data][product_data][name]", product.title)
-  params.set("line_items[0][price_data][product_data][description]", variantLabel)
-  params.set("line_items[0][price_data][product_data][metadata][product_id]", product.id)
-  params.set("line_items[0][price_data][product_data][metadata][variant]", variantLabel)
-  params.set("metadata[product_id]", product.id)
-  params.set("metadata[variant]", variantLabel)
-  params.set("metadata[country]", country)
-  params.set("metadata[source]", source)
-  if (landingUrl) params.set("metadata[landing_url]", landingUrl)
-  if (metaFbc) params.set("metadata[meta_fbc]", metaFbc)
-  if (metaFbp) params.set("metadata[meta_fbp]", metaFbp)
-  if (stripeCouponId) {
-    params.set("discounts[0][coupon]", stripeCouponId)
-    params.set("metadata[welcome_code]", couponCode)
-  }
-
-  // Checkout page colours, matching the storefront's pastel theme (violet
-  // button on a pale lilac page, pill-shaped controls). Sent per session so
-  // only trendycatch.us checkouts change — other pages that share this Stripe
-  // account keep the account's own branding. branding_settings needs Stripe
-  // API version 2025-09-30 or later; if the account's version rejects it, the
-  // session is created again without it so checkout never breaks over colours.
-  const brandedParams = new URLSearchParams(params)
-  brandedParams.set("branding_settings[background_color]", "#f7f3ff")
-  brandedParams.set("branding_settings[button_color]", "#5a3ec8")
-  brandedParams.set("branding_settings[border_style]", "pill")
-  brandedParams.set("branding_settings[font_family]", "inter")
-
-  const createSession = (p: URLSearchParams) =>
-    fetch("https://api.stripe.com/v1/checkout/sessions", {
-      method: "POST",
-      headers: stripeHeaders,
-      body: p.toString(),
-    })
-
-  // Wrapped in try/catch so a bad key, network hiccup, or malformed header
-  // never crashes the function with a raw Cloudflare 502 — the client always
-  // gets back a readable JSON error instead.
-  let stripeRes: Response
-  let session: any
-  try {
-    stripeRes = await createSession(brandedParams)
-    session = await stripeRes.json().catch(() => null)
-    const brandingRejected =
-      !stripeRes.ok && JSON.stringify(session?.error ?? "").includes("branding_settings")
-    if (brandingRejected) {
-      console.warn("Stripe rejected branding_settings; retrying without it:", session?.error?.message)
-      stripeRes = await createSession(params)
-      session = await stripeRes.json().catch(() => null)
+    if (!session) {
+          return json({ error: "Stripe returned an unreadable response" }, 502)
     }
-  } catch (err) {
-    console.error("Stripe request failed:", err instanceof Error ? err.message : err)
-    return json({ error: "Could not reach Stripe" }, 502)
-  }
 
-  if (!session) {
-    return json({ error: "Stripe returned an unreadable response" }, 502)
-  }
+    if (!stripeRes.ok) {
+          console.error("Stripe session create failed:", JSON.stringify(session))
+          return json({ error: session?.error?.message ?? "Stripe error" }, 502)
+    }
 
-  if (!stripeRes.ok) {
-    console.error("Stripe session create failed:", JSON.stringify(session))
-    return json({ error: session?.error?.message ?? "Stripe error" }, 502)
-  }
+    // Remember which checkout the code is tied to, so it can't be used twice.
+    if (stripeCouponId && env.ORDERS_KV) {
+          await env.ORDERS_KV.put(couponKey, JSON.stringify({ ...couponRecord, status: "pending", sessionId: session.id, pendingAt: new Date().toISOString() }))
+    }
 
-  // Remember which checkout the code is tied to, so it can't be used twice.
-  if (stripeCouponId && env.ORDERS_KV) {
-    await env.ORDERS_KV.put(couponKey, JSON.stringify({ ...couponRecord, status: "pending", sessionId: session.id, pendingAt: new Date().toISOString() }))
-  }
-
-  return json({ url: session.url })
+    return json({ url: session.url })
 }
 
 function json(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "content-type": "application/json" },
-  })
+    return new Response(JSON.stringify(data), {
+          status,
+          headers: { "content-type": "application/json" },
+    })
 }
