@@ -2351,7 +2351,26 @@
       "Warm White": "https://ae-pic-a1.aliexpress-media.com/kf/Sc7481e043c18490197b7a7ef02e85509u.jpg",
       "Cool White": "https://ae-pic-a1.aliexpress-media.com/kf/S76ec8dd957d04071ace81f223528edfdJ.jpg",
       "Multicolour": "https://ae-pic-a1.aliexpress-media.com/kf/S83b723a0697f4bf58e20adb73b61ffd5h.jpg"
-    }
+    },
+    "bundleQtyExtra": {
+      "3": {
+        "AU": 15,
+        "CA": 15,
+        "US": 10
+      },
+      "4": {
+        "AU": 15,
+        "CA": 15,
+        "US": 10
+      },
+      "6": {
+        "AU": 20,
+        "CA": 20,
+        "US": 15
+      }
+    },
+    "bundleMaxQty": 3,
+    "saleTimerHours": 72
   },
   {
     "id": "heated-period-relief-belt",
