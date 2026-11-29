@@ -541,6 +541,31 @@ loadPixels();
   setInterval(ping, 20000);
 })();
 
+function getCookie(name) {
+  const match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+  return match ? decodeURIComponent(match[1]) : undefined;
+}
+
+// Meta's Click ID (fbc) and Browser ID (fbp) — sent to /create-checkout so the
+// server-side Conversions API events (InitiateCheckout here, Purchase later
+// via the Stripe webhook) carry the same match keys as the browser pixel.
+// Without these, Event Match Quality in Events Manager flags "fbc" coverage
+// as near zero even though ip/user-agent are fine, and Events Manager
+// recommends exactly this fix (the "parameter builder" prompt).
+function getMetaClickIds() {
+  const fbp = getCookie("_fbp");
+  let fbc = getCookie("_fbc");
+  // The _fbc cookie is only set once Meta's pixel has run. On the very first
+  // pageview after clicking an ad (or if a blocker stops the pixel but still
+  // lets the fbclid query param through), fall back to building fbc from
+  // fbclid ourselves in the documented fb.1.<timestamp>.<fbclid> format.
+  if (!fbc) {
+    const fbclid = new URLSearchParams(location.search).get("fbclid");
+    if (fbclid) fbc = `fb.1.${Date.now()}.${fbclid}`;
+  }
+  return { fbc, fbp };
+}
+
 function fireViewContent(product) {
   if (window.__tcFbq) window.__tcFbq("track", "ViewContent", { content_ids: [product.id], content_name: product.title, currency: currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : "AUD", value: product.prices[currentCountry] });
   if (window.__tcTtq) window.__tcTtq.track("ViewContent", { content_id: product.id, content_name: product.title, value: product.prices[currentCountry] });
@@ -737,6 +762,7 @@ async function handleBuy(btn) {
   btn.textContent = "Loading…";
 
   const metaEventId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+  const { fbc: metaFbc, fbp: metaFbp } = getMetaClickIds();
   fireAddToCart(product);
   fireInitiateCheckout(product, metaEventId);
 
@@ -751,6 +777,8 @@ async function handleBuy(btn) {
         source: visitorSource,
         landingUrl: location.href,
         metaEventId,
+        metaFbc,
+        metaFbp,
       }),
     });
     const data = await res.json();
