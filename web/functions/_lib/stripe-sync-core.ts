@@ -16,7 +16,7 @@
 // code and writing into the same D1/KV-backed dashboard.
 
 import { recordOrderHistory } from "./stripe-orders"
-import { buildOrderContents, fireMetaCapiEvent } from "./ad-tracking"
+import { buildOrderContents, fireMetaCapiEvent, fireTikTokCapiEvent } from "./ad-tracking"
 
 export interface AccountConfig {
   // Short machine key distinguishing this account in KV/tags, e.g. "1", "2".
@@ -404,9 +404,10 @@ export async function handleStripeOrderSync(
   const orderContents = buildOrderContents(session.line_items?.data ?? [])
 
   if (env.TIKTOK_ACCESS_TOKEN && env.TIKTOK_PIXEL_CODE) {
-    await fireTikTokPurchaseEvent({
+    await fireTikTokCapiEvent({
       pixelCode: env.TIKTOK_PIXEL_CODE,
       accessToken: env.TIKTOK_ACCESS_TOKEN,
+      eventName: "Purchase",
       eventId: tagSessionId,
       email: customerDetails?.email,
       phone: customerDetails?.phone ?? undefined,
@@ -651,53 +652,6 @@ async function shopifyGraphql(
   return res.json()
 }
 
-async function fireTikTokPurchaseEvent(opts: {
-  pixelCode: string
-  accessToken: string
-  eventId: string
-  email?: string
-  phone?: string
-  value: number
-  currency: string
-  url: string
-  ip?: string
-  userAgent?: string
-  contents?: Array<{ content_id: string; content_type: string; content_name?: string; quantity?: number; price?: number }>
-}) {
-  const hash = async (v?: string) => (v ? await sha256Hex(v.trim().toLowerCase()) : undefined)
-  const body = {
-    event_source: "web",
-    event_source_id: opts.pixelCode,
-    data: [
-      {
-        event: "Purchase",
-        event_time: Math.floor(Date.now() / 1000),
-        event_id: opts.eventId,
-        user: { email: await hash(opts.email), phone: await hash(opts.phone), ip: opts.ip, user_agent: opts.userAgent },
-        properties: {
-          currency: opts.currency,
-          value: opts.value,
-          content_type: "product",
-          content_id: opts.contents?.[0]?.content_id,
-          contents: opts.contents,
-        },
-        page: { url: opts.url },
-      },
-    ],
-  }
-  try {
-    const res = await fetch("https://business-api.tiktok.com/open_api/v1.3/event/track/", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Access-Token": opts.accessToken },
-      body: JSON.stringify(body),
-    })
-    const json: any = await res.json()
-    if (json.code !== 0) console.error("TikTok Events API error:", JSON.stringify(json))
-    else console.log("TikTok Purchase event sent:", opts.eventId)
-  } catch (err) {
-    console.error("TikTok Events API call failed:", (err as Error).message)
-  }
-}
 
 async function fireGa4PurchaseEvent(opts: {
   measurementId: string

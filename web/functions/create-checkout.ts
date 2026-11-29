@@ -4,7 +4,7 @@
 // Collects full name, email, phone and shipping address on Stripe's own page,
 // and records the chosen variant so it shows up on the synced Shopify order.
 
-import { fireMetaCapiEvent } from "./_lib/ad-tracking"
+import { fireMetaCapiEvent, fireTikTokCapiEvent } from "./_lib/ad-tracking"
 
 interface Env {
   STRIPE_SECRET_KEY: string
@@ -12,6 +12,8 @@ interface Env {
   ORDERS_KV?: KVNamespace
   META_CAPI_ACCESS_TOKEN?: string
   META_PIXEL_ID?: string
+  TIKTOK_ACCESS_TOKEN?: string
+  TIKTOK_PIXEL_CODE?: string
 }
 
 // Welcome coupon (issued by /subscribe): 10% off the first 30.00 of the item
@@ -61,6 +63,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // same values to the later Purchase event.
     metaFbc?: string
     metaFbp?: string
+    // Same dedup pattern as metaEventId above, but for AddToCart — a separate
+    // id because it's a different event than InitiateCheckout, generated
+    // client-side at the same moment fireAddToCart() fires the browser pixel
+    // call, and passed to both TikTok's and Meta's track() calls as their
+    // own event_id/eventID so each platform dedupes against this server call
+    // instead of double-counting the tap.
+    addToCartEventId?: string
+    externalId?: string
   }
   try {
     body = await request.json()
@@ -148,6 +158,18 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // well under that (~60-90 chars), so this is just a defensive clamp.
   const metaFbc = typeof body.metaFbc === "string" && body.metaFbc.trim() ? body.metaFbc.trim().slice(0, 500) : undefined
   const metaFbp = typeof body.metaFbp === "string" && body.metaFbp.trim() ? body.metaFbp.trim().slice(0, 500) : undefined
+  const clientIp = request.headers.get("x-forwarded-for") ?? undefined
+  const clientUserAgent = request.headers.get("user-agent") ?? undefined
+  const orderContents = [
+    {
+      content_id: product.id,
+      content_type: "product",
+      content_name: product.title,
+      quantity: 1,
+      price: unitPrice,
+    },
+  ]
+
   if (env.META_CAPI_ACCESS_TOKEN && env.META_PIXEL_ID && metaEventId) {
     context.waitUntil(
       fireMetaCapiEvent({
@@ -156,23 +178,62 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         eventName: "InitiateCheckout",
         eventId: metaEventId,
         url: landingUrl || siteUrl,
-        ip: request.headers.get("x-forwarded-for") ?? undefined,
-        userAgent: request.headers.get("user-agent") ?? undefined,
+        ip: clientIp,
+        userAgent: clientUserAgent,
         fbc: metaFbc,
         fbp: metaFbp,
         value: unitPrice,
         currency,
-        contents: [
-          {
-            content_id: product.id,
-            content_type: "product",
-            content_name: product.title,
-            quantity: 1,
-            price: unitPrice,
-          },
-        ],
+        contents: orderContents,
       }),
     )
+  }
+
+  // AddToCart, server-side, same reasoning as InitiateCheckout above: this is
+  // the tap right before checkout, and it's the one point in the funnel
+  // between ViewContent and Purchase where the browser pixel is most likely
+  // to be the only record — covering it here means an ad blocker or Safari
+  // ITP dropping the client-side ttq/fbq call no longer loses the event
+  // outright, for either platform (TikTok had no server-side event here at
+  // all before this).
+  const addToCartEventId = typeof body.addToCartEventId === "string" && body.addToCartEventId.trim() ? body.addToCartEventId.trim().slice(0, 100) : undefined
+  const externalId = typeof body.externalId === "string" && body.externalId.trim() ? body.externalId.trim().slice(0, 200) : undefined
+  if (addToCartEventId) {
+    if (env.META_CAPI_ACCESS_TOKEN && env.META_PIXEL_ID) {
+      context.waitUntil(
+        fireMetaCapiEvent({
+          pixelId: env.META_PIXEL_ID,
+          accessToken: env.META_CAPI_ACCESS_TOKEN,
+          eventName: "AddToCart",
+          eventId: addToCartEventId,
+          url: landingUrl || siteUrl,
+          ip: clientIp,
+          userAgent: clientUserAgent,
+          fbc: metaFbc,
+          fbp: metaFbp,
+          value: unitPrice,
+          currency,
+          contents: orderContents,
+        }),
+      )
+    }
+    if (env.TIKTOK_ACCESS_TOKEN && env.TIKTOK_PIXEL_CODE) {
+      context.waitUntil(
+        fireTikTokCapiEvent({
+          pixelCode: env.TIKTOK_PIXEL_CODE,
+          accessToken: env.TIKTOK_ACCESS_TOKEN,
+          eventName: "AddToCart",
+          eventId: addToCartEventId,
+          externalId,
+          url: landingUrl || siteUrl,
+          ip: clientIp,
+          userAgent: clientUserAgent,
+          value: unitPrice,
+          currency,
+          contents: orderContents,
+        }),
+      )
+    }
   }
 
   // Welcome coupon. A code is single-use: "unused" can be redeemed; "pending"
