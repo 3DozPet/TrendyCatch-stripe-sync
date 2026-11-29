@@ -1098,19 +1098,19 @@ function renderProduct() {
 async function handleBuy(btn) {
   // Most people never notice the collapsed "Have a welcome code?" box, so
   // the first time someone taps Add to cart in a session (with no code
-  // entered yet), ask instead of assuming they don't have one — open the
-  // box and let them type it before continuing. Tapping Add to cart again
-  // (box open, or nothing typed) goes straight through, so this only ever
-  // interrupts the flow once.
+  // entered yet) we reveal it as a non-blocking nudge. This used to `return`
+  // here and make the shopper tap Add to cart a SECOND time to actually
+  // check out — which meant every first tap, for every visitor, produced no
+  // AddToCart/InitiateCheckout/Purchase event and no sale (confirmed via
+  // TikTok Events Manager: Engaged session ~1,500 but AddToCart/Purchase both
+  // 0 over 7 days). Now it just opens the box and carries straight on to
+  // checkout in the same tap.
   const codeBox = document.getElementById("codeBox");
   const couponField = document.getElementById("couponInput");
   const askedAlready = sessionStorage.getItem("tc_coupon_asked") === "1";
   if (!askedAlready && !codeBox.open && !couponField.value.trim()) {
     sessionStorage.setItem("tc_coupon_asked", "1");
     codeBox.open = true;
-    couponField.focus();
-    showToast("Have a coupon code? Enter it below, then tap Add to cart again.");
-    return;
   }
 
   const originalText = btn.textContent;
