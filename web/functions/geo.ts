@@ -1,4 +1,4 @@
-// GET /geo — tells the page which of our 4 markets the visitor is in, using
+// GET /geo — tells the page which of our 5 markets the visitor is in, using
 // Cloudflare's own edge geolocation (request.cf.country), the same trick used
 // on the LunaHug/Pureglow pages. Falls back to AU for anywhere we don't sell to.
 //
@@ -14,7 +14,7 @@ interface CfRequest extends Request {
   cf?: { country?: string }
 }
 
-const SUPPORTED = new Set(["AU", "NZ", "US", "CA"])
+const SUPPORTED = new Set(["AU", "NZ", "US", "CA", "BR"])
 const COOKIE_NAME = "tc_country"
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30 // 30 days
 

@@ -21,16 +21,20 @@ interface Env {
 const COUPON_PERCENT = 10
 const COUPON_SPEND_CAP = 30
 
-type CountryCode = "AU" | "NZ" | "US" | "CA"
+type CountryCode = "AU" | "NZ" | "US" | "CA" | "BR"
 
 const CURRENCY_BY_COUNTRY: Record<CountryCode, string> = {
   AU: "aud",
   NZ: "nzd",
   US: "usd",
   CA: "cad",
+  // Priced and charged in USD rather than BRL — avoids building out live
+  // BRL conversion/display for a single market launch, and Stripe already
+  // accepts Brazilian-issued cards fine in USD.
+  BR: "usd",
 }
 
-const SHIP_TO_COUNTRIES: CountryCode[] = ["AU", "NZ", "US", "CA"]
+const SHIP_TO_COUNTRIES: CountryCode[] = ["AU", "NZ", "US", "CA", "BR"]
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   const { request, env } = context
