@@ -2847,6 +2847,12 @@
       "US": 20.95,
       "CA": 26.95
     },
+    "compareAt": {
+      "AU": 69.95,
+      "NZ": 79.95,
+      "US": 41.95,
+      "CA": 53.95
+    },
     "detail": {
       "eyebrow": "TRENDING NOW",
       "bullets": [
@@ -3051,8 +3057,14 @@
     "title": "X6 Mini Pocket Photo & Sticker Printer",
     "hook": "Print phone photos, notes and stickers anywhere, instantly — no ink, just a tap from your phone.",
     "images": [
-      "https://ae-pic-a1.aliexpress-media.com/kf/S43e27bf4f13547efb510d39cc3664eaaD.png"
+      "https://ae-pic-a1.aliexpress-media.com/kf/S86043b783c6e44d2a1a18924cff1e2837.jpg"
     ],
+    "compareAt": {
+      "AU": 105.95,
+      "NZ": 117.95,
+      "US": 63.95,
+      "CA": 87.95
+    },
     "variant": "",
     "variants": [],
     "prices": {
@@ -3106,6 +3118,12 @@
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/S686cf8295bc24d4cb7998bcfb90e4812t.jpg"
     ],
+    "compareAt": {
+      "AU": 51.95,
+      "NZ": 57.95,
+      "US": 33.95,
+      "CA": 45.95
+    },
     "variant": "",
     "variants": [],
     "prices": {
