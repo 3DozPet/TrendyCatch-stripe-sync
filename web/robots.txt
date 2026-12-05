@@ -2,6 +2,8 @@ User-agent: *
 Allow: /
 Disallow: /admin.html
 
+Sitemap: https://trendycatch.us/sitemap.xml
+
 User-agent: *
 Disallow: /admin-login
 Disallow: /admin-logout
