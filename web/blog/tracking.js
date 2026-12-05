@@ -49,8 +49,11 @@
   }
   try { detectSource(); } catch (e) {}
 
-  var isPost = /\/blog\/[^/]+\.html$/.test(location.pathname);
-  var postSlug = isPost ? location.pathname.split("/").pop().replace(/\.html$/, "") : "blog-index";
+  // Cloudflare Pages serves posts without ".html" (/blog/some-post), so match
+  // both forms; /blog/ and /blog/index(.html) are the listing page.
+  var lastSeg = location.pathname.replace(/\/+$/, "").split("/").pop().replace(/\.html$/, "");
+  var isPost = /^\/blog\/[^/]+$/.test(location.pathname.replace(/\/+$/, "")) && lastSeg !== "index";
+  var postSlug = isPost ? lastSeg : "blog-index";
   var category = (document.querySelector(".eyebrow") || {}).textContent || "";
 
   fetch("/config").then(function (r) { return r.json(); }).then(function (config) {
