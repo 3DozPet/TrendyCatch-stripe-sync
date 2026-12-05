@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>TrendyCatch</title>
 <meta name="description" content="Clever everyday gadgets that actually solve a problem. Fast shipping to Australia, New Zealand, the US and Canada." />
-<link rel="canonical" href="https://trendycatch.us/product.html" id="canonicalLink" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta property="og:type" content="product" />
 <meta property="og:site_name" content="TrendyCatch" />
@@ -1155,7 +1154,19 @@ function renderProduct() {
   // link-preview bots) see the specific product, not the generic page.
   const canonicalUrl = `https://trendycatch.us/product.html?id=${encodeURIComponent(product.id)}`;
   const productImage = (product.images && product.images[0]) || product.image || "https://trendycatch.us/images/og-default.jpg";
-  document.getElementById("canonicalLink").setAttribute("href", canonicalUrl);
+  // No static canonical tag ships in the HTML (a per-product one can't be
+  // known ahead of time) -- create it here once the real product is known.
+  // A crawler that doesn't run JS then has no canonical hint at all, which
+  // is safer than one that insists every product page is really the bare
+  // /product.html; Google's default in that case is to treat the fetched
+  // URL itself as canonical.
+  let canonicalLink = document.querySelector('link[rel="canonical"]');
+  if (!canonicalLink) {
+    canonicalLink = document.createElement("link");
+    canonicalLink.setAttribute("rel", "canonical");
+    document.head.appendChild(canonicalLink);
+  }
+  canonicalLink.setAttribute("href", canonicalUrl);
   document.getElementById("ogTitle").setAttribute("content", `${product.title} — TrendyCatch`);
   document.getElementById("ogDesc").setAttribute("content", product.hook || product.title);
   document.getElementById("ogUrl").setAttribute("content", canonicalUrl);
