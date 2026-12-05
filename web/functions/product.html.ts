@@ -48,12 +48,18 @@ function escapeAttr(s: string): string {
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env, next }) => {
   const response = await next()
+  // TEMP DIAGNOSTIC: confirms this function actually executes for a given
+  // request, independent of whether a product match is found below. Remove
+  // once the per-product tag rewrite is confirmed live.
+  const diag = new Headers(response.headers)
+  diag.set("x-tc-product-fn", "hit")
+  const response2 = new Response(response.body, { status: response.status, headers: diag })
   const url = new URL(request.url)
   const id = url.searchParams.get("id")
-  if (!id) return response
-  if (!response.ok) return response
+  if (!id) return response2
+  if (!response2.ok) return response2
   const contentType = response.headers.get("content-type") || ""
-  if (!contentType.includes("text/html")) return response
+  if (!contentType.includes("text/html")) return response2
 
   let product: Product | undefined
   try {
@@ -66,7 +72,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, next }) =
     // If products.json can't be read for any reason, fall through and
     // serve the static page untouched rather than erroring the request.
   }
-  if (!product) return response
+  if (!product) return response2
 
   const title = `${product.title} — TrendyCatch`
   const description = product.hook || product.title
@@ -149,5 +155,5 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, next }) =
         )
       },
     })
-    .transform(response)
+    .transform(response2)
 }
