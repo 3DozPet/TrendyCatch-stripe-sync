@@ -2800,7 +2800,7 @@ async function loadTrendlerQueue() {
         <div class="tq-order-head">
           <div class="no-wrap">
             <span class="no-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7 12 3 4 7"/><path d="M4 7v10l8 4 8-4V7"/><path d="M4 7l8 4 8-4"/><path d="M12 11v10"/></svg></span>
-            <span class="no">Order #${order.orderNumber}</span>
+            <span class="no">${orderNumberLabel(order.orderNumber) || 'Order #' + order.orderNumber}</span>
           </div>
           <span class="progress${allOrdered ? '' : ' pending'}">${orderedCount}/${order.items.length} ordered</span>
           <button type="button" class="tq-copy-btn" data-order-id="${order.id}">
