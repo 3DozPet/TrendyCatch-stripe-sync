@@ -72,6 +72,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const log = logByItemId.get(item.id)
     const row = {
       itemId: item.id,
+      productId: item.product_id,
       title: item.title,
       variant: item.variant,
       quantity: item.quantity,

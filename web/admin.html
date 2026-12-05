@@ -493,6 +493,7 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
   border:1px solid rgba(211,58,58,.25); border-radius:8px; padding:5px 11px; cursor:pointer; transition:.12s;
 }
 .sm-row .del-btn:hover { background:var(--danger); color:#fff; }
+.tq-thumb, .tq-item-thumb { width:40px; height:40px; border-radius:8px; object-fit:cover; border:1px solid var(--border); background:var(--surface-2); flex:none; }
 
 /* ---- Live order feed ---- */
 .empty { text-align:center; color:var(--muted); padding:60px 0; font-size:14px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); }
@@ -831,9 +832,12 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 
 <div class="section-heading" style="margin:30px 0 10px;"><div><h2>Supplier links</h2><p>Map a product (and variant, if it has one) to the page you buy it from</p></div></div>
 <form id="supplierMappingForm" class="history-form" style="max-width:1100px;">
-  <label>Product
-    <select name="productId" id="smProductId" required></select>
-  </label>
+  <div style="display:flex; align-items:flex-end; gap:10px;">
+    <label>Product
+      <select name="productId" id="smProductId" required></select>
+    </label>
+    <img id="smProductThumb" class="tq-thumb" alt="" hidden />
+  </div>
   <label>Variant
     <select name="variantLabel" id="smVariantLabel"><option value="">— no variant —</option></select>
   </label>
@@ -2613,9 +2617,21 @@ function initTrendlerPanel() {
   });
   document.getElementById('smProductId').addEventListener('change', fillVariantOptionsForSelectedProduct);
   document.getElementById('supplierMappingForm').addEventListener('submit', submitSupplierMapping);
-  loadTrendlerProducts().then(() => { fillProductOptions(); fillVariantOptionsForSelectedProduct(); });
-  loadTrendlerQueue();
-  loadSupplierMappings();
+  // Products load before the queue/links lists render, so their very first
+  // paint can already show a thumbnail instead of waiting for a refresh.
+  loadTrendlerProducts().then(() => {
+    fillProductOptions();
+    fillVariantOptionsForSelectedProduct();
+    loadTrendlerQueue();
+    loadSupplierMappings();
+  });
+}
+
+// First image of a product, for the small thumbnails throughout Trendler —
+// returns '' (callers just hide the <img>) if the product or an image isn't found.
+function trendlerProductThumb(productId) {
+  const product = trendlerProducts.find((p) => p.id === productId);
+  return product && Array.isArray(product.images) && product.images[0] ? product.images[0] : '';
 }
 
 async function loadTrendlerProducts() {
@@ -2644,6 +2660,9 @@ function fillVariantOptionsForSelectedProduct() {
   const variants = product && Array.isArray(product.variants) ? product.variants : [];
   variantSelect.innerHTML = '<option value="">— no variant —</option>' +
     variants.map((v) => `<option value="${escapeHtml(v.label)}">${escapeHtml(v.label)}</option>`).join('');
+  const thumb = document.getElementById('smProductThumb');
+  const thumbSrc = trendlerProductThumb(productId);
+  thumb.src = thumbSrc; thumb.hidden = !thumbSrc;
 }
 
 async function submitSupplierMapping(e) {
@@ -2695,7 +2714,9 @@ async function loadSupplierMappings() {
     list.innerHTML = mappings.map((m) => {
       const product = trendlerProducts.find((p) => p.id === m.product_id);
       const title = product ? (product.title || m.product_id) : m.product_id;
+      const thumb = trendlerProductThumb(m.product_id);
       return `<div class="sm-row" data-id="${m.id}">
+        ${thumb ? `<img class="tq-thumb" src="${escapeHtml(thumb)}" alt="" />` : ''}
         <span class="pid">${escapeHtml(title)}</span>
         ${m.variant_label ? `<span class="variant">${escapeHtml(m.variant_label)}</span>` : ''}
         <span class="tq-platform ${escapeHtml(m.supplier_platform)}">${escapeHtml(m.supplier_platform)}</span>
@@ -2777,6 +2798,7 @@ async function loadTrendlerQueue() {
       const orderedCount = order.items.filter((i) => i.ordered).length;
       const allOrdered = orderedCount === order.items.length;
       const itemsHtml = order.items.map((item) => {
+        const thumb = trendlerProductThumb(item.productId);
         const platform = escapeHtml(item.supplierPlatform || 'other');
         const linkHtml = item.supplierUrl
           ? `<span class="tq-platform ${platform}">${platform}</span>
@@ -2788,6 +2810,7 @@ async function loadTrendlerQueue() {
                No supplier link saved yet
              </span>`;
         return `<div class="tq-item">
+          ${thumb ? `<img class="tq-item-thumb" src="${escapeHtml(thumb)}" alt="" />` : ''}
           <span class="title">${escapeHtml(item.title)}${item.variant ? ' — ' + escapeHtml(item.variant) : ''}</span>
           <span class="qty">Qty ${item.quantity}</span>
           ${linkHtml}
