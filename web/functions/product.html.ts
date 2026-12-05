@@ -1,16 +1,18 @@
-// TEMP: minimal isolation test. Shadows the static product.html file and
-// unconditionally rewrites its <title> via HTMLRewriter on next()'s
-// response, with nothing else going on, to isolate whether the combination
-// of "shadowing an existing static asset" + "next() + HTMLRewriter" is what
-// fails (as opposed to HTMLRewriter alone, which already tested fine on a
-// non-shadowed route, or shadowing alone, which already tested fine on
-// admin.html.ts without HTMLRewriter).
-export const onRequestGet: PagesFunction = async ({ next }) => {
-  const response = await next()
+// TEMP: isolation test #2. Instead of `next()`, fetch the static asset
+// directly via env.ASSETS.fetch() and rewrite THAT response, to check
+// whether next()'s response specifically is what HTMLRewriter chokes on
+// (vs. a fresh fetch of the same static file via the ASSETS binding).
+interface Env {
+  ASSETS: Fetcher
+}
+
+export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
+  const assetReq = new Request(request.url, { method: "GET" })
+  const response = await env.ASSETS.fetch(assetReq)
   return new HTMLRewriter()
     .on("title", {
       element(el) {
-        el.setInnerContent("SHADOW-TEST-OK")
+        el.setInnerContent("SHADOW-TEST-OK-V2")
       },
     })
     .transform(response)
