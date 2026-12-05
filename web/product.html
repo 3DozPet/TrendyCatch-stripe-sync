@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>TrendyCatch</title>
 <meta name="description" content="Clever everyday gadgets that actually solve a problem. Fast shipping to Australia, New Zealand, the US and Canada." />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta property="og:type" content="product" />
+<meta property="og:site_name" content="TrendyCatch" />
+<meta property="og:title" content="TrendyCatch" id="ogTitle" />
+<meta property="og:description" content="Clever everyday gadgets that actually solve a problem. Fast shipping to Australia, New Zealand, the US and Canada." id="ogDesc" />
+<meta property="og:url" content="https://trendycatch.us/product.html" id="ogUrl" />
+<meta property="og:image" content="https://trendycatch.us/images/og-default.jpg" id="ogImage" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="TrendyCatch" id="twTitle" />
+<meta name="twitter:description" content="Clever everyday gadgets that actually solve a problem." id="twDesc" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -457,6 +467,7 @@
     <div class="nav-links" id="navLinks">
       <a href="/">Home</a>
       <a href="/#productGrid">Shop</a>
+      <a href="/blog/">Blog</a>
       <a href="/my-orders.html">My Orders</a>
       <a href="/#signupForm" class="cta">Get 10% Off</a>
     </div>
@@ -1135,6 +1146,53 @@ function renderProduct() {
   document.title = `${product.title} — TrendyCatch`;
   const metaDesc = document.querySelector('meta[name="description"]');
   if (metaDesc) metaDesc.setAttribute("content", product.hook || product.title);
+
+  // Per-product canonical + Open Graph/Twitter tags + Product structured
+  // data. The static fallbacks in <head> keep the page from ever having no
+  // tags at all; this fills in the real ones once the catalog loads so
+  // search engines and social-share crawlers that execute JS (Googlebot,
+  // link-preview bots) see the specific product, not the generic page.
+  const canonicalUrl = `https://trendycatch.us/product.html?id=${encodeURIComponent(product.id)}`;
+  const productImage = (product.images && product.images[0]) || product.image || "https://trendycatch.us/images/og-default.jpg";
+  // No static canonical tag ships in the HTML (a per-product one can't be
+  // known ahead of time) -- create it here once the real product is known.
+  // A crawler that doesn't run JS then has no canonical hint at all, which
+  // is safer than one that insists every product page is really the bare
+  // /product.html; Google's default in that case is to treat the fetched
+  // URL itself as canonical.
+  let canonicalLink = document.querySelector('link[rel="canonical"]');
+  if (!canonicalLink) {
+    canonicalLink = document.createElement("link");
+    canonicalLink.setAttribute("rel", "canonical");
+    document.head.appendChild(canonicalLink);
+  }
+  canonicalLink.setAttribute("href", canonicalUrl);
+  document.getElementById("ogTitle").setAttribute("content", `${product.title} — TrendyCatch`);
+  document.getElementById("ogDesc").setAttribute("content", product.hook || product.title);
+  document.getElementById("ogUrl").setAttribute("content", canonicalUrl);
+  document.getElementById("ogImage").setAttribute("content", productImage);
+  document.getElementById("twTitle").setAttribute("content", `${product.title} — TrendyCatch`);
+  document.getElementById("twDesc").setAttribute("content", product.hook || product.title);
+
+  const ldPrice = getPricing(product, undefined).price;
+  const ldScript = document.createElement("script");
+  ldScript.type = "application/ld+json";
+  ldScript.textContent = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.title,
+    description: product.hook || product.title,
+    image: images.length ? images : [productImage],
+    brand: { "@type": "Brand", name: "TrendyCatch" },
+    offers: {
+      "@type": "Offer",
+      url: canonicalUrl,
+      priceCurrency: currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : "AUD",
+      price: ldPrice,
+      availability: "https://schema.org/InStock",
+    },
+  });
+  document.head.appendChild(ldScript);
 
   // Gallery — one product photo keeps the single big hero image; more than
   // one (e.g. a 6-item bundle) switches to a small grid showing every photo
