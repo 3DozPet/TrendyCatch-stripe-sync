@@ -291,6 +291,19 @@
   .buy-btn:hover { background: var(--accent-dark); }
   .buy-btn:active { transform: scale(0.98); }
   .buy-btn:disabled { opacity: 0.6; cursor: wait; }
+  .pagination {
+    display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
+    max-width: 1180px; margin: 0 auto 60px; padding: 0 20px;
+  }
+  .pagination .page-btn {
+    min-width: 42px; min-height: 42px; padding: 0 14px; border-radius: 999px;
+    border: 1px solid var(--border); background: #fff; color: var(--ink);
+    font-size: 14px; font-weight: 650; cursor: pointer; font-family: inherit;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .pagination .page-btn:hover:not(:disabled) { background: var(--lilac-soft); }
+  .pagination .page-btn.active { background: var(--green); border-color: var(--green); color: #fff; }
+  .pagination .page-btn:disabled { opacity: 0.35; cursor: not-allowed; }
   footer.site { text-align: center; color: var(--muted); font-size: 12px; padding: 24px 20px 48px; line-height: 1.8; }
   footer.site a { color: var(--muted); text-decoration: underline; }
   .signup {
@@ -331,6 +344,8 @@
     .buy-btn { padding: 13px 14px; font-size: 13px; } /* keep a comfortable ~44px touch target */
     .hero-ctas a { padding: 10px 18px; } /* same */
     .signup { padding: 24px 16px; }
+    .pagination { gap: 6px; margin: 0 auto 48px; }
+    .pagination .page-btn { min-width: 40px; min-height: 40px; padding: 0 12px; font-size: 13px; }
   }
   /* iPhone SE / very narrow Android widths */
   @media (max-width: 360px) {
@@ -441,6 +456,7 @@
 <main class="grid" id="productGrid">
   <!-- product cards injected by script -->
 </main>
+<nav class="pagination" id="productPagination" aria-label="Product pages"></nav>
 
 <section class="signup">
   <h2>Get 10% off your first order</h2>
@@ -487,6 +503,12 @@ const COUNTRY_LABEL = { AU: "Australia", NZ: "New Zealand", US: "United States",
 
 let currentCountry = "AU";
 let products = [];
+const PRODUCTS_PER_PAGE = 6;
+let currentPage = 1;
+
+function getVisibleProducts() {
+  return products.filter((p) => !(p.shipsTo && !p.shipsTo.includes(currentCountry)));
+}
 
 function showToast(msg) {
   const t = document.getElementById("toast");
@@ -793,10 +815,13 @@ function renderProducts() {
   const grid = document.getElementById("productGrid");
   grid.innerHTML = "";
   const symbol = COUNTRY_SYMBOL[currentCountry] || "$";
+  const visible = getVisibleProducts();
+  const totalPages = Math.max(1, Math.ceil(visible.length / PRODUCTS_PER_PAGE));
+  if (currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage - 1) * PRODUCTS_PER_PAGE;
+  const pageProducts = visible.slice(start, start + PRODUCTS_PER_PAGE);
 
-  products.forEach((product) => {
-    // Hide products that can't be delivered to the visitor's country.
-    if (product.shipsTo && !product.shipsTo.includes(currentCountry)) return;
+  pageProducts.forEach((product) => {
     const images = (product.images && product.images.length ? product.images : [product.image]).filter(Boolean);
     const primaryImage = images[0] || "";
     const variants = product.variants || [];
@@ -890,6 +915,44 @@ function renderProducts() {
         strip.querySelectorAll("img").forEach((t) => t.classList.remove("active"));
         thumb.classList.add("active");
       });
+    });
+  });
+
+  renderPagination(totalPages);
+
+  // Product list impression for GA4 (homepage grid), per page shown.
+  try {
+    tcGaEvent("view_item_list", {
+      item_list_id: "homepage_grid", item_list_name: "Homepage grid", currency: tcCurrency(),
+      items: pageProducts
+        .filter((p) => p.prices && p.prices[currentCountry] != null)
+        .map((p, i) => ({ item_id: p.id, item_name: p.title, price: p.prices[currentCountry], index: start + i })),
+    });
+  } catch (e) {}
+}
+
+function renderPagination(totalPages) {
+  const nav = document.getElementById("productPagination");
+  if (!nav) return;
+  if (totalPages <= 1) {
+    nav.innerHTML = "";
+    nav.style.display = "none";
+    return;
+  }
+  nav.style.display = "";
+  let html = `<button type="button" class="page-btn prev" data-page="${currentPage - 1}" ${currentPage === 1 ? "disabled" : ""} aria-label="Previous page">&lsaquo; Prev</button>`;
+  for (let i = 1; i <= totalPages; i++) {
+    html += `<button type="button" class="page-btn number${i === currentPage ? " active" : ""}" data-page="${i}" ${i === currentPage ? 'aria-current="page"' : ""}>${i}</button>`;
+  }
+  html += `<button type="button" class="page-btn next" data-page="${currentPage + 1}" ${currentPage === totalPages ? "disabled" : ""} aria-label="Next page">Next &rsaquo;</button>`;
+  nav.innerHTML = html;
+  nav.querySelectorAll(".page-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = parseInt(btn.dataset.page, 10);
+      if (!p || p === currentPage || p < 1 || p > totalPages) return;
+      currentPage = p;
+      renderProducts();
+      document.getElementById("productGrid").scrollIntoView({ behavior: "smooth", block: "start" });
     });
   });
 }
@@ -1022,15 +1085,8 @@ async function init() {
   products = await productsRes.json();
 
   document.getElementById("geoPill").textContent = `Shipping to ${COUNTRY_LABEL[currentCountry] || currentCountry}`;
+  currentPage = 1;
   renderProducts();
-  // Product list impression for GA4 (homepage grid), in display order.
-  try {
-    const shown = products.filter((p) => !(p.shipsTo && !p.shipsTo.includes(currentCountry)) && p.prices && p.prices[currentCountry] != null);
-    tcGaEvent("view_item_list", {
-      item_list_id: "homepage_grid", item_list_name: "Homepage grid", currency: tcCurrency(),
-      items: shown.map((p, i) => ({ item_id: p.id, item_name: p.title, price: p.prices[currentCountry], index: i })),
-    });
-  } catch (e) {}
   renderHeroPhotos();
   renderBundleBanner();
 
