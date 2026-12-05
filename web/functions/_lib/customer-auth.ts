@@ -153,3 +153,103 @@ export async function allowLoginRequest(kv: KVNamespace, email: string, ip: stri
   const ipOk = await bumpCounter(kv, ipKey, MAX_PER_IP)
   return emailOk && ipOk
 }
+
+// ---- Password accounts (signup / password login / reset) ----
+//
+// Added alongside the magic-link flow above, not instead of it — either one
+// produces the exact same kind of session cookie (createCustomerSessionCookie),
+// so customer-orders.ts and customer-addresses.ts don't care which way someone
+// signed in.
+//
+// Passwords are never stored or compared in plain text. Each one is hashed
+// with PBKDF2-SHA256 (Web Crypto, built into the Workers runtime — no extra
+// dependency to vet) using a random 16-byte salt per password and a high
+// iteration count, stored as a single self-describing string so the
+// iteration count can be raised later without breaking old hashes:
+//   pbkdf2$<iterations>$<salt base64url>$<derived key base64url>
+
+const PBKDF2_ITERATIONS = 210_000
+
+export async function hashPassword(password: string): Promise<string> {
+  const salt = crypto.getRandomValues(new Uint8Array(16))
+  const derived = await pbkdf2(password, salt, PBKDF2_ITERATIONS)
+  return `pbkdf2$${PBKDF2_ITERATIONS}$${b64urlEncode(salt)}$${b64urlEncode(derived)}`
+}
+
+// Constant-time-ish comparison: always compares the full derived key rather
+// than returning on the first differing byte, so timing can't leak how much
+// of a guess was correct.
+export async function verifyPassword(password: string, stored: string | null | undefined): Promise<boolean> {
+  if (!stored) return false
+  const parts = stored.split("$")
+  if (parts.length !== 4 || parts[0] !== "pbkdf2") return false
+  const iterations = Number(parts[1])
+  if (!Number.isFinite(iterations) || iterations <= 0) return false
+  const salt = b64urlDecode(parts[2])
+  const expected = b64urlDecode(parts[3])
+  const derived = await pbkdf2(password, salt, iterations)
+  if (derived.length !== expected.length) return false
+  let diff = 0
+  for (let i = 0; i < derived.length; i++) diff |= derived[i] ^ expected[i]
+  return diff === 0
+}
+
+async function pbkdf2(password: string, salt: Uint8Array, iterations: number): Promise<Uint8Array> {
+  const keyMaterial = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"])
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, keyMaterial, 256)
+  return new Uint8Array(bits)
+}
+
+export function isValidPassword(password: string): boolean {
+  return typeof password === "string" && password.length >= 8 && password.length <= 200
+}
+
+// Password-reset tokens: same single-use-and-expires shape as login tokens,
+// but kept in a separate KV key prefix so a reset token can never be
+// confused for (or replayed as) a sign-in link, and vice versa.
+const RESET_TOKEN_TTL_SECONDS = 60 * 30 // 30 minutes
+
+export async function createPasswordResetToken(kv: KVNamespace, email: string): Promise<string> {
+  const token = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)))
+  await kv.put(`customer-reset-token:${token}`, JSON.stringify({ email, createdAt: Date.now() }), {
+    expirationTtl: RESET_TOKEN_TTL_SECONDS,
+  })
+  return token
+}
+
+export async function consumePasswordResetToken(kv: KVNamespace, token: string): Promise<string | null> {
+  if (!/^[A-Za-z0-9_-]{20,80}$/.test(token)) return null
+  const key = `customer-reset-token:${token}`
+  const raw = await kv.get(key)
+  if (!raw) return null
+  await kv.delete(key)
+  try {
+    const { email } = JSON.parse(raw)
+    return typeof email === "string" ? email : null
+  } catch {
+    return null
+  }
+}
+
+// Separate counters from the magic-link throttle above (different key
+// prefix) so heavy use of one flow can't lock someone out of the other.
+const MAX_PASSWORD_ATTEMPTS_PER_EMAIL = 8
+const MAX_PASSWORD_ATTEMPTS_PER_IP = 20
+const MAX_RESET_PER_EMAIL = 3
+const MAX_RESET_PER_IP = 10
+
+export async function allowPasswordLoginAttempt(kv: KVNamespace, email: string, ip: string): Promise<boolean> {
+  const emailOk = await bumpCounter(kv, `customer-pwlogin-throttle:email:${await sha256Hex(email)}`, MAX_PASSWORD_ATTEMPTS_PER_EMAIL)
+  const ipOk = await bumpCounter(kv, `customer-pwlogin-throttle:ip:${ip}`, MAX_PASSWORD_ATTEMPTS_PER_IP)
+  return emailOk && ipOk
+}
+
+export async function allowPasswordResetRequest(kv: KVNamespace, email: string, ip: string): Promise<boolean> {
+  const emailOk = await bumpCounter(kv, `customer-reset-throttle:email:${await sha256Hex(email)}`, MAX_RESET_PER_EMAIL)
+  const ipOk = await bumpCounter(kv, `customer-reset-throttle:ip:${ip}`, MAX_RESET_PER_IP)
+  return emailOk && ipOk
+}
+
+export async function allowSignupAttempt(kv: KVNamespace, ip: string): Promise<boolean> {
+  return bumpCounter(kv, `customer-signup-throttle:ip:${ip}`, 10)
+}

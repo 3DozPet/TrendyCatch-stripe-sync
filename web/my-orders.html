@@ -25,13 +25,24 @@
   nav.main-nav .nav-links a.cta:hover { background: var(--green-dark); color: #fff; }
   main { max-width: 640px; margin: 0 auto; padding: 32px 20px 80px; }
   h1 { font-size: 22px; margin: 0 0 6px; }
+  h2.section-title { font-size: 17px; margin: 36px 0 12px; }
   p.lead { color: var(--muted); margin: 0 0 24px; font-size: 14px; line-height: 1.6; }
   .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
   label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
-  input[type="email"] { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 12px; font: inherit; font-size: 15px; }
-  input[type="email"]:focus { outline: 2px solid var(--green); border-color: var(--green); }
-  button.primary { margin-top: 14px; width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--green); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
+  input[type="email"], input[type="password"], input[type="text"], input[type="tel"], select {
+    width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 12px; font: inherit; font-size: 15px; background: #fff;
+  }
+  input:focus, select:focus { outline: 2px solid var(--green); border-color: var(--green); }
+  .field { margin-bottom: 14px; }
+  .field-row { display: flex; gap: 10px; }
+  .field-row .field { flex: 1; min-width: 0; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin-bottom: 14px; }
+  .checkbox-row input { width: auto; }
+  .checkbox-row label { margin: 0; font-weight: 600; }
+  button.primary { margin-top: 2px; width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--green); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
   button.primary:disabled { opacity: 0.6; cursor: default; }
+  button.secondary { width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 12px; background: #fff; color: var(--ink); font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 8px; }
+  button.link-btn { background: none; border: none; color: var(--green); font-size: 13px; font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline; }
   .msg { font-size: 13px; margin-top: 12px; color: var(--muted); }
   .msg.error { color: var(--accent-dark); font-weight: 600; }
   .msg.success { color: var(--green-dark); font-weight: 600; }
@@ -42,12 +53,26 @@
   .status-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; }
   .status-pill.fulfilled { background: #e3f6ea; color: #1f7a45; }
   .status-pill.unfulfilled { background: #fdf0e0; color: #a6610d; }
+  .status-pill.default { background: var(--lilac-soft); color: var(--green-dark); text-transform: none; }
   .order ul { margin: 8px 0; padding-left: 18px; font-size: 13.5px; }
   .order .tracking { font-size: 13px; margin-top: 6px; }
   .order .total { font-weight: 700; font-size: 14px; margin-top: 6px; }
   .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .section-head { display: flex; justify-content: space-between; align-items: center; margin: 36px 0 12px; }
+  .section-head h2 { margin: 0; font-size: 17px; }
   .signout { font-size: 13px; color: var(--muted); background: none; border: none; cursor: pointer; text-decoration: underline; padding: 0; }
   .empty { color: var(--muted); font-size: 14px; }
+  .addr-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; }
+  .addr-card .addr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+  .addr-card .addr-name { font-weight: 700; font-size: 14.5px; }
+  .addr-card .addr-lines { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+  .addr-card .addr-actions { display: flex; gap: 14px; margin-top: 10px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 18px; background: var(--lilac-soft); padding: 4px; border-radius: 12px; }
+  .tabs button { flex: 1; border: none; background: none; padding: 9px 8px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .tabs button.active { background: #fff; color: var(--green-dark); box-shadow: 0 1px 3px rgba(43,34,48,0.1); }
+  .auth-panel { display: none; }
+  .auth-panel.active { display: block; }
+  .small-link-row { text-align: center; margin-top: 12px; font-size: 13px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -64,13 +89,84 @@
 <main>
   <div id="loginView">
     <h1>My Orders</h1>
-    <p class="lead">Enter the email you ordered with and we'll send you a one-time sign-in link — no password needed.</p>
-    <div class="card">
+    <p class="lead">Sign in to see your orders and manage your saved shipping details.</p>
+
+    <div class="tabs" id="authTabs">
+      <button type="button" data-panel="signinPanel" class="active">Sign in</button>
+      <button type="button" data-panel="signupPanel">Create account</button>
+      <button type="button" data-panel="linkPanel">Email me a link</button>
+    </div>
+
+    <div class="card auth-panel active" id="signinPanel">
+      <form id="signinForm">
+        <div class="field">
+          <label for="signinEmail">Email address</label>
+          <input type="email" id="signinEmail" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="signinPassword">Password</label>
+          <input type="password" id="signinPassword" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="primary" id="signinBtn">Sign in</button>
+        <p class="msg" id="signinMsg"></p>
+      </form>
+      <p class="small-link-row"><button type="button" class="link-btn" id="forgotBtn">Forgot your password?</button></p>
+    </div>
+
+    <div class="card auth-panel" id="signupPanel">
+      <form id="signupForm">
+        <div class="field">
+          <label for="signupName">Full name</label>
+          <input type="text" id="signupName" autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="signupEmail">Email address</label>
+          <input type="email" id="signupEmail" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="signupPassword">Password</label>
+          <input type="password" id="signupPassword" required autocomplete="new-password" minlength="8" />
+        </div>
+        <button type="submit" class="primary" id="signupBtn">Create account</button>
+        <p class="msg" id="signupMsg"></p>
+      </form>
+    </div>
+
+    <div class="card auth-panel" id="linkPanel">
+      <p class="lead" style="margin-bottom:14px;">No password needed — we'll email you a one-time sign-in link.</p>
       <form id="loginForm">
-        <label for="loginEmail">Email address</label>
-        <input type="email" id="loginEmail" placeholder="you@example.com" required autocomplete="email" />
+        <div class="field">
+          <label for="loginEmail">Email address</label>
+          <input type="email" id="loginEmail" placeholder="you@example.com" required autocomplete="email" />
+        </div>
         <button type="submit" class="primary" id="loginBtn">Send me a sign-in link</button>
         <p class="msg" id="loginMsg"></p>
+      </form>
+    </div>
+
+    <div class="card auth-panel" id="forgotPanel">
+      <h1 style="font-size:18px;">Reset your password</h1>
+      <p class="lead" style="margin-bottom:14px;">Enter your email and we'll send a password reset link.</p>
+      <form id="forgotForm">
+        <div class="field">
+          <label for="forgotEmail">Email address</label>
+          <input type="email" id="forgotEmail" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <button type="submit" class="primary" id="forgotSubmitBtn">Send reset link</button>
+        <p class="msg" id="forgotMsg"></p>
+      </form>
+      <p class="small-link-row"><button type="button" class="link-btn" id="backToSigninBtn">Back to sign in</button></p>
+    </div>
+
+    <div class="card auth-panel" id="resetPanel">
+      <h1 style="font-size:18px;">Choose a new password</h1>
+      <form id="resetForm">
+        <div class="field">
+          <label for="resetPassword">New password</label>
+          <input type="password" id="resetPassword" required autocomplete="new-password" minlength="8" />
+        </div>
+        <button type="submit" class="primary" id="resetSubmitBtn">Set new password</button>
+        <p class="msg" id="resetMsg"></p>
       </form>
     </div>
   </div>
@@ -78,12 +174,79 @@
   <div id="ordersView" style="display:none;">
     <div class="top-row">
       <div>
-        <h1 style="margin-bottom:2px;">My Orders</h1>
+        <h1 style="margin-bottom:2px;">My Account</h1>
         <span id="ordersEmail" style="font-size:13px;color:var(--muted);"></span>
       </div>
       <button type="button" class="signout" id="signOutBtn">Sign out</button>
     </div>
+
+    <div class="section-head"><h2>Orders</h2></div>
     <div id="ordersList"></div>
+
+    <div class="section-head">
+      <h2>Saved shipping addresses</h2>
+      <button type="button" class="link-btn" id="addAddressBtn">+ Add address</button>
+    </div>
+    <p class="lead" style="margin:-4px 0 14px;">Your default address is automatically filled in for you at checkout.</p>
+    <div id="addressesList"></div>
+
+    <div class="card" id="addressForm" style="display:none;margin-top:4px;">
+      <form id="addressFormInner">
+        <input type="hidden" id="addrId" />
+        <div class="field">
+          <label for="addrLabel">Label (optional) — e.g. Home, Work</label>
+          <input type="text" id="addrLabel" />
+        </div>
+        <div class="field">
+          <label for="addrFullName">Full name</label>
+          <input type="text" id="addrFullName" required autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="addrPhone">Phone</label>
+          <input type="tel" id="addrPhone" autocomplete="tel" />
+        </div>
+        <div class="field">
+          <label for="addrLine1">Address line 1</label>
+          <input type="text" id="addrLine1" required autocomplete="address-line1" />
+        </div>
+        <div class="field">
+          <label for="addrLine2">Address line 2 (optional)</label>
+          <input type="text" id="addrLine2" autocomplete="address-line2" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="addrCity">City</label>
+            <input type="text" id="addrCity" required autocomplete="address-level2" />
+          </div>
+          <div class="field">
+            <label for="addrRegion">State / region</label>
+            <input type="text" id="addrRegion" autocomplete="address-level1" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="addrPostal">Postal code</label>
+            <input type="text" id="addrPostal" autocomplete="postal-code" />
+          </div>
+          <div class="field">
+            <label for="addrCountry">Country</label>
+            <select id="addrCountry" required>
+              <option value="AU">Australia</option>
+              <option value="NZ">New Zealand</option>
+              <option value="US">United States</option>
+              <option value="CA">Canada</option>
+            </select>
+          </div>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="addrIsDefault" />
+          <label for="addrIsDefault">Set as default shipping address</label>
+        </div>
+        <button type="submit" class="primary" id="addrSaveBtn">Save address</button>
+        <button type="button" class="secondary" id="addrCancelBtn">Cancel</button>
+        <p class="msg" id="addrMsg"></p>
+      </form>
+    </div>
   </div>
 </main>
 <script>
@@ -92,7 +255,19 @@ function money(minor, currency) { return (currency || "USD") + " " + (Number(min
 function fmtDate(iso) { try { return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }); } catch { return iso || ""; } }
 function orderRef(n) { const num = Number(n); return Number.isFinite(num) && num > 0 ? "TC-" + String(num).padStart(6, "0") : "Order"; }
 
-function showError(msg) {
+function showPanel(id) {
+  document.querySelectorAll(".auth-panel").forEach((p) => p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll("#authTabs button").forEach((b) => b.classList.toggle("active", b.dataset.panel === id));
+}
+
+document.querySelectorAll("#authTabs button").forEach((btn) => {
+  btn.addEventListener("click", () => showPanel(btn.dataset.panel));
+});
+document.getElementById("forgotBtn").addEventListener("click", () => showPanel("forgotPanel"));
+document.getElementById("backToSigninBtn").addEventListener("click", () => showPanel("signinPanel"));
+
+function showLoginError(msg) {
   const el = document.getElementById("loginMsg");
   if (msg === "expired") el.textContent = "That link has expired or was already used — request a new one below.";
   else if (msg) el.textContent = msg;
@@ -104,6 +279,7 @@ async function tryLoadOrders() {
   if (!res.ok) return false;
   const data = await res.json();
   renderOrders(data);
+  await loadAddresses();
   return true;
 }
 
@@ -130,6 +306,177 @@ function renderOrders(data) {
   }).join("");
 }
 
+// ---- Saved shipping addresses ----
+
+const COUNTRY_LABEL = { AU: "Australia", NZ: "New Zealand", US: "United States", CA: "Canada" };
+
+async function loadAddresses() {
+  try {
+    const res = await fetch("/customer-addresses", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    renderAddresses(data.addresses || []);
+  } catch {
+    // Addresses are a bonus feature on this page — never block the orders view over it.
+  }
+}
+
+function renderAddresses(addresses) {
+  const list = document.getElementById("addressesList");
+  if (!addresses.length) {
+    list.innerHTML = '<p class="empty">No saved addresses yet. Add one so it\'s ready at checkout.</p>';
+    return;
+  }
+  list.innerHTML = addresses.map((a) => {
+    const lines = [
+      a.addressLine1, a.addressLine2,
+      [a.city, a.region, a.postalCode].filter(Boolean).join(", "),
+      COUNTRY_LABEL[a.country] || a.country,
+    ].filter(Boolean).map(escapeHtml).join("<br>");
+    return `<div class="addr-card" data-id="${a.id}">
+      <div class="addr-head">
+        <div>
+          <div class="addr-name">${escapeHtml(a.fullName)}${a.label ? " — " + escapeHtml(a.label) : ""}</div>
+        </div>
+        ${a.isDefault ? '<span class="status-pill default">Default</span>' : ""}
+      </div>
+      <div class="addr-lines">${lines}${a.phone ? "<br>" + escapeHtml(a.phone) : ""}</div>
+      <div class="addr-actions">
+        <button type="button" class="link-btn" data-action="edit">Edit</button>
+        ${!a.isDefault ? '<button type="button" class="link-btn" data-action="default">Set as default</button>' : ""}
+        <button type="button" class="link-btn" data-action="delete">Delete</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  list.querySelectorAll(".addr-card").forEach((card) => {
+    const id = Number(card.dataset.id);
+    const addr = addresses.find((a) => a.id === id);
+    card.querySelector('[data-action="edit"]').addEventListener("click", () => openAddressForm(addr));
+    const defBtn = card.querySelector('[data-action="default"]');
+    if (defBtn) defBtn.addEventListener("click", () => saveAddress({ ...addr, isDefault: true }));
+    card.querySelector('[data-action="delete"]').addEventListener("click", async () => {
+      if (!confirm("Remove this saved address?")) return;
+      await fetch(`/customer-addresses?id=${id}`, { method: "DELETE" });
+      await loadAddresses();
+    });
+  });
+}
+
+function openAddressForm(addr) {
+  document.getElementById("addressForm").style.display = "";
+  document.getElementById("addrMsg").textContent = "";
+  document.getElementById("addrId").value = addr?.id ?? "";
+  document.getElementById("addrLabel").value = addr?.label ?? "";
+  document.getElementById("addrFullName").value = addr?.fullName ?? "";
+  document.getElementById("addrPhone").value = addr?.phone ?? "";
+  document.getElementById("addrLine1").value = addr?.addressLine1 ?? "";
+  document.getElementById("addrLine2").value = addr?.addressLine2 ?? "";
+  document.getElementById("addrCity").value = addr?.city ?? "";
+  document.getElementById("addrRegion").value = addr?.region ?? "";
+  document.getElementById("addrPostal").value = addr?.postalCode ?? "";
+  document.getElementById("addrCountry").value = addr?.country ?? "AU";
+  document.getElementById("addrIsDefault").checked = Boolean(addr?.isDefault);
+  document.getElementById("addressForm").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+document.getElementById("addAddressBtn").addEventListener("click", () => openAddressForm());
+document.getElementById("addrCancelBtn").addEventListener("click", () => {
+  document.getElementById("addressForm").style.display = "none";
+});
+
+async function saveAddress(payload) {
+  const msg = document.getElementById("addrMsg");
+  try {
+    const res = await fetch("/customer-addresses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msg.className = "msg error"; msg.textContent = data.error || "Could not save address.";
+      return;
+    }
+    renderAddresses(data.addresses || []);
+    document.getElementById("addressForm").style.display = "none";
+  } catch {
+    msg.className = "msg error"; msg.textContent = "Network error — please try again.";
+  }
+}
+
+document.getElementById("addressFormInner").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("addrSaveBtn");
+  btn.disabled = true;
+  const idVal = document.getElementById("addrId").value;
+  await saveAddress({
+    id: idVal ? Number(idVal) : undefined,
+    label: document.getElementById("addrLabel").value.trim(),
+    fullName: document.getElementById("addrFullName").value.trim(),
+    phone: document.getElementById("addrPhone").value.trim(),
+    addressLine1: document.getElementById("addrLine1").value.trim(),
+    addressLine2: document.getElementById("addrLine2").value.trim(),
+    city: document.getElementById("addrCity").value.trim(),
+    region: document.getElementById("addrRegion").value.trim(),
+    postalCode: document.getElementById("addrPostal").value.trim(),
+    country: document.getElementById("addrCountry").value,
+    isDefault: document.getElementById("addrIsDefault").checked,
+  });
+  btn.disabled = false;
+});
+
+// ---- Auth forms ----
+
+document.getElementById("signinForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("signinBtn");
+  const msg = document.getElementById("signinMsg");
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Signing in…";
+  try {
+    const res = await fetch("/customer-password-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: document.getElementById("signinEmail").value.trim(),
+        password: document.getElementById("signinPassword").value,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.className = "msg error"; msg.textContent = data.error || "Could not sign in."; return; }
+    await tryLoadOrders();
+  } catch {
+    msg.className = "msg error"; msg.textContent = "Network error — please try again.";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("signupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("signupBtn");
+  const msg = document.getElementById("signupMsg");
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Creating your account…";
+  try {
+    const res = await fetch("/customer-signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fullName: document.getElementById("signupName").value.trim(),
+        email: document.getElementById("signupEmail").value.trim(),
+        password: document.getElementById("signupPassword").value,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.className = "msg error"; msg.textContent = data.error || "Could not create account."; return; }
+    await tryLoadOrders();
+  } catch {
+    msg.className = "msg error"; msg.textContent = "Network error — please try again.";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 document.getElementById("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = document.getElementById("loginBtn");
@@ -152,6 +499,49 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
   }
 });
 
+document.getElementById("forgotForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("forgotSubmitBtn");
+  const msg = document.getElementById("forgotMsg");
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Sending…";
+  try {
+    const res = await fetch("/customer-password-reset-request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: document.getElementById("forgotEmail").value.trim() }),
+    });
+    const data = await res.json();
+    msg.className = res.ok ? "msg success" : "msg error";
+    msg.textContent = data.message || data.error || "Something went wrong — please try again.";
+  } catch {
+    msg.className = "msg error"; msg.textContent = "Network error — please try again.";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+let resetToken = "";
+document.getElementById("resetForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("resetSubmitBtn");
+  const msg = document.getElementById("resetMsg");
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Saving…";
+  try {
+    const res = await fetch("/customer-password-reset-confirm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: resetToken, password: document.getElementById("resetPassword").value }),
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.className = "msg error"; msg.textContent = data.error || "Could not reset password."; btn.disabled = false; return; }
+    history.replaceState(null, "", "/my-orders.html");
+    await tryLoadOrders();
+  } catch {
+    msg.className = "msg error"; msg.textContent = "Network error — please try again.";
+    btn.disabled = false;
+  }
+});
+
 document.getElementById("signOutBtn").addEventListener("click", async () => {
   try { await fetch("/customer-logout", { method: "POST" }); } catch {}
   location.href = "/my-orders.html";
@@ -160,15 +550,26 @@ document.getElementById("signOutBtn").addEventListener("click", async () => {
 (async function init() {
   const params = new URLSearchParams(location.search);
   const token = params.get("token");
+  const reset = params.get("reset");
+
+  if (reset) {
+    resetToken = reset;
+    history.replaceState(null, "", "/my-orders.html");
+    showPanel("resetPanel");
+    return;
+  }
+
   if (token) {
     try {
       const res = await fetch(`/customer-session?token=${encodeURIComponent(token)}`, { cache: "no-store" });
       history.replaceState(null, "", "/my-orders.html");
       if (res.ok) { await tryLoadOrders(); return; }
-      showError("expired");
+      showPanel("linkPanel");
+      showLoginError("expired");
       return;
     } catch {
-      showError("Something went wrong — please try again.");
+      showPanel("linkPanel");
+      showLoginError("Something went wrong — please try again.");
       return;
     }
   }
