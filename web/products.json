@@ -2850,37 +2850,198 @@
     "detail": {
       "eyebrow": "TRENDING NOW",
       "bullets": [
-        "Auto-rotating barrel curls hair in seconds, hands-free",
+        "Auto-rotating barrel wraps and curls hair in seconds, hands-free",
         "Negative ionic technology cuts frizz and adds shine",
-        "Detachable heads: curling wand, straightening brush and dryer attachment",
-        "Even heat distribution protects hair from damage",
-        "Compact enough for travel and everyday styling"
+        "3 detachable heads: curling wand, straightening/volumising brush and round comb attachment",
+        "Powerful turbine motor: 17 m/s wind speed, 26.9 L/s air volume for fast styling",
+        "3 heat settings plus a cool-shot mode to lock the finished style in place",
+        "Compact, lightweight design — easy to pack for travel and everyday styling"
       ],
       "features": [
         {
           "icon": "🌀",
           "title": "Auto-Rotating",
-          "text": "Curls hair automatically — no wrist-twisting technique needed"
+          "text": "The barrel wraps hair around itself and curls automatically — no wrist-twisting technique needed"
         },
         {
           "icon": "✨",
           "title": "Ionic Shine",
-          "text": "Negative ions smooth frizz and boost shine"
+          "text": "Negative ions smooth the hair cuticle to cut frizz and boost shine, without stripping moisture"
         },
         {
           "icon": "🔄",
           "title": "3-in-1 Detachable",
-          "text": "Swap heads for curling, straightening or drying"
+          "text": "Swap heads in seconds for curling, straightening/volumising or smoothing with the round comb"
+        },
+        {
+          "icon": "💨",
+          "title": "High-Speed Turbine",
+          "text": "17 m/s wind speed and 26.9 L/s air volume move more air for quicker, salon-style results"
+        },
+        {
+          "icon": "🌡️",
+          "title": "3 Heat + Cool Shot",
+          "text": "Two hot airflow settings plus a cold-air mode to set your curls or finish without extra heat damage"
+        },
+        {
+          "icon": "🧳",
+          "title": "Travel-Friendly",
+          "text": "Lightweight and compact, with all three heads tucking neatly away for your bag or suitcase"
         }
       ],
+      "howItWorks": [
+        {
+          "title": "Attach a head",
+          "text": "Click on the curling wand, straightening brush or round comb — each one twists on and off in seconds."
+        },
+        {
+          "title": "Section and style",
+          "text": "Hold the barrel near the root and let the auto-rotation wrap and curl the section, or glide the brush through for smoothing."
+        },
+        {
+          "title": "Cool shot to set",
+          "text": "Switch to the cold-air setting for a few seconds to lock the curl or finish in place before moving on."
+        }
+      ],
+      "featuresTitle": "One tool, three finishes",
+      "featuresIntro": "Curl, smooth or add volume — swap the head instead of swapping tools, with the ionic motor doing the hard work.",
+      "story": [
+        {
+          "image": "https://sc04.alicdn.com/kf/H24aeda8ab4824de19b12c537133640f0F.jpg",
+          "alt": "Close-up of the auto-rotating turbine barrel",
+          "title": "Built around a proper turbine motor",
+          "paragraphs": [
+            "Instead of a weak fan, this styler uses an overlay turbine design that pushes 17 m/s of wind speed and 26.9 L/s of air volume — the difference between a tool that dries and one that also styles as it dries.",
+            "More airflow means less time holding a section of hair in place, and less heat needed to get the same result."
+          ],
+          "stats": [
+            {
+              "value": "17 m/s",
+              "label": "Wind speed"
+            },
+            {
+              "value": "26.9 L/s",
+              "label": "Air volume"
+            },
+            {
+              "value": "3-in-1",
+              "label": "Detachable heads"
+            }
+          ]
+        },
+        {
+          "image": "https://sc04.alicdn.com/kf/H78872a885c7d4a4c9e34072b938f5d27J.jpg",
+          "alt": "Heat setting dial on the handle",
+          "title": "Pick your heat, every time",
+          "paragraphs": [
+            "Two hot airflow settings cover everyday styling and extra hold for stubborn sections, and the cool-shot setting finishes the look without adding more heat.",
+            "The dial sits right on the handle, so you can change settings mid-style without putting the tool down."
+          ],
+          "cta": true
+        }
+      ],
+      "howTitle": "Easy as 1, 2, 3",
+      "compare": {
+        "title": "The styler vs doing it the old way",
+        "intro": "Why people are replacing a drawer full of separate tools with one styler.",
+        "columns": [
+          "Auto-rotating styler",
+          "Separate dryer + curling iron",
+          "Flat iron"
+        ],
+        "rows": [
+          [
+            "Curls automatically, hands-free",
+            "✓",
+            "✗",
+            "✗"
+          ],
+          [
+            "One tool for curling, smoothing & volume",
+            "✓ 3-in-1",
+            "✗",
+            "✗"
+          ],
+          [
+            "Ionic frizz control",
+            "✓",
+            "Sometimes",
+            "Sometimes"
+          ],
+          [
+            "Cool-shot setting",
+            "✓",
+            "✗",
+            "✗"
+          ],
+          [
+            "Packs down for travel",
+            "✓",
+            "✗ Two tools to pack",
+            "✓"
+          ]
+        ]
+      },
+      "specs": [
+        [
+          "Wind speed",
+          "17 m/s"
+        ],
+        [
+          "Air volume",
+          "26.9 L/s"
+        ],
+        [
+          "Heat settings",
+          "2 hot airflow levels + cool shot"
+        ],
+        [
+          "Attachments included",
+          "Curling wand, straightening/volumising brush, round comb"
+        ],
+        [
+          "Technology",
+          "Negative ionic, auto-rotating turbine barrel"
+        ],
+        [
+          "Voltage",
+          "110-120V"
+        ],
+        [
+          "Plug type",
+          "US plug (adapter-friendly for AU/NZ/CA)"
+        ],
+        [
+          "In the box",
+          "Styler handle, 3 detachable heads, user guide"
+        ]
+      ],
+      "closingTitle": "Three tools. One styler.",
+      "closingSub": "Curl, smooth or add volume — no more digging through a drawer of hot tools.",
       "faq": [
         {
           "q": "Is it safe for fine or damaged hair?",
-          "a": "Yes — even heat distribution and ionic technology help reduce heat damage compared to a standard curling iron."
+          "a": "Yes — even heat distribution and ionic technology help reduce heat damage compared to a standard curling iron, and the cool-shot setting lets you finish without extra heat."
         },
         {
           "q": "Does it come with multiple attachments?",
-          "a": "Yes, it includes detachable curling, straightening and drying heads."
+          "a": "Yes, it includes three detachable heads: a curling wand, a straightening/volumising brush and a round comb."
+        },
+        {
+          "q": "Will it work on my hair type?",
+          "a": "It's suited to most hair types and lengths. Very short hair (above the chin) may be too short for the auto-rotating barrel to catch."
+        },
+        {
+          "q": "Do I need a voltage converter?",
+          "a": "It's built for 110-120V. If your outlets run 220-240V, use a voltage converter (not just a plug adapter) to avoid damaging the motor."
+        },
+        {
+          "q": "How long does delivery take?",
+          "a": "Orders are dispatched within 2 to 3 business days and usually arrive in 8 to 15 business days, with tracking. Delivery is free."
+        },
+        {
+          "q": "What if I don't love it?",
+          "a": "Try it risk-free with our 30-day money-back guarantee. Email support@trendycatch.us and we'll help you with a return."
         }
       ]
     }
