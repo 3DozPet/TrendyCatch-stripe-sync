@@ -1,18 +1,150 @@
-// TEMP: isolation test #2. Instead of `next()`, fetch the static asset
-// directly via env.ASSETS.fetch() and rewrite THAT response, to check
-// whether next()'s response specifically is what HTMLRewriter chokes on
-// (vs. a fresh fetch of the same static file via the ASSETS binding).
+// GET /product.html?id=... — server-side SEO/share tags for product pages.
+//
+// product.html is one static file reused for every product via a ?id=
+// query string; the real per-product <title>, canonical link, Open
+// Graph/Twitter tags and Product JSON-LD were previously set only by
+// client-side JS once products.json loaded (see the "Per-product canonical"
+// block in product.html's own script). That works for a crawler that
+// executes JavaScript, but social link-preview bots (Facebook, X/Twitter,
+// Pinterest, iMessage, Slack) do not run JS at all, so every shared product
+// link showed the generic "TrendyCatch" placeholder title/description/image
+// instead of the actual product — and search engines got no canonical hint
+// until a render pass completed. This rewrites the real static HTML
+// response with the correct per-product tags server-side, so every crawler
+// (JS or not) sees the right ones immediately.
+//
+// IMPORTANT (found the hard way): fetch the static page via
+// `env.ASSETS.fetch()`, never via `next()`. For a route that a Function
+// shadows (a static file of the same name exists, e.g. product.html next to
+// product.html.ts), next()'s Response can be piped straight back out
+// unmodified, but passing it through `new HTMLRewriter().transform(...)`
+// silently no-ops — no thrown error, no sign of anything, the untouched
+// static page just serves through. A fresh env.ASSETS.fetch() of the exact
+// same file does not have this problem and rewrites correctly. Confirmed by
+// isolation testing: HTMLRewriter alone works fine (on a route with no
+// static counterpart); shadowing alone works fine (admin.html.ts, which
+// never touches HTMLRewriter); only the combination of shadowing + piping
+// next()'s response through HTMLRewriter fails silently.
+interface Product {
+  id: string
+  title: string
+  hook?: string
+  images?: string[]
+  image?: string
+  prices?: Record<string, number>
+}
+
 interface Env {
   ASSETS: Fetcher
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
-  const assetReq = new Request(request.url, { method: "GET" })
-  const response = await env.ASSETS.fetch(assetReq)
+  const url = new URL(request.url)
+  const id = url.searchParams.get("id")
+
+  const pageReq = new Request(url.toString(), { method: "GET" })
+  const response = await env.ASSETS.fetch(pageReq)
+
+  if (!id) return response
+  if (!response.ok) return response
+
+  const contentType = response.headers.get("content-type") || ""
+  if (!contentType.includes("text/html")) return response
+
+  let product: Product | undefined
+  try {
+    const productsReq = new Request(new URL("/products.json", url.origin).toString(), { method: "GET" })
+    const productsRes = await env.ASSETS.fetch(productsReq)
+    if (productsRes.ok) {
+      const products = (await productsRes.json()) as Product[]
+      product = Array.isArray(products) ? products.find((p) => p.id === id) : undefined
+    }
+  } catch {
+    // fall through and serve the static page untouched
+  }
+  if (!product) return response
+
+  const title = `${product.title} — TrendyCatch`
+  const description = product.hook || product.title
+  const canonicalUrl = `${url.origin}/product.html?id=${encodeURIComponent(product.id)}`
+  const images = (product.images && product.images.length ? product.images : [product.image]).filter(
+    (v): v is string => Boolean(v),
+  )
+  const image = images[0] || `${url.origin}/images/og-default.jpg`
+  const country = ["AU", "NZ", "US", "CA", "EU"].find((c) => {
+    const cookie = request.headers.get("Cookie") || ""
+    return cookie.split(";").some((part) => part.trim() === `tc_country=${c}`)
+  })
+  const CURRENCY: Record<string, string> = { AU: "AUD", NZ: "NZD", US: "USD", CA: "CAD", EU: "EUR" }
+  const price = country ? product.prices?.[country] : undefined
+  const resolvedPrice = typeof price === "number" ? price : product.prices?.AU
+  const currency = country ? CURRENCY[country] : "AUD"
+  const canonicalAttr = canonicalUrl.replace(/"/g, "&quot;")
+
+  const ld: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.title,
+    description,
+    image: images.length ? images : [image],
+    brand: { "@type": "Brand", name: "TrendyCatch" },
+  }
+  if (typeof resolvedPrice === "number") {
+    ld.offers = {
+      "@type": "Offer",
+      url: canonicalUrl,
+      priceCurrency: currency,
+      price: resolvedPrice,
+      availability: "https://schema.org/InStock",
+    }
+  }
+  const ldJson = JSON.stringify(ld).replace(/</g, "\\u003c")
+
   return new HTMLRewriter()
     .on("title", {
       element(el) {
-        el.setInnerContent("SHADOW-TEST-OK-V2")
+        el.setInnerContent(title)
+      },
+    })
+    .on('meta[name="description"]', {
+      element(el) {
+        el.setAttribute("content", description)
+      },
+    })
+    .on('meta[property="og:title"]', {
+      element(el) {
+        el.setAttribute("content", title)
+      },
+    })
+    .on('meta[property="og:description"]', {
+      element(el) {
+        el.setAttribute("content", description)
+      },
+    })
+    .on('meta[property="og:url"]', {
+      element(el) {
+        el.setAttribute("content", canonicalUrl)
+      },
+    })
+    .on('meta[property="og:image"]', {
+      element(el) {
+        el.setAttribute("content", image)
+      },
+    })
+    .on('meta[name="twitter:title"]', {
+      element(el) {
+        el.setAttribute("content", title)
+      },
+    })
+    .on('meta[name="twitter:description"]', {
+      element(el) {
+        el.setAttribute("content", description)
+      },
+    })
+    .on("head", {
+      element(el) {
+        el.append(`<link rel="canonical" href="${canonicalAttr}" />`, { html: true })
+        el.append(`<script type="application/ld+json">${ldJson}</script>`, { html: true })
       },
     })
     .transform(response)
