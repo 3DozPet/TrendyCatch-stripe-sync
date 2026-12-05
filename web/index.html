@@ -44,6 +44,48 @@
   }
   .tracking-box{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.tracking-box label{font-size:12px;font-weight:700}.tracking-box input{width:195px;min-height:40px;padding:8px 10px;border:0;border-radius:7px;font:inherit;font-size:16px;color:#1a1a1a}.tracking-box button{min-height:40px;border:0;border-radius:7px;background:#ffb703;color:#173e1a;font-size:13px;font-weight:800;padding:8px 14px;cursor:pointer}.tracking-box output{flex-basis:100%;font-size:12px;line-height:1.5;max-width:450px}.tracking-box a{color:white}.tracking-box :focus-visible{outline:3px solid white;outline-offset:2px}@media(max-width:650px){header.site .tracking-box{order:3;flex-basis:100%;justify-content:flex-start}.tracking-box label{flex-basis:100%}.tracking-box input{flex:1;width:auto;min-width:0}.tracking-box button{flex:0 0 auto}.tracking-box output{max-width:none}}
   header.site .my-orders-link{color:#fff;font-size:13px;font-weight:700;text-decoration:none;background:rgba(255,255,255,0.14);padding:8px 14px;border-radius:999px;white-space:nowrap}header.site .my-orders-link:hover{background:rgba(255,255,255,0.24)}header.site .my-orders-link:focus-visible{outline:3px solid white;outline-offset:2px}
+  /* ---- Main navigation bar ---- */
+  nav.main-nav {
+    position: sticky; top: 61px; z-index: 9;
+    background: #fff; border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(43, 34, 48, 0.05);
+  }
+  nav.main-nav .nav-inner {
+    max-width: 1240px; margin: 0 auto; padding: 0 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    min-height: 48px;
+  }
+  nav.main-nav .nav-links { display: flex; align-items: center; gap: 4px; }
+  nav.main-nav .nav-links a {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 14px; border-radius: 999px; text-decoration: none;
+    color: var(--ink); font-size: 13.5px; font-weight: 650;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  nav.main-nav .nav-links a:hover { background: var(--lilac-soft); color: var(--green-dark); }
+  nav.main-nav .nav-links a.cta {
+    background: var(--green); color: #fff;
+  }
+  nav.main-nav .nav-links a.cta:hover { background: var(--green-dark); color: #fff; }
+  nav.main-nav .nav-toggle {
+    display: none; border: none; background: none; cursor: pointer;
+    padding: 10px; border-radius: 8px; color: var(--ink);
+  }
+  nav.main-nav .nav-toggle:hover { background: var(--lilac-soft); }
+  nav.main-nav .nav-toggle svg { display: block; width: 22px; height: 22px; }
+  @media (max-width: 760px) {
+    nav.main-nav .nav-inner { min-height: 44px; }
+    nav.main-nav .nav-toggle { display: block; }
+    nav.main-nav .nav-links {
+      display: none; position: absolute; left: 0; right: 0; top: 100%;
+      background: #fff; border-bottom: 1px solid var(--border);
+      flex-direction: column; align-items: stretch; gap: 0; padding: 8px 14px 14px;
+      box-shadow: 0 10px 20px rgba(43, 34, 48, 0.08);
+    }
+    nav.main-nav.open .nav-links { display: flex; }
+    nav.main-nav .nav-links a { padding: 12px 10px; border-radius: 10px; }
+    nav.main-nav .nav-links a.cta { margin-top: 6px; text-align: center; justify-content: center; }
+  }
   .hero {
     background: var(--green); background-image: linear-gradient(180deg, var(--green) 0%, var(--green-dark) 100%);
     padding: 26px 20px;
@@ -298,6 +340,22 @@
   <a href="/my-orders.html" class="my-orders-link">My Orders</a>
 </header>
 
+<nav class="main-nav" id="mainNav">
+  <div class="nav-inner">
+    <div class="nav-links" id="navLinks">
+      <a href="/">Home</a>
+      <a href="#productGrid">Shop</a>
+      <a href="#bundleBanner" id="navBundleLink" style="display:none;">Bundle Deal</a>
+      <a href="#homeTracking">Track Order</a>
+      <a href="/my-orders.html">My Orders</a>
+      <a href="#signupForm" class="cta">Get 10% Off</a>
+    </div>
+    <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    </button>
+  </div>
+</nav>
+
 <section class="hero">
   <div class="hero-layout">
     <div class="hero-side" id="heroPhotosLeft"></div>
@@ -365,6 +423,24 @@
 
 <script>
 document.getElementById("year").textContent = new Date().getFullYear();
+
+// Mobile nav menu toggle
+(function () {
+  const nav = document.getElementById("mainNav");
+  const toggle = document.getElementById("navToggle");
+  const links = document.getElementById("navLinks");
+  if (!nav || !toggle || !links) return;
+  toggle.addEventListener("click", () => {
+    const open = nav.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  links.querySelectorAll("a").forEach((a) => {
+    a.addEventListener("click", () => {
+      nav.classList.remove("open");
+      toggle.setAttribute("aria-expanded", "false");
+    });
+  });
+})();
 
 const COUNTRY_SYMBOL = { AU: "A$", NZ: "NZ$", US: "$", CA: "C$" };
 const COUNTRY_LABEL = { AU: "Australia", NZ: "New Zealand", US: "United States", CA: "Canada" };
@@ -818,8 +894,10 @@ const BUNDLE_PRODUCT_ID = "home-gadget-bundle";
 function renderBundleBanner() {
   const bundle = products.find((p) => p.id === BUNDLE_PRODUCT_ID);
   const banner = document.getElementById("bundleBanner");
+  const navBundleLink = document.getElementById("navBundleLink");
   if (!bundle || !Array.isArray(bundle.bundleItems) || !bundle.bundleItems.length) {
     if (banner) banner.style.display = "none";
+    if (navBundleLink) navBundleLink.style.display = "none";
     return;
   }
   const symbol = COUNTRY_SYMBOL[currentCountry] || "$";
@@ -836,6 +914,7 @@ function renderBundleBanner() {
     .filter(Boolean);
   if (!items.length) {
     banner.style.display = "none";
+    if (navBundleLink) navBundleLink.style.display = "none";
     return;
   }
 
@@ -868,6 +947,7 @@ function renderBundleBanner() {
   document.getElementById("bundleBuyBtn").href = `/product.html?id=${BUNDLE_PRODUCT_ID}`;
 
   banner.style.display = "";
+  if (navBundleLink) navBundleLink.style.display = "";
 }
 
 async function init() {

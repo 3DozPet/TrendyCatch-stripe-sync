@@ -5,11 +5,13 @@
 // and records the chosen variant so it shows up on the synced Shopify order.
 
 import { fireMetaCapiEvent, fireTikTokCapiEvent } from "./_lib/ad-tracking"
+import { getCustomerSession } from "./_lib/customer-auth"
 
 interface Env {
   STRIPE_SECRET_KEY: string
   SITE_URL?: string
   ORDERS_KV?: KVNamespace
+  ORDERS_DB?: D1Database
   META_CAPI_ACCESS_TOKEN?: string
   META_PIXEL_ID?: string
   TIKTOK_ACCESS_TOKEN?: string
@@ -340,6 +342,24 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   params.set("phone_number_collection[enabled]", "true")
   params.set("billing_address_collection", "required")
   shipTo.forEach((c, i) => params.append(`shipping_address_collection[allowed_countries][${i}]`, c))
+
+  // If the shopper is signed in (password or magic-link account, either
+  // way — see customer-auth.ts) and has a saved default address, hand
+  // Stripe that Customer object so its own hosted Checkout page shows up
+  // pre-filled with name/phone/shipping instead of a blank form. Never
+  // blocks checkout: a lookup failure here just falls back to Stripe's
+  // normal blank-form collection.
+  if (env.ORDERS_KV && env.ORDERS_DB) {
+    try {
+      const email = await getCustomerSession(request, env.ORDERS_KV)
+      if (email) {
+        const row = await env.ORDERS_DB.prepare("SELECT stripe_customer_id FROM customers WHERE email = ?").bind(email).first<{ stripe_customer_id: string | null }>()
+        if (row?.stripe_customer_id) params.set("customer", row.stripe_customer_id)
+      }
+    } catch (err) {
+      console.error("Customer prefill lookup failed (checkout still proceeds):", err instanceof Error ? err.message : err)
+    }
+  }
   params.set("line_items[0][quantity]", "1")
   params.set("line_items[0][price_data][currency]", currency)
   params.set("line_items[0][price_data][unit_amount]", String(Math.round(unitPrice * 100)))

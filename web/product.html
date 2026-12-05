@@ -40,6 +40,42 @@
   header.site .brand { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; text-decoration: none; }
   header.site .brand span { color: var(--accent); }
   header.site .geo-pill { font-size: 12px; font-weight: 600; background: rgba(255,255,255,0.14); padding: 6px 12px; border-radius: 999px; }
+  /* ---- Main navigation bar ---- */
+  nav.main-nav {
+    position: sticky; top: 53px; z-index: 9;
+    background: #fff; border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(43, 34, 48, 0.05);
+  }
+  nav.main-nav .nav-inner {
+    max-width: 1240px; margin: 0 auto; padding: 0 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    min-height: 48px;
+  }
+  nav.main-nav .nav-links { display: flex; align-items: center; gap: 4px; }
+  nav.main-nav .nav-links a {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 14px; border-radius: 999px; text-decoration: none;
+    color: var(--ink); font-size: 13.5px; font-weight: 650;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  nav.main-nav .nav-links a:hover { background: var(--lilac-soft); color: var(--green-dark); }
+  nav.main-nav .nav-links a.cta { background: var(--green); color: #fff; }
+  nav.main-nav .nav-links a.cta:hover { background: var(--green-dark); color: #fff; }
+  nav.main-nav .nav-toggle { display: none; border: none; background: none; cursor: pointer; padding: 10px; border-radius: 8px; color: var(--ink); }
+  nav.main-nav .nav-toggle:hover { background: var(--lilac-soft); }
+  nav.main-nav .nav-toggle svg { display: block; width: 22px; height: 22px; }
+  @media (max-width: 760px) {
+    nav.main-nav .nav-toggle { display: block; }
+    nav.main-nav .nav-links {
+      display: none; position: absolute; left: 0; right: 0; top: 100%;
+      background: #fff; border-bottom: 1px solid var(--border);
+      flex-direction: column; align-items: stretch; gap: 0; padding: 8px 14px 14px;
+      box-shadow: 0 10px 20px rgba(43, 34, 48, 0.08);
+    }
+    nav.main-nav.open .nav-links { display: flex; }
+    nav.main-nav .nav-links a { padding: 12px 10px; border-radius: 10px; }
+    nav.main-nav .nav-links a.cta { margin-top: 6px; text-align: center; justify-content: center; }
+  }
   .back-link { display: block; max-width: 1040px; margin: 16px auto 0; padding: 0 20px; font-size: 13px; font-weight: 600; color: var(--green); text-decoration: none; }
   .back-link:hover { text-decoration: underline; }
 
@@ -416,6 +452,20 @@
   <div class="geo-pill" id="geoPill">Loading pricing…</div>
 </header>
 
+<nav class="main-nav" id="mainNav">
+  <div class="nav-inner">
+    <div class="nav-links" id="navLinks">
+      <a href="/">Home</a>
+      <a href="/#productGrid">Shop</a>
+      <a href="/my-orders.html">My Orders</a>
+      <a href="/#signupForm" class="cta">Get 10% Off</a>
+    </div>
+    <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    </button>
+  </div>
+</nav>
+
 <a href="/" class="back-link">&larr; Back to all products</a>
 
 <div id="loadingState" class="loading-state">Loading product…</div>
@@ -561,6 +611,18 @@
 </div>
 
 <script>
+// Mobile nav menu toggle
+(function () {
+  const nav = document.getElementById("mainNav");
+  const toggle = document.getElementById("navToggle");
+  const links = document.getElementById("navLinks");
+  if (!nav || !toggle || !links) return;
+  toggle.addEventListener("click", () => {
+    const open = nav.classList.toggle("open");
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+})();
+
 function openLightbox(src, alt) {
   document.getElementById("lightboxImg").src = src;
   document.getElementById("lightboxImg").alt = alt || "";
