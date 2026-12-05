@@ -84,6 +84,40 @@ the consumer-guarantee and privacy-rights sections.
 | `GA4_MEASUREMENT_ID` | config, stripe-order-sync | No — GA4/Google tracking skipped if unset |
 | `GA4_API_SECRET` | stripe-order-sync | No |
 | `GOOGLE_ADS_CONVERSION_ID` | config | No (optional, e.g. `AW-123456789`) |
+| `TRENDLER_AUTOMATION_KEY` | admin-trendler-settings, admin-trendler-discoveries | Only needed for the Trendler "Find new products" daily search (see below) |
+| `GITHUB_TOKEN` | admin-trendler-discoveries | Only needed to approve/publish a Trendler discovery (see below) |
+| `GITHUB_REPO` | admin-trendler-discoveries | No — defaults to `3DozPet/TrendyCatch-stripe-sync` |
+| `GITHUB_BRANCH` | admin-trendler-discoveries | No — defaults to `main` |
+
+### Trendler — "Find new products" (trend search)
+
+The Trendler tab's "Find new products" section lets a scheduled search job
+propose new, English-only product listings (title, bullets, photos, a
+supplier link, and $20–50 prices with ≥30% profit built in) for you to
+approve or reject from the dashboard — nothing goes live until you click
+**Approve & publish** on a card. Two things to set up once, in the
+Cloudflare Pages dashboard → your project → Settings → Environment
+variables:
+
+1. **`TRENDLER_AUTOMATION_KEY`** — any long random string you generate once
+   (e.g. `openssl rand -hex 32`). The daily search job authenticates with
+   `Authorization: Bearer <this value>` instead of logging in as you, so it
+   can only ever add `pending` candidates (via `POST /admin-trendler-
+   discoveries` with `{"action":"insert", ...}`) or read the daily-count
+   setting (`GET /admin-trendler-settings`) — it can never approve, reject,
+   or touch an order.
+2. **`GITHUB_TOKEN`** — a GitHub fine-grained personal access token
+   (github.com → Settings → Developer settings → Fine-grained tokens),
+   scoped to only this repository, with **Contents: Read and write**
+   permission and nothing else. This is what lets clicking **Approve &
+   publish** commit the new product straight into `web/products.json` —
+   Cloudflare Pages then auto-deploys it live within a minute or two, the
+   same as any other push to `main`.
+
+Until both are set, the "Find new products" list stays empty (no
+`TRENDLER_AUTOMATION_KEY` means the search job can't insert candidates) and
+**Approve & publish** fails with a clear "GITHUB_TOKEN is not configured"
+error instead of silently doing nothing.
 
 ## KV namespace (for the admin order-alert feed)
 

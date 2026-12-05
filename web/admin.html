@@ -494,6 +494,34 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 }
 .sm-row .del-btn:hover { background:var(--danger); color:#fff; }
 .tq-thumb, .tq-item-thumb { width:40px; height:40px; border-radius:8px; object-fit:cover; border:1px solid var(--border); background:var(--surface-2); flex:none; }
+.tq-platform.other { background:var(--surface-2); color:var(--ink-2); border-color:var(--border); }
+
+/* ---- Trendler Discover (trend search -> review -> publish) ---- */
+.disc-settings-row { display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; max-width:520px; }
+.disc-settings-row label { font-size:12.5px; color:var(--ink-2); font-weight:600; }
+.disc-settings-row input[type="number"] {
+  display:block; margin-top:4px; width:90px; padding:8px 10px; border:1px solid var(--border);
+  border-radius:8px; background:var(--surface); color:var(--ink);
+}
+.disc-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md);
+  padding:14px 16px; box-shadow:var(--shadow-sm); display:flex; gap:14px; flex-wrap:wrap;
+}
+.disc-images { display:flex; gap:6px; flex:none; }
+.disc-images img { width:64px; height:64px; border-radius:8px; object-fit:cover; border:1px solid var(--border); background:var(--surface-2); }
+.disc-body { flex:1 1 320px; min-width:0; }
+.disc-title { font-weight:800; color:var(--ink); font-size:14.5px; }
+.disc-hook { color:var(--ink-2); font-size:13px; margin-top:2px; }
+.disc-bullets { margin:8px 0 0; padding-left:18px; font-size:12.5px; color:var(--ink-2); display:flex; flex-direction:column; gap:2px; }
+.disc-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; }
+.disc-prices { font-size:12.5px; color:var(--ink); font-weight:700; }
+.disc-actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+.disc-actions button { border-radius:8px; padding:8px 14px; font-size:13px; font-weight:700; cursor:pointer; border:1px solid var(--border); background:var(--surface); color:var(--ink); }
+.disc-actions .approve-btn { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+.disc-actions .approve-btn:hover { background:var(--accent-strong); }
+.disc-actions .reject-btn:hover { background:var(--danger); color:#fff; border-color:var(--danger); }
+.disc-actions button:disabled { opacity:.6; cursor:default; }
+.disc-status-note { font-size:12px; color:var(--muted); margin-top:4px; }
 
 /* ---- Live order feed ---- */
 .empty { text-align:center; color:var(--muted); padding:60px 0; font-size:14px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); }
@@ -863,6 +891,22 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 </form>
 <p id="smListStatus" role="status">Loading…</p>
 <div class="sm-card"><div id="smList"></div></div>
+
+<div class="section-heading" style="margin:30px 0 10px;"><div><h2>Find new products</h2><p>A daily search turns up trending products with potential in AU/NZ/US/CA from AliExpress, Shein, Alibaba/1688 and other China-export suppliers (never EPROLO — too expensive). Review each candidate below before it goes live.</p></div></div>
+<p class="tq-disclaimer">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+  <span>Nothing here goes live on its own. Approving a card commits it straight to the site's product list (live within a minute or two); rejecting just discards it. Descriptions are written in English only and prices are targeted at $20–50 with at least 30% profit built in, same as the rest of the store's pricing rule.</span>
+</p>
+<form id="trendlerSettingsForm" class="disc-settings-row" style="margin-top:14px;">
+  <label>New products to find per day
+    <input type="number" name="dailyPushCount" id="discDailyPushCount" min="1" max="10" step="1" required />
+  </label>
+  <button type="submit" class="header-btn" style="height:38px;">Save</button>
+  <span role="status" id="discSettingsStatus"></span>
+</form>
+<div class="section-heading" style="margin:22px 0 10px;"><div><h2>Waiting for review</h2><p>Newest first</p></div></div>
+<p id="discListStatus" role="status">Loading…</p>
+<div id="discList" style="display:flex; flex-direction:column; gap:12px;"></div>
 </section>
 
 <section class="panel" id="custpanel">
@@ -2614,9 +2658,11 @@ function initTrendlerPanel() {
   document.getElementById('trendlerRefresh').addEventListener('click', () => {
     loadTrendlerQueue();
     loadSupplierMappings();
+    loadTrendlerDiscoveries();
   });
   document.getElementById('smProductId').addEventListener('change', fillVariantOptionsForSelectedProduct);
   document.getElementById('supplierMappingForm').addEventListener('submit', submitSupplierMapping);
+  document.getElementById('trendlerSettingsForm').addEventListener('submit', saveTrendlerSettings);
   // Products load before the queue/links lists render, so their very first
   // paint can already show a thumbnail instead of waiting for a refresh.
   loadTrendlerProducts().then(() => {
@@ -2625,6 +2671,111 @@ function initTrendlerPanel() {
     loadTrendlerQueue();
     loadSupplierMappings();
   });
+  loadTrendlerSettings();
+  loadTrendlerDiscoveries();
+}
+
+// ---- Trendler Discover (trend search -> review -> publish) ----
+async function loadTrendlerSettings() {
+  const status = document.getElementById('discSettingsStatus');
+  try {
+    const res = await fetch('/admin-trendler-settings', { cache: 'no-store' });
+    const data = await res.json();
+    if (!res.ok) { status.textContent = data.error || 'Could not load setting.'; return; }
+    document.getElementById('discDailyPushCount').value = data.dailyPushCount;
+  } catch (e) { status.textContent = 'Network error — try again.'; }
+}
+
+async function saveTrendlerSettings(e) {
+  e.preventDefault();
+  const form = e.target;
+  const status = document.getElementById('discSettingsStatus');
+  const btn = form.querySelector('button[type="submit"]');
+  btn.disabled = true; status.textContent = 'Saving…';
+  try {
+    const res = await fetch('/admin-trendler-settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dailyPushCount: Number(form.dailyPushCount.value) }),
+    });
+    const data = await res.json();
+    status.textContent = res.ok ? 'Saved.' : (data.error || 'Could not save.');
+  } catch (e2) {
+    status.textContent = 'Network error — try again.';
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => { status.textContent = ''; }, 2500);
+  }
+}
+
+async function loadTrendlerDiscoveries() {
+  const status = document.getElementById('discListStatus');
+  const list = document.getElementById('discList');
+  status.textContent = 'Loading…';
+  try {
+    const res = await fetch('/admin-trendler-discoveries?status=pending', { cache: 'no-store' });
+    const data = await res.json();
+    if (!res.ok) { status.textContent = data.error || 'Could not load discoveries.'; return; }
+    const discoveries = data.discoveries || [];
+    status.textContent = discoveries.length === 0
+      ? 'Nothing waiting — the daily search runs once a day and candidates will show up here.'
+      : '';
+    list.innerHTML = discoveries.map((d) => {
+      const priceLine = Object.entries(d.prices || {}).map(([cc, p]) => `${cc} $${p}`).join(' · ');
+      const bullets = (d.bullets || []).slice(0, 5).map((b) => `<li>${escapeHtml(b)}</li>`).join('');
+      const images = (d.images || []).slice(0, 4).map((src) => `<img src="${escapeHtml(src)}" alt="" loading="lazy" />`).join('');
+      return `<div class="disc-card" data-id="${d.id}">
+        <div class="disc-images">${images}</div>
+        <div class="disc-body">
+          <div class="disc-title">${escapeHtml(d.title)}</div>
+          <div class="disc-hook">${escapeHtml(d.hook)}</div>
+          <ul class="disc-bullets">${bullets}</ul>
+          <div class="disc-meta">
+            <span class="tq-platform ${escapeHtml(d.supplierPlatform)}">${escapeHtml(d.supplierPlatform)}</span>
+            <a href="${escapeHtml(d.supplierUrl)}" target="_blank" rel="noopener">Supplier link</a>
+            <span class="disc-prices">${escapeHtml(priceLine)}</span>
+          </div>
+          ${d.sourceNote ? `<div class="disc-status-note">${escapeHtml(d.sourceNote)}</div>` : ''}
+          <div class="disc-actions">
+            <button type="button" class="approve-btn" data-id="${d.id}">Approve &amp; publish</button>
+            <button type="button" class="reject-btn" data-id="${d.id}">Reject</button>
+          </div>
+          <div class="disc-status-note" data-role="action-status"></div>
+        </div>
+      </div>`;
+    }).join('');
+    list.querySelectorAll('.approve-btn').forEach((btn) => btn.addEventListener('click', () => decideDiscovery(btn, 'approve')));
+    list.querySelectorAll('.reject-btn').forEach((btn) => btn.addEventListener('click', () => decideDiscovery(btn, 'reject')));
+  } catch (e) {
+    status.textContent = 'Network error — try again.';
+  }
+}
+
+async function decideDiscovery(btn, action) {
+  const card = btn.closest('.disc-card');
+  const noteEl = card.querySelector('[data-role="action-status"]');
+  const id = Number(btn.dataset.id);
+  if (action === 'reject' && !confirm('Reject this candidate? It will be discarded.')) return;
+  card.querySelectorAll('button').forEach((b) => b.disabled = true);
+  noteEl.textContent = action === 'approve' ? 'Publishing…' : 'Rejecting…';
+  try {
+    const res = await fetch('/admin-trendler-discoveries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, id }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      noteEl.textContent = data.error || 'Could not complete this.';
+      card.querySelectorAll('button').forEach((b) => b.disabled = false);
+      return;
+    }
+    noteEl.textContent = action === 'approve' ? (data.note || 'Published.') : 'Rejected.';
+    setTimeout(() => { card.remove(); }, action === 'approve' ? 1800 : 400);
+  } catch (e) {
+    noteEl.textContent = 'Network error — try again.';
+    card.querySelectorAll('button').forEach((b) => b.disabled = false);
+  }
 }
 
 // First image of a product, for the small thumbnails throughout Trendler —
