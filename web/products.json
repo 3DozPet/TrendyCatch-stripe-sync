@@ -2932,5 +2932,58 @@
         }
       ]
     }
+  },
+  {
+    "id": "glass-cup-bamboo-lid-straw-350ml-v5",
+    "title": "Glass Cup with Bamboo Lid & Reusable Straw (350ml)",
+    "hook": "The aesthetic iced-coffee cup that is all over TikTok — glass, bamboo and a matching straw in one.",
+    "images": [
+      "https://ae-pic-a1.aliexpress-media.com/kf/S686cf8295bc24d4cb7998bcfb90e4812t.jpg"
+    ],
+    "variant": "",
+    "variants": [],
+    "prices": {
+      "AU": 25.95,
+      "NZ": 28.95,
+      "US": 16.95,
+      "CA": 22.95
+    },
+    "detail": {
+      "eyebrow": "TRENDING NOW",
+      "bullets": [
+        "Clear glass shows off layered drinks and smoothies",
+        "Bamboo lid seals in aromas and reduces spills",
+        "Comes with a reusable glass straw — no more single-use plastic",
+        "Dishwasher-safe glass body (hand-wash the bamboo lid)",
+        "350ml/550ml capacity, perfect for iced coffee, bubble tea or smoothies"
+      ],
+      "features": [
+        {
+          "icon": "🌿",
+          "title": "Eco Bamboo Lid",
+          "text": "A renewable alternative to plastic lids"
+        },
+        {
+          "icon": "🧊",
+          "title": "Aesthetic Glass",
+          "text": "Clear glass is perfect for layered iced drinks and photos"
+        },
+        {
+          "icon": "♻️",
+          "title": "Reusable Straw",
+          "text": "Cuts down on single-use plastic waste"
+        }
+      ],
+      "faq": [
+        {
+          "q": "Is the glass heat resistant?",
+          "a": "It is best suited to cold and room-temperature drinks; avoid boiling liquids."
+        },
+        {
+          "q": "Can I put it in the dishwasher?",
+          "a": "The glass and straw are dishwasher-safe; hand-wash the bamboo lid to protect the wood."
+        }
+      ]
+    }
   }
 ]
