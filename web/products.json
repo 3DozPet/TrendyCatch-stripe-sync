@@ -2879,5 +2879,58 @@
         }
       ]
     }
+  },
+  {
+    "id": "x6-mini-pocket-photo-printer-v3",
+    "title": "X6 Mini Pocket Photo & Sticker Printer",
+    "hook": "Print phone photos, notes and stickers anywhere, instantly — no ink, just a tap from your phone.",
+    "images": [
+      "https://ae-pic-a1.aliexpress-media.com/kf/S43e27bf4f13547efb510d39cc3664eaaD.png"
+    ],
+    "variant": "",
+    "variants": [],
+    "prices": {
+      "AU": 52.95,
+      "NZ": 58.95,
+      "US": 31.95,
+      "CA": 43.95
+    },
+    "detail": {
+      "eyebrow": "TRENDING NOW",
+      "bullets": [
+        "Bluetooth pairing with a simple phone app",
+        "Prints photos, labels and stickers with zero ink cartridges",
+        "Pocket-sized — fits in a bag or glovebox",
+        "Rechargeable battery good for dozens of prints per charge",
+        "Fun gift for scrapbooking, journaling and party favors"
+      ],
+      "features": [
+        {
+          "icon": "📸",
+          "title": "Instant Prints",
+          "text": "Turn phone photos into mini prints in seconds"
+        },
+        {
+          "icon": "🔋",
+          "title": "Cordless & Compact",
+          "text": "Rechargeable and small enough for any bag"
+        },
+        {
+          "icon": "🖨️",
+          "title": "No Ink Needed",
+          "text": "Uses thermal paper — no cartridges to replace"
+        }
+      ],
+      "faq": [
+        {
+          "q": "Do I need special paper?",
+          "a": "Yes, it uses thermal printer paper, sold in refill rolls."
+        },
+        {
+          "q": "Does it work with both iPhone and Android?",
+          "a": "Yes, it connects over Bluetooth to a free app on both platforms."
+        }
+      ]
+    }
   }
 ]
