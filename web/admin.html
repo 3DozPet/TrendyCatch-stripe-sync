@@ -412,27 +412,87 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .history-form > span[role="status"] { font-size:12.5px; color:var(--muted); align-self:center; }
 
 /* ---- Trendler (supplier fulfilment) ---- */
-.tq-disclaimer { font-size:12.5px; color:var(--muted); background:var(--surface-2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; margin:12px 0 0; }
+.tq-disclaimer {
+  font-size:12.5px; line-height:1.5; color:var(--ink-2); background:var(--accent-soft);
+  border:1px solid rgba(79,70,229,.18); border-radius:var(--radius-md); padding:12px 16px;
+  margin:14px 0 0; display:flex; align-items:flex-start; gap:10px;
+}
+.tq-disclaimer svg { flex:none; width:17px; height:17px; margin-top:1px; stroke:var(--accent-strong); }
+.tq-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:16px 0 0; max-width:720px; }
+.tq-stat { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); padding:12px 14px; box-shadow:var(--shadow-sm); }
+.tq-stat .n { font-size:21px; font-weight:800; color:var(--ink); letter-spacing:-.01em; line-height:1.2; }
+.tq-stat .n.warn { color:var(--warn); }
+.tq-stat .l { font-size:11.5px; color:var(--muted); font-weight:600; margin-top:2px; }
 #trendlerQueueList, #smList { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
-.tq-order { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); padding:14px 16px; box-shadow:var(--shadow-sm); }
-.tq-order-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
-.tq-order-head .no { font-weight:700; color:var(--ink); }
+.tq-order {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md);
+  padding:14px 16px; box-shadow:var(--shadow-sm); transition:border-color .12s, box-shadow .12s;
+}
+.tq-order:hover { border-color:var(--border-strong); box-shadow:var(--shadow-md); }
+.tq-order-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.tq-order-head .no-wrap { display:flex; align-items:center; gap:8px; }
+.tq-order-head .no-icon {
+  display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px;
+  border-radius:8px; background:var(--accent-soft); color:var(--accent-strong); flex:none;
+}
+.tq-order-head .no-icon svg { width:14px; height:14px; }
+.tq-order-head .no { font-weight:800; color:var(--ink); font-size:13.5px; }
 .tq-order-head .name { color:var(--ink-2); font-size:13.5px; }
 .tq-order-head .addr { color:var(--muted); font-size:12.5px; }
-.tq-item { display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--border); flex-wrap:wrap; }
+.tq-order-head .progress { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:var(--success-soft); color:var(--success); border:1px solid rgba(26,156,99,.25); white-space:nowrap; }
+.tq-order-head .progress.pending { background:var(--warn-soft); color:var(--warn); border-color:rgba(180,112,10,.25); }
+.tq-item { display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--border); flex-wrap:wrap; }
 .tq-item .title { font-size:13.5px; color:var(--ink); flex:1 1 220px; }
-.tq-item .qty { font-size:12.5px; color:var(--muted); }
+.tq-item .qty { font-size:12px; font-weight:600; color:var(--ink-2); background:var(--surface-2); border:1px solid var(--border); border-radius:999px; padding:2px 9px; }
 .tq-item .actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
-.tq-platform { font-size:11.5px; font-weight:700; padding:4px 10px; border-radius:999px; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--ink-2); text-transform:capitalize; }
-.tq-no-link { font-size:12.5px; color:var(--muted); font-style:italic; }
-.tq-open-btn { font-size:12.5px; font-weight:700; padding:6px 12px; border-radius:8px; border:1px solid var(--accent); background:var(--accent-soft); color:var(--accent-strong); text-decoration:none; }
-.tq-copy-btn { font-size:12.5px; font-weight:600; padding:6px 10px; border-radius:8px; border:1px solid var(--border-strong); background:var(--surface); color:var(--ink-2); cursor:pointer; }
-.tq-ordered-label { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink-2); cursor:pointer; }
-.sm-row { display:flex; align-items:center; gap:12px; padding:9px 12px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); flex-wrap:wrap; }
-.sm-row .pid { font-size:13px; font-weight:600; color:var(--ink); }
-.sm-row .variant { font-size:12.5px; color:var(--muted); }
-.sm-row a { font-size:12.5px; color:var(--accent); word-break:break-all; }
-.sm-row .del-btn { margin-left:auto; font-size:12px; color:var(--danger); background:none; border:1px solid var(--danger); border-radius:8px; padding:4px 10px; cursor:pointer; }
+.tq-platform {
+  font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px; border:1px solid var(--border-strong);
+  background:var(--surface-2); color:var(--ink-2); text-transform:capitalize; white-space:nowrap;
+}
+.tq-platform.aliexpress { background:#fff1e8; color:#c2410c; border-color:rgba(194,65,12,.22); }
+.tq-platform.shein { background:#eef0f5; color:#111827; border-color:rgba(17,24,39,.2); }
+.tq-platform.temu { background:#fff0f3; color:#e11d48; border-color:rgba(225,29,72,.22); }
+.tq-platform.cjdropshipping { background:#eaf1ff; color:#2563eb; border-color:rgba(37,99,235,.22); }
+.tq-platform.eprolo { background:#f1ecfe; color:#7c3aed; border-color:rgba(124,58,237,.22); }
+.tq-platform.alibaba { background:#fff6e0; color:#b4700a; border-color:rgba(180,112,10,.22); }
+.tq-no-link { font-size:12.5px; color:var(--warn); font-weight:600; display:inline-flex; align-items:center; gap:5px; }
+.tq-no-link svg { width:13px; height:13px; flex:none; }
+.tq-open-btn {
+  font-size:12.5px; font-weight:700; padding:6px 12px; border-radius:8px; border:1px solid var(--accent);
+  background:var(--accent-soft); color:var(--accent-strong); text-decoration:none; display:inline-flex; align-items:center; gap:5px;
+  transition:background .12s;
+}
+.tq-open-btn:hover { background:var(--accent); color:#fff; }
+.tq-copy-btn {
+  font-size:12.5px; font-weight:600; padding:6px 10px; border-radius:8px; border:1px solid var(--border-strong);
+  background:var(--surface); color:var(--ink-2); cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:.12s;
+}
+.tq-copy-btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
+.tq-ordered-label { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink-2); cursor:pointer; white-space:nowrap; }
+.tq-ordered-label input { accent-color:var(--accent); width:15px; height:15px; cursor:pointer; }
+.tq-empty {
+  text-align:center; color:var(--muted); padding:34px 20px; background:var(--surface);
+  border:1px dashed var(--border-strong); border-radius:var(--radius-md); font-size:13.5px;
+}
+.tq-empty svg { width:26px; height:26px; stroke:var(--muted-soft); margin-bottom:8px; }
+.sm-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md);
+  padding:10px 14px; box-shadow:var(--shadow-sm); margin-top:12px; max-width:1100px;
+}
+.sm-row { display:flex; align-items:center; gap:12px; padding:10px 2px; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.sm-row:last-child { border-bottom:none; }
+.sm-row .pid { font-size:13px; font-weight:700; color:var(--ink); }
+.sm-row .variant { font-size:12px; color:var(--muted); background:var(--surface-2); border:1px solid var(--border); border-radius:999px; padding:2px 9px; }
+.sm-row a {
+  font-size:12.5px; color:var(--accent); text-decoration:none; max-width:360px; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; flex:1 1 180px;
+}
+.sm-row a:hover { text-decoration:underline; }
+.sm-row .del-btn {
+  margin-left:auto; font-size:12px; font-weight:600; color:var(--danger); background:var(--danger-soft);
+  border:1px solid rgba(211,58,58,.25); border-radius:8px; padding:5px 11px; cursor:pointer; transition:.12s;
+}
+.sm-row .del-btn:hover { background:var(--danger); color:#fff; }
 
 /* ---- Live order feed ---- */
 .empty { text-align:center; color:var(--muted); padding:60px 0; font-size:14px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); }
@@ -759,14 +819,18 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   <div><h1>Trendler</h1><p class="heading-sub">Fulfil TrendyCatch orders from your suppliers — link each product to its AliExpress/Shein/Temu/etc. page, then place every order by hand from the queue below.</p></div>
   <button id="trendlerRefresh" type="button" class="header-btn">Refresh</button>
 </header>
-<p class="tq-disclaimer">Trendler never places an order or pays a supplier for you — it only stores the links you paste and the customer's shipping details, so you can check out on the supplier's own site yourself. "Mark ordered" is just a note for your own tracking.</p>
+<p class="tq-disclaimer">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
+  <span>Trendler never places an order or pays a supplier for you — it only stores the links you paste and the customer's shipping details, so you can check out on the supplier's own site yourself. "Mark ordered" is just a note for your own tracking.</span>
+</p>
+<div class="tq-stats" id="trendlerStats"></div>
 
 <div class="section-heading" style="margin:22px 0 10px;"><div><h2>Fulfilment queue</h2><p>Unfulfilled orders, one card per order — each line item shows its mapped supplier link if one exists</p></div></div>
 <p id="trendlerQueueStatus" role="status">Loading…</p>
 <div id="trendlerQueueList"></div>
 
 <div class="section-heading" style="margin:30px 0 10px;"><div><h2>Supplier links</h2><p>Map a product (and variant, if it has one) to the page you buy it from</p></div></div>
-<form id="supplierMappingForm" class="history-form">
+<form id="supplierMappingForm" class="history-form" style="max-width:1100px;">
   <label>Product
     <select name="productId" id="smProductId" required></select>
   </label>
@@ -794,7 +858,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   <span role="status" id="smFormStatus"></span>
 </form>
 <p id="smListStatus" role="status">Loading…</p>
-<div id="smList"></div>
+<div class="sm-card"><div id="smList"></div></div>
 </section>
 
 <section class="panel" id="custpanel">
@@ -2623,15 +2687,19 @@ async function loadSupplierMappings() {
     const data = await res.json();
     if (!res.ok) { status.textContent = data.error || 'Could not load supplier links.'; return; }
     const mappings = data.mappings || [];
-    status.textContent = mappings.length === 0 ? 'No supplier links saved yet.' : '';
+    const smCard = document.querySelector('.sm-card');
+    if (smCard) smCard.style.display = mappings.length === 0 ? 'none' : '';
+    status.textContent = mappings.length === 0
+      ? 'No supplier links saved yet — map a product below to start building the fulfilment queue.'
+      : '';
     list.innerHTML = mappings.map((m) => {
       const product = trendlerProducts.find((p) => p.id === m.product_id);
       const title = product ? (product.title || m.product_id) : m.product_id;
       return `<div class="sm-row" data-id="${m.id}">
         <span class="pid">${escapeHtml(title)}</span>
         ${m.variant_label ? `<span class="variant">${escapeHtml(m.variant_label)}</span>` : ''}
-        <span class="tq-platform">${escapeHtml(m.supplier_platform)}</span>
-        <a href="${escapeHtml(m.supplier_product_url)}" target="_blank" rel="noopener">${escapeHtml(m.supplier_product_url)}</a>
+        <span class="tq-platform ${escapeHtml(m.supplier_platform)}">${escapeHtml(m.supplier_platform)}</span>
+        <a href="${escapeHtml(m.supplier_product_url)}" target="_blank" rel="noopener" title="${escapeHtml(m.supplier_product_url)}">${escapeHtml(m.supplier_product_url)}</a>
         <button type="button" class="del-btn" data-id="${m.id}">Remove</button>
       </div>`;
     }).join('');
@@ -2683,28 +2751,62 @@ async function loadTrendlerQueue() {
     const data = await res.json();
     if (!res.ok) { status.textContent = data.error || 'Could not load the queue.'; return; }
     const orders = data.orders || [];
-    status.textContent = orders.length === 0 ? 'Nothing to fulfil — every order is up to date.' : '';
+    status.textContent = '';
+
+    const statsEl = document.getElementById('trendlerStats');
+    const totalItems = orders.reduce((n, o) => n + o.items.length, 0);
+    const orderedItems = orders.reduce((n, o) => n + o.items.filter((i) => i.ordered).length, 0);
+    const missingLinks = orders.reduce((n, o) => n + o.items.filter((i) => !i.supplierUrl).length, 0);
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <div class="tq-stat"><div class="n">${orders.length}</div><div class="l">Orders waiting</div></div>
+        <div class="tq-stat"><div class="n">${orderedItems}/${totalItems}</div><div class="l">Items ordered</div></div>
+        <div class="tq-stat"><div class="n${missingLinks ? ' warn' : ''}">${missingLinks}</div><div class="l">Missing supplier link</div></div>
+      `;
+    }
+
+    if (orders.length === 0) {
+      list.innerHTML = `<div class="tq-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        <div>Nothing to fulfil — every order is up to date.</div>
+      </div>`;
+      return;
+    }
+
     list.innerHTML = orders.map((order) => {
+      const orderedCount = order.items.filter((i) => i.ordered).length;
+      const allOrdered = orderedCount === order.items.length;
       const itemsHtml = order.items.map((item) => {
+        const platform = escapeHtml(item.supplierPlatform || 'other');
         const linkHtml = item.supplierUrl
-          ? `<span class="tq-platform">${escapeHtml(item.supplierPlatform)}</span>
-             <a class="tq-open-btn" href="${escapeHtml(item.supplierUrl)}" target="_blank" rel="noopener">Open supplier page ↗</a>`
-          : `<span class="tq-no-link">No supplier link saved for this product yet</span>`;
+          ? `<span class="tq-platform ${platform}">${platform}</span>
+             <a class="tq-open-btn" href="${escapeHtml(item.supplierUrl)}" target="_blank" rel="noopener">Open supplier page
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+             </a>`
+          : `<span class="tq-no-link">
+               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0Z"/></svg>
+               No supplier link saved yet
+             </span>`;
         return `<div class="tq-item">
           <span class="title">${escapeHtml(item.title)}${item.variant ? ' — ' + escapeHtml(item.variant) : ''}</span>
           <span class="qty">Qty ${item.quantity}</span>
           ${linkHtml}
           <span class="actions">
-            <label class="tq-ordered-label"><input type="checkbox" class="tq-ordered-cb" data-item-id="${item.itemId}" data-platform="${escapeHtml(item.supplierPlatform || 'other')}" data-url="${escapeHtml(item.supplierUrl || '')}" ${item.ordered ? 'checked' : ''}/> Ordered from supplier</label>
+            <label class="tq-ordered-label"><input type="checkbox" class="tq-ordered-cb" data-item-id="${item.itemId}" data-platform="${platform}" data-url="${escapeHtml(item.supplierUrl || '')}" ${item.ordered ? 'checked' : ''}/> Ordered from supplier</label>
           </span>
         </div>`;
       }).join('');
       return `<div class="tq-order">
         <div class="tq-order-head">
-          <span class="no">Order #${order.orderNumber}</span>
-          <span class="name">${escapeHtml(order.customerName)}</span>
-          <span class="addr">${escapeHtml(formatShippingAddressOneLine(order.address))}</span>
-          <button type="button" class="tq-copy-btn" data-order-id="${order.id}">Copy shipping details</button>
+          <div class="no-wrap">
+            <span class="no-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7 12 3 4 7"/><path d="M4 7v10l8 4 8-4V7"/><path d="M4 7l8 4 8-4"/><path d="M12 11v10"/></svg></span>
+            <span class="no">Order #${order.orderNumber}</span>
+          </div>
+          <span class="progress${allOrdered ? '' : ' pending'}">${orderedCount}/${order.items.length} ordered</span>
+          <button type="button" class="tq-copy-btn" data-order-id="${order.id}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy shipping details
+          </button>
         </div>
         ${itemsHtml}
       </div>`;
