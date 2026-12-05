@@ -924,9 +924,21 @@ async function loadPixels() {
     gtag("config", config.ga4MeasurementId);
     if (config.googleAdsConversionId) gtag("config", config.googleAdsConversionId);
     window.__tcGtag = window.gtag;
+    (window.__tcGaPending || []).forEach(function (e) { window.__tcGtag("event", e[0], e[1]); });
+    window.__tcGaPending = [];
   }
 }
 loadPixels();
+
+// GA4 events fired before gtag.js has loaded (loadPixels awaits /config) are
+// held here and flushed once __tcGtag exists, so early events aren't lost.
+function tcGaEvent(name, params) {
+  if (window.__tcGtag) { window.__tcGtag("event", name, params); return; }
+  (window.__tcGaPending = window.__tcGaPending || []).push([name, params]);
+}
+function tcCurrency() {
+  return currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : currentCountry === "EU" ? "EUR" : "AUD";
+}
 
 // Same live-visitor heartbeat index.html sends, so the admin dashboard's
 // live map counts people on product pages too. Without it, ad traffic sent
@@ -1021,6 +1033,7 @@ function fireViewContent(prod) {
   const eventId = newEventId();
   if (window.__tcFbq) window.__tcFbq("track", "ViewContent", { content_ids: [prod.id], content_name: prod.title, currency, value }, { eventID: eventId });
   if (window.__tcTtq) window.__tcTtq.track("ViewContent", { content_id: prod.id, content_name: prod.title, value, currency }, { event_id: eventId });
+  tcGaEvent("view_item", { currency, value, items: [{ item_id: prod.id, item_name: prod.title, item_variant: selectedVariantSku || undefined, price: value, quantity: 1 }] });
   const { fbc: metaFbc, fbp: metaFbp } = getMetaClickIds();
   fetch("/track-view", {
     method: "POST",

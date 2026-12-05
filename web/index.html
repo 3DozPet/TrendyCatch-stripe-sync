@@ -626,9 +626,21 @@ async function loadPixels() {
     gtag("config", config.ga4MeasurementId);
     if (config.googleAdsConversionId) gtag("config", config.googleAdsConversionId);
     window.__tcGtag = window.gtag;
+    (window.__tcGaPending || []).forEach(function (e) { window.__tcGtag("event", e[0], e[1]); });
+    window.__tcGaPending = [];
   }
 }
 loadPixels();
+
+// GA4 events fired before gtag.js has loaded (loadPixels awaits /config) are
+// held here and flushed once __tcGtag exists, so early events aren't lost.
+function tcGaEvent(name, params) {
+  if (window.__tcGtag) { window.__tcGtag("event", name, params); return; }
+  (window.__tcGaPending = window.__tcGaPending || []).push([name, params]);
+}
+function tcCurrency() {
+  return currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : currentCountry === "EU" ? "EUR" : "AUD";
+}
 
 // ---------------------------------------------------------------------------
 // "Live on page" heartbeat for the admin dashboard (/admin.html) — a tiny,
@@ -656,6 +668,18 @@ loadPixels();
   ping();
   setInterval(ping, 20000);
 })();
+
+// GA4 select_item: which homepage product cards get clicked through.
+document.addEventListener("click", (e) => {
+  const link = e.target.closest && e.target.closest('#productGrid a[href*="product.html?id="]');
+  if (!link) return;
+  const id = (link.getAttribute("href").match(/id=([\w-]+)/) || [])[1];
+  const prod = (typeof products !== "undefined" ? products : []).find((p) => p.id === id);
+  tcGaEvent("select_item", {
+    item_list_id: "homepage_grid", item_list_name: "Homepage grid",
+    items: [{ item_id: id, item_name: prod ? prod.title : id, price: prod && prod.prices ? prod.prices[currentCountry] : undefined }],
+  });
+});
 
 function getCookie(name) {
   const match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
@@ -818,7 +842,9 @@ function renderProducts() {
       </div>
     `;
     grid.appendChild(card);
-    fireViewContent(product);
+    // ViewContent is fired on the product page, not once per homepage card:
+    // firing it for all ~20 cards on every homepage load inflated Meta/TikTok
+    // ViewContent counts and skewed their ad optimisation.
   });
 
   grid.querySelectorAll(".thumb").forEach((thumb) => {
@@ -997,6 +1023,14 @@ async function init() {
 
   document.getElementById("geoPill").textContent = `Shipping to ${COUNTRY_LABEL[currentCountry] || currentCountry}`;
   renderProducts();
+  // Product list impression for GA4 (homepage grid), in display order.
+  try {
+    const shown = products.filter((p) => !(p.shipsTo && !p.shipsTo.includes(currentCountry)) && p.prices && p.prices[currentCountry] != null);
+    tcGaEvent("view_item_list", {
+      item_list_id: "homepage_grid", item_list_name: "Homepage grid", currency: tcCurrency(),
+      items: shown.map((p, i) => ({ item_id: p.id, item_name: p.title, price: p.prices[currentCountry], index: i })),
+    });
+  } catch (e) {}
   renderHeroPhotos();
   renderBundleBanner();
 
@@ -1029,6 +1063,7 @@ document.getElementById("signupForm").addEventListener("submit", async (e) => {
       // later events in this session (AddToCart, InitiateCheckout, etc.)
       // match TikTok accounts better.
       if (window.__tcTtq) window.__tcTtq.identify({ email, external_id: window.__tcExternalId });
+      tcGaEvent(data.alreadySubscribed ? "signup_repeat" : "generate_lead", { lead_source: visitorSource, form: "welcome_coupon" });
       msg.className = "signup-msg success";
       msg.textContent = data.couponUsed
         ? "Looks like you've already used your welcome code on a past order."
