@@ -35,7 +35,15 @@ interface AddressInput {
   isDefault?: boolean
 }
 
-const ALLOWED_COUNTRIES = new Set(["AU", "NZ", "US", "CA"])
+// AU/NZ/US/CA plus every real EU member-state code (same 27 as
+// create-checkout.ts's EU_MEMBER_COUNTRIES) — a saved address always needs
+// its own real country, never the storefront's single "EU" pricing bucket.
+const ALLOWED_COUNTRIES = new Set([
+  "AU", "NZ", "US", "CA",
+  "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR",
+  "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK",
+  "SI", "ES", "SE",
+])
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.ORDERS_KV || !env.ORDERS_DB) return json({ error: "Server not configured." }, 500)
@@ -67,7 +75,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const city = (body.city || "").trim().slice(0, 120)
   const country = (body.country || "").trim().toUpperCase()
   if (!fullName || !addressLine1 || !city || !ALLOWED_COUNTRIES.has(country)) {
-    return json({ error: "Please fill in name, address, city and a valid country (AU, NZ, US or CA)." }, 400)
+    return json({ error: "Please fill in name, address, city and a valid country." }, 400)
   }
 
   const label = (body.label || "").trim().slice(0, 60) || null

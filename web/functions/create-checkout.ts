@@ -23,16 +23,29 @@ interface Env {
 const COUPON_PERCENT = 10
 const COUPON_SPEND_CAP = 30
 
-type CountryCode = "AU" | "NZ" | "US" | "CA"
+type CountryCode = "AU" | "NZ" | "US" | "CA" | "EU"
 
 const CURRENCY_BY_COUNTRY: Record<CountryCode, string> = {
   AU: "aud",
   NZ: "nzd",
   US: "usd",
   CA: "cad",
+  EU: "eur",
 }
 
-const SHIP_TO_COUNTRIES: CountryCode[] = ["AU", "NZ", "US", "CA"]
+const SHIP_TO_COUNTRIES: CountryCode[] = ["AU", "NZ", "US", "CA", "EU"]
+
+// Stripe's shipping_address_collection needs real ISO-3166 country codes —
+// it has no single "EU" code — so our one pseudo-market "EU" expands to this
+// list of real member-state codes when building the Checkout Session. Same
+// list as functions/geo.ts's EU_COUNTRIES (kept separate: that file maps a
+// detected visitor into "EU", this one maps "EU" back out to real countries
+// for Stripe).
+const EU_MEMBER_COUNTRIES = [
+  "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR",
+  "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK",
+  "SI", "ES", "SE",
+]
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   const { request, env } = context
@@ -341,7 +354,21 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   params.set("cancel_url", `${siteUrl}/?cancelled=1`)
   params.set("phone_number_collection[enabled]", "true")
   params.set("billing_address_collection", "required")
-  shipTo.forEach((c, i) => params.append(`shipping_address_collection[allowed_countries][${i}]`, c))
+  // Expand our one "EU" pseudo-market into every real EU country Stripe
+  // needs listed individually; every other entry (AU/NZ/US/CA) is already a
+  // real ISO code and passes through unchanged.
+  const allowedShippingCountries = shipTo.flatMap((c) => (c === "EU" ? EU_MEMBER_COUNTRIES : [c]))
+  allowedShippingCountries.forEach((c, i) => params.append(`shipping_address_collection[allowed_countries][${i}]`, c))
+  // Stripe Tax: automatically works out and collects the right VAT for
+  // wherever in the EU the buyer actually is, from the shipping address above
+  // — no per-country VAT number or manual rate table needed on our side.
+  // This only works once Stripe Tax is turned on and an origin address is
+  // set in the Stripe Dashboard (Settings → Tax); if the account isn't
+  // configured for it yet, Stripe rejects the whole session, so this is
+  // tried first and silently dropped on that specific failure — checkout
+  // still completes for every market, with VAT just not yet itemised until
+  // Stripe Tax is switched on.
+  if (country === "EU") params.set("automatic_tax[enabled]", "true")
 
   // If the shopper is signed in (password or magic-link account, either
   // way — see customer-auth.ts) and has a saved default address, hand
@@ -426,6 +453,18 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     if (brandingRejected) {
       console.warn("Stripe rejected branding_settings; retrying without it:", session?.error?.message)
       stripeRes = await createSession(params)
+      session = await stripeRes.json().catch(() => null)
+    }
+    // Stripe Tax not yet turned on for this account (no origin address
+    // configured in the Dashboard) — same request minus automatic_tax, so an
+    // EU checkout still completes rather than hard-failing on this alone.
+    const taxRejected =
+      !stripeRes.ok && JSON.stringify(session?.error ?? "").toLowerCase().includes("automatic_tax")
+    if (taxRejected) {
+      console.warn("Stripe rejected automatic_tax (Stripe Tax likely not enabled yet); retrying without it:", session?.error?.message)
+      const noTaxParams = new URLSearchParams(brandedParams)
+      noTaxParams.delete("automatic_tax[enabled]")
+      stripeRes = await createSession(noTaxParams)
       session = await stripeRes.json().catch(() => null)
     }
   } catch (err) {

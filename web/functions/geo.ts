@@ -1,4 +1,4 @@
-// GET /geo — tells the page which of our 4 markets the visitor is in, using
+// GET /geo — tells the page which market the visitor is in, using
 // Cloudflare's own edge geolocation (request.cf.country), the same trick used
 // on the LunaHug/Pureglow pages. Falls back to AU for anywhere we don't sell to.
 //
@@ -14,7 +14,19 @@ interface CfRequest extends Request {
   cf?: { country?: string }
 }
 
-const SUPPORTED = new Set(["AU", "NZ", "US", "CA"])
+const SUPPORTED = new Set(["AU", "NZ", "US", "CA", "EU"])
+
+// Any of these real ISO country codes resolve to the single pseudo-market
+// "EU": one EUR price list, one Stripe Checkout currency, and (via
+// create-checkout.ts) Stripe Tax calculates each buyer's actual country-level
+// VAT automatically from the real shipping address collected at checkout —
+// the storefront only ever needs to know about the one "EU" bucket.
+const EU_COUNTRIES = new Set([
+  "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR",
+  "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK",
+  "SI", "ES", "SE",
+])
+
 const COOKIE_NAME = "tc_country"
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 30 // 30 days
 
@@ -39,7 +51,7 @@ export const onRequestGet: PagesFunction = async ({ request }) => {
   }
 
   const detected = (request as CfRequest).cf?.country ?? "AU"
-  const resolved = SUPPORTED.has(detected) ? detected : "AU"
+  const resolved = SUPPORTED.has(detected) ? detected : EU_COUNTRIES.has(detected) ? "EU" : "AU"
   return new Response(JSON.stringify({ country: resolved }), {
     headers: {
       "content-type": "application/json",

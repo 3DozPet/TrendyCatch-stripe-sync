@@ -22,8 +22,8 @@ interface Env {
   TIKTOK_PIXEL_CODE?: string
 }
 
-type CountryCode = "AU" | "NZ" | "US" | "CA"
-const CURRENCY_BY_COUNTRY: Record<CountryCode, string> = { AU: "aud", NZ: "nzd", US: "usd", CA: "cad" }
+type CountryCode = "AU" | "NZ" | "US" | "CA" | "EU"
+const CURRENCY_BY_COUNTRY: Record<CountryCode, string> = { AU: "aud", NZ: "nzd", US: "usd", CA: "cad", EU: "eur" }
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   const { request, env } = context

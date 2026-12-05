@@ -455,7 +455,7 @@
 </head>
 <body>
 
-<div class="announce">🚚 <b>Free delivery</b> to Australia, NZ, US &amp; Canada · <b>30-day</b> money-back guarantee</div>
+<div class="announce">🚚 <b>Free delivery</b> to Australia, NZ, US, Canada &amp; Europe · <b>30-day</b> money-back guarantee</div>
 
 <header class="site">
   <a href="/" class="brand">Trendy<span>Catch</span></a>
@@ -650,8 +650,8 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLight
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
-const COUNTRY_SYMBOL = { AU: "A$", NZ: "NZ$", US: "$", CA: "C$" };
-const COUNTRY_LABEL = { AU: "Australia", NZ: "New Zealand", US: "United States", CA: "Canada" };
+const COUNTRY_SYMBOL = { AU: "A$", NZ: "NZ$", US: "$", CA: "C$", EU: "€" };
+const COUNTRY_LABEL = { AU: "Australia", NZ: "New Zealand", US: "United States", CA: "Canada", EU: "Europe" };
 
 let currentCountry = "AU";
 let product = null;
@@ -1016,7 +1016,7 @@ function newEventId() {
 // uses for Meta. Posted with keepalive so it still completes if the visitor
 // navigates away right after the page renders.
 function fireViewContent(prod) {
-  const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : "AUD";
+  const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : currentCountry === "EU" ? "EUR" : "AUD";
   const value = getBundleTotal(prod, selectedVariantSku, selectedBundleQty);
   const eventId = newEventId();
   if (window.__tcFbq) window.__tcFbq("track", "ViewContent", { content_ids: [prod.id], content_name: prod.title, currency, value }, { eventID: eventId });
@@ -1041,7 +1041,7 @@ function fireViewContent(prod) {
 
 function fireInitiateCheckout(prod, metaEventId) {
   const value = getBundleTotal(prod, selectedVariantSku, selectedBundleQty);
-  const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : "AUD";
+  const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : currentCountry === "EU" ? "EUR" : "AUD";
   // metaEventId is also sent to /create-checkout, which fires the matching
   // server-side Meta Conversions API InitiateCheckout event with the same
   // event_id — Meta dedupes the two into a single event instead of counting
@@ -1058,7 +1058,7 @@ function fireInitiateCheckout(prod, metaEventId) {
 // TikTok never had a server-side event at this point in the funnel before.
 function fireAddToCart(prod, addToCartEventId) {
   const value = getBundleTotal(prod, selectedVariantSku, selectedBundleQty);
-  const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : "AUD";
+  const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : currentCountry === "EU" ? "EUR" : "AUD";
   if (window.__tcFbq) window.__tcFbq("track", "AddToCart", { content_ids: [prod.id], content_name: prod.title, currency, value }, addToCartEventId ? { eventID: addToCartEventId } : undefined);
   if (window.__tcTtq) window.__tcTtq.track("AddToCart", { content_id: prod.id, content_name: prod.title, value, currency }, addToCartEventId ? { event_id: addToCartEventId } : undefined);
   if (window.__tcGtag) window.__tcGtag("event", "add_to_cart", { currency, value, items: [{ item_id: prod.id, item_name: prod.title }] });
@@ -1066,7 +1066,7 @@ function fireAddToCart(prod, addToCartEventId) {
 
 function fireAddPaymentInfo(prod) {
   const value = getBundleTotal(prod, selectedVariantSku, selectedBundleQty);
-  const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : "AUD";
+  const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : currentCountry === "EU" ? "EUR" : "AUD";
   if (window.__tcFbq) window.__tcFbq("track", "AddPaymentInfo", { content_ids: [prod.id], content_name: prod.title, currency, value });
   if (window.__tcTtq) window.__tcTtq.track("AddPaymentInfo", { content_id: prod.id, content_name: prod.title, value, currency });
   if (window.__tcGtag) window.__tcGtag("event", "add_payment_info", { currency, value, items: [{ item_id: prod.id, item_name: prod.title }] });
@@ -1127,7 +1127,8 @@ function updatePriceDisplay() {
   }
   // GST only applies to (and is only mentioned for) Australia and New Zealand.
   document.getElementById("priceNote").textContent =
-    currentCountry === "AU" || currentCountry === "NZ" ? "Free delivery · GST included" : "Free delivery";
+    currentCountry === "AU" || currentCountry === "NZ" ? "Free delivery · GST included" :
+    currentCountry === "EU" ? "Free delivery · VAT included" : "Free delivery";
   document.querySelectorAll("[data-cta-price]").forEach((b) => { if (!b.disabled) b.textContent = `Add to cart · ${text}`; });
 
   const badgesEl = document.getElementById("badges");
@@ -1187,7 +1188,7 @@ function renderProduct() {
     offers: {
       "@type": "Offer",
       url: canonicalUrl,
-      priceCurrency: currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : "AUD",
+      priceCurrency: currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : currentCountry === "EU" ? "EUR" : "AUD",
       price: ldPrice,
       availability: "https://schema.org/InStock",
     },
