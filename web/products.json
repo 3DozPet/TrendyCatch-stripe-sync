@@ -2,7 +2,7 @@
   {
     "id": "home-gadget-bundle",
     "title": "Home Gadget Essentials Bundle (6-in-1)",
-    "hook": "Six of our best-selling fixes, bundled at one low price \u2014 everything here costs more bought separately.",
+    "hook": "Six of our best-selling fixes, bundled at one low price — everything here costs more bought separately.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/Sa51d755f9f6c41e1bf523229e3ae963fz.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S51a4fb253a6144539471cc76b2d3ccc9x.jpeg",
@@ -40,38 +40,38 @@
       "EU": 149.95
     },
     "detail": {
-      "eyebrow": "BUNDLE \u00b7 SAVE BIG",
+      "eyebrow": "BUNDLE · SAVE BIG",
       "bullets": [
         "6 of our most popular problem-solvers in one order",
         "Priced well below buying each item separately",
         "One checkout, one delivery, free shipping included",
-        "Covers razors, remotes, dishwashing, and food storage/vacuum sealing \u2014 a fix for bathroom and kitchen alike"
+        "Covers razors, remotes, dishwashing, and food storage/vacuum sealing — a fix for bathroom and kitchen alike"
       ],
       "features": [
         {
-          "icon": "\ud83d\udce6",
+          "icon": "📦",
           "title": "6 products, 1 order",
-          "text": "Everything ships together \u2014 no need to check out six separate times."
+          "text": "Everything ships together — no need to check out six separate times."
         },
         {
-          "icon": "\ud83d\udcb0",
+          "icon": "💰",
           "title": "Real savings",
           "text": "The bundle price is well under what these six items cost bought one at a time."
         },
         {
-          "icon": "\ud83c\udfe0",
+          "icon": "🏠",
           "title": "A fix for every room",
-          "text": "Bathroom, kitchen, laundry and living room \u2014 covered in one go."
+          "text": "Bathroom, kitchen, laundry and living room — covered in one go."
         }
       ],
       "faq": [
         {
           "q": "Can I swap an item in the bundle?",
-          "a": "The bundle ships as the fixed 6-item set shown here \u2014 to pick different items, order them individually instead."
+          "a": "The bundle ships as the fixed 6-item set shown here — to pick different items, order them individually instead."
         },
         {
           "q": "Does the bundle ship as one package?",
-          "a": "Yes \u2014 all 6 items are sent together as a single order with free shipping."
+          "a": "Yes — all 6 items are sent together as a single order with free shipping."
         }
       ]
     }
@@ -79,7 +79,7 @@
   {
     "id": "razor-holder",
     "title": "Stainless Steel Wall Razor Holder",
-    "hook": "No more rusty razors cluttering your sink \u2014 this punch-free steel holder keeps your shaver dry and off the counter in seconds.",
+    "hook": "No more rusty razors cluttering your sink — this punch-free steel holder keeps your shaver dry and off the counter in seconds.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/S51a4fb253a6144539471cc76b2d3ccc9x.jpeg",
       "https://ae-pic-a1.aliexpress-media.com/kf/Sdb18e378cada47d48ac0f1ccdfced23aq.jpeg",
@@ -159,7 +159,7 @@
       "EU": 38.95
     },
     "detail": {
-      "eyebrow": "PUNCH-FREE \u00b7 STAINLESS STEEL",
+      "eyebrow": "PUNCH-FREE · STAINLESS STEEL",
       "bullets": [
         "Keeps your razor off the sink and out of standing water",
         "Punch-free wall mount, so there is no drilling",
@@ -168,22 +168,22 @@
       ],
       "features": [
         {
-          "icon": "\ud83e\ude92",
+          "icon": "🪒",
           "title": "Dry between shaves",
           "text": "Hanging your razor lets it drip dry, so it isn't sitting in a puddle on the counter."
         },
         {
-          "icon": "\ud83d\udee0\ufe0f",
+          "icon": "🛠️",
           "title": "No drill needed",
           "text": "The punch-free mount goes up without tools or holes in your tiles."
         },
         {
-          "icon": "\u2728",
+          "icon": "✨",
           "title": "Stainless steel",
           "text": "A steel holder that suits a bathroom and wipes clean."
         },
         {
-          "icon": "\ud83d\udce6",
+          "icon": "📦",
           "title": "Packs for the whole house",
           "text": "Pick 1, 2 or 4 holders, enough for each shower and basin."
         }
@@ -230,7 +230,7 @@
   {
     "id": "butterfly-pillow",
     "title": "Butterfly-Shaped Memory Foam Neck Pillow",
-    "hook": "Wake up without the neck ache \u2014 contoured memory foam cradles your neck and shoulders so you actually sleep through the night.",
+    "hook": "Wake up without the neck ache — contoured memory foam cradles your neck and shoulders so you actually sleep through the night.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/S4b7178562b53466384f75850f01e76dcL.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S23cafcce20cd4f2ab6fe296f7cc23b96f.jpg",
@@ -255,7 +255,7 @@
       "EU": 79.95
     },
     "detail": {
-      "eyebrow": "MEMORY FOAM \u00b7 CONTOURED",
+      "eyebrow": "MEMORY FOAM · CONTOURED",
       "bullets": [
         "Butterfly shape contoured for your neck and shoulders",
         "Slow-rebound memory foam that moulds to you",
@@ -264,22 +264,22 @@
       ],
       "features": [
         {
-          "icon": "\ud83e\udd8b",
+          "icon": "🦋",
           "title": "Contoured shape",
           "text": "The butterfly outline gives your neck and shoulders their own space on the pillow."
         },
         {
-          "icon": "\u2601\ufe0f",
+          "icon": "☁️",
           "title": "Slow-rebound foam",
           "text": "Memory foam sinks slowly under your weight and returns to shape when you get up."
         },
         {
-          "icon": "\ud83d\ude34",
+          "icon": "😴",
           "title": "Made for the whole night",
           "text": "Built to keep its support from the time you lie down until morning."
         },
         {
-          "icon": "\ud83d\udda4",
+          "icon": "🖤",
           "title": "Simple black finish",
           "text": "A plain black pillow that suits any bedroom."
         }
@@ -326,7 +326,7 @@
   {
     "id": "usb-c-cable-stand",
     "title": "USB-C Fast Charging Cable with Foldable Stand",
-    "hook": "Charge and watch at the same time \u2014 this braided USB-C cable folds into its own phone stand so you're never hunting for a holder again.",
+    "hook": "Charge and watch at the same time — this braided USB-C cable folds into its own phone stand so you're never hunting for a holder again.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/Sac2d286066b843919f2f67290e3e61c7k.png",
       "https://ae-pic-a1.aliexpress-media.com/kf/S57d8af278a0c48dc8c236582bf6891acp.png",
@@ -351,7 +351,7 @@
       "EU": 55.95
     },
     "detail": {
-      "eyebrow": "240W \u00b7 CABLE + STAND",
+      "eyebrow": "240W · CABLE + STAND",
       "bullets": [
         "USB-C cable rated up to 240W",
         "Folds into its own phone stand",
@@ -360,22 +360,22 @@
       ],
       "features": [
         {
-          "icon": "\u26a1",
+          "icon": "⚡",
           "title": "Up to 240W",
           "text": "A high-wattage USB-C cable. Actual charging speed depends on your device and charger."
         },
         {
-          "icon": "\ud83d\udcf1",
+          "icon": "📱",
           "title": "Built-in stand",
           "text": "The cable folds into a stand, so you can prop your phone up while it charges."
         },
         {
-          "icon": "\ud83e\uddf5",
+          "icon": "🧵",
           "title": "Braided, 1.5m",
           "text": "A braided cable with enough length to reach from the wall to your desk or bedside."
         },
         {
-          "icon": "\ud83c\udf92",
+          "icon": "🎒",
           "title": "One less thing to carry",
           "text": "Cable and stand in one, for your bag, desk or travel kit."
         }
@@ -422,7 +422,7 @@
   {
     "id": "nose-ear-trimmer",
     "title": "Washable Manual Nose & Ear Hair Trimmer",
-    "hook": "No batteries, no noise, no nicks \u2014 just a precise stainless trimmer that works in the shower and cleans up in seconds.",
+    "hook": "No batteries, no noise, no nicks — just a precise stainless trimmer that works in the shower and cleans up in seconds.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/Saf592855a5f74fd485d26b634b6f336e2.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S41977265ab544044bcc988c96c829f9bw.jpg",
@@ -447,7 +447,7 @@
       "EU": 40.95
     },
     "detail": {
-      "eyebrow": "MANUAL \u00b7 NO BATTERIES",
+      "eyebrow": "MANUAL · NO BATTERIES",
       "bullets": [
         "Manual trimmer, so there are no batteries to replace",
         "Stainless steel build",
@@ -457,22 +457,22 @@
       ],
       "features": [
         {
-          "icon": "\ud83d\udd0b",
+          "icon": "🔋",
           "title": "No batteries",
           "text": "It works by hand, so it's always ready and there is nothing to charge."
         },
         {
-          "icon": "\ud83d\udebf",
+          "icon": "🚿",
           "title": "Washable",
           "text": "Rinse it under the tap when you're done."
         },
         {
-          "icon": "\ud83e\udd2b",
+          "icon": "🤫",
           "title": "Silent",
           "text": "No motor means no buzzing."
         },
         {
-          "icon": "\u2728",
+          "icon": "✨",
           "title": "Stainless steel",
           "text": "A steel trimmer made to be used and washed again and again."
         }
@@ -519,7 +519,7 @@
   {
     "id": "period-heating-belt",
     "title": "Electric Period & Waist Heating Massage Belt",
-    "hook": "Cramps don't stand a chance \u2014 strap on adjustable heat and vibration therapy and get back to your day.",
+    "hook": "Cramps don't stand a chance — strap on adjustable heat and vibration therapy and get back to your day.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/S11aa69bc00fb4d4191ec1321fecb1b41d.png",
       "https://ae-pic-a1.aliexpress-media.com/kf/Sf5b76a852aa2454d9ba062019af77d67q.png",
@@ -544,7 +544,7 @@
       "EU": 68.95
     },
     "detail": {
-      "eyebrow": "HEAT + VIBRATION \u00b7 RECHARGEABLE",
+      "eyebrow": "HEAT + VIBRATION · RECHARGEABLE",
       "bullets": [
         "Adjustable heat for your lower belly or waist",
         "Vibration massage alongside the warmth",
@@ -553,22 +553,22 @@
       ],
       "features": [
         {
-          "icon": "\ud83d\udd25",
+          "icon": "🔥",
           "title": "Adjustable heat",
           "text": "Set the warmth to the level that feels comfortable."
         },
         {
-          "icon": "\ud83d\udc86\u200d\u2640\ufe0f",
+          "icon": "💆‍♀️",
           "title": "Vibration massage",
           "text": "Add vibration to the heat, or use what suits you on the day."
         },
         {
-          "icon": "\ud83d\udd0b",
+          "icon": "🔋",
           "title": "5000mAh rechargeable",
           "text": "Charge it, then wear it without being tied to a power point."
         },
         {
-          "icon": "\ud83d\udecb\ufe0f",
+          "icon": "🛋️",
           "title": "Wear it anywhere",
           "text": "Strap it on at home, at your desk or on the couch."
         }
@@ -615,7 +615,7 @@
   {
     "id": "phone-charger-stand",
     "title": "240W Fast Charge Foldable Phone Charger Cable",
-    "hook": "Full power, zero tangles \u2014 a 240W fast-charge cable that doubles as a fold-flat stand for hands-free scrolling.",
+    "hook": "Full power, zero tangles — a 240W fast-charge cable that doubles as a fold-flat stand for hands-free scrolling.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/Sd4bcb25a3361406b8164d24f46e589d3M.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S05815d30754d4e75956b2f060b3ae7aeM.jpg",
@@ -640,7 +640,7 @@
       "EU": 58.95
     },
     "detail": {
-      "eyebrow": "240W \u00b7 FOLD-FLAT STAND",
+      "eyebrow": "240W · FOLD-FLAT STAND",
       "bullets": [
         "Fast-charge cable rated up to 240W",
         "Integrated stand that folds flat",
@@ -649,22 +649,22 @@
       ],
       "features": [
         {
-          "icon": "\u26a1",
+          "icon": "⚡",
           "title": "Up to 240W",
           "text": "Rated for high-power charging. Actual speed depends on your device and charger."
         },
         {
-          "icon": "\ud83d\udcf1",
+          "icon": "📱",
           "title": "Stand built in",
           "text": "Prop your phone up for videos, calls or recipes while it charges."
         },
         {
-          "icon": "\ud83e\uddf3",
+          "icon": "🧳",
           "title": "Folds flat",
           "text": "The stand folds away so the cable packs down for your bag."
         },
         {
-          "icon": "\ud83d\udccf",
+          "icon": "📏",
           "title": "1.5m reach",
           "text": "Long enough for the desk, bedside or couch."
         }
@@ -711,7 +711,7 @@
   {
     "id": "magnetic-wall-holder",
     "title": "No-Drill Magnetic Remote Control Wall Holder",
-    "hook": "Remotes gone for good \u2014 stick these magnetic mounts anywhere and never dig between couch cushions again.",
+    "hook": "Remotes gone for good — stick these magnetic mounts anywhere and never dig between couch cushions again.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/Sa51d755f9f6c41e1bf523229e3ae963fz.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S6a18635dd4f34876beab71588b331fdcy.jpg",
@@ -736,32 +736,32 @@
       "EU": 43.95
     },
     "detail": {
-      "eyebrow": "NO-DRILL \u00b7 MAGNETIC MOUNT",
+      "eyebrow": "NO-DRILL · MAGNETIC MOUNT",
       "bullets": [
-        "Sticks to any wall, cabinet, or fridge in seconds \u2014 no drilling, no screws",
+        "Sticks to any wall, cabinet, or fridge in seconds — no drilling, no screws",
         "Strong magnetic grip holds remotes, phones, or small tools securely",
-        "3-piece set \u2014 one for the living room, bedroom, and kitchen",
+        "3-piece set — one for the living room, bedroom, and kitchen",
         "Removable and repositionable without damaging paint or surfaces",
         "Slim, low-profile design that blends into any room"
       ],
       "features": [
         {
-          "icon": "\ud83e\uddf2",
+          "icon": "🧲",
           "title": "Strong hold",
           "text": "Industrial-strength magnets keep your remote locked in place, even if the mount gets bumped."
         },
         {
-          "icon": "\ud83d\udee0\ufe0f",
+          "icon": "🛠️",
           "title": "Zero installation",
           "text": "Peel-and-stick adhesive backing means no drill, no screws, and no mess."
         },
         {
-          "icon": "\ud83d\udce6",
+          "icon": "📦",
           "title": "3-piece set",
-          "text": "Mount one in every room that needs it \u2014 living room, bedroom, home office."
+          "text": "Mount one in every room that needs it — living room, bedroom, home office."
         },
         {
-          "icon": "\ud83c\udfaf",
+          "icon": "🎯",
           "title": "Reposition anytime",
           "text": "Didn't get the spot right the first time? Pull it off and restick it somewhere better."
         }
@@ -777,17 +777,17 @@
         },
         {
           "title": "Snap on",
-          "text": "Snap your remote (or phone) onto the magnetic holder \u2014 done."
+          "text": "Snap your remote (or phone) onto the magnetic holder — done."
         }
       ],
       "faq": [
         {
           "q": "Will it damage my wall or paint?",
-          "a": "No \u2014 the adhesive backing is designed to be removed cleanly from most painted walls and cabinet surfaces."
+          "a": "No — the adhesive backing is designed to be removed cleanly from most painted walls and cabinet surfaces."
         },
         {
           "q": "How much weight can it hold?",
-          "a": "It's built to securely hold a standard remote control or similar lightweight item \u2014 not heavier tools or electronics."
+          "a": "It's built to securely hold a standard remote control or similar lightweight item — not heavier tools or electronics."
         },
         {
           "q": "Can I move it to a different spot later?",
@@ -804,7 +804,7 @@
   {
     "id": "vacuum-sealer-pump",
     "title": "Rechargeable Vacuum Sealer Pump + Bags",
-    "hook": "Food stays fresh 5x longer \u2014 this cordless vacuum pump sucks the air out of reusable bags in one button press.",
+    "hook": "Food stays fresh 5x longer — this cordless vacuum pump sucks the air out of reusable bags in one button press.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/S338537c544a94a068e8781de75686e94U.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S02602d287c9840bd9f536814d5cd2711I.png",
@@ -920,9 +920,9 @@
       "EU": 52.95
     },
     "detail": {
-      "eyebrow": "CORDLESS \u00b7 FOOD STORAGE",
+      "eyebrow": "CORDLESS · FOOD STORAGE",
       "bullets": [
-        "Removes air in seconds with one button press \u2014 no bulky machine needed",
+        "Removes air in seconds with one button press — no bulky machine needed",
         "USB-rechargeable pump, fully cordless and portable",
         "Reusable zipper bags from snack-size to family-meal-size",
         "Keeps fruit, meat, and leftovers fresh up to 5x longer",
@@ -931,24 +931,24 @@
       ],
       "features": [
         {
-          "icon": "\u26a1",
+          "icon": "⚡",
           "title": "Charges in no time",
           "text": "Built-in battery recharges fully via USB and lasts for dozens of seals before needing a top-up."
         },
         {
-          "icon": "\ud83e\uddca",
+          "icon": "🧊",
           "title": "Fridge & freezer friendly",
           "text": "Reusable bags are safe for both the fridge and freezer, so food stays fresh wherever you store it."
         },
         {
-          "icon": "\u267b\ufe0f",
+          "icon": "♻️",
           "title": "Reusable, not wasteful",
           "text": "Wash and reuse the same bags hundreds of times instead of throwing out cling wrap or single-use bags."
         },
         {
-          "icon": "\ud83d\udd07",
+          "icon": "🔇",
           "title": "Quiet, one-button operation",
-          "text": "Press once, the pump does the rest \u2014 no loud machine humming on your counter."
+          "text": "Press once, the pump does the rest — no loud machine humming on your counter."
         }
       ],
       "howItWorks": [
@@ -976,11 +976,11 @@
         },
         {
           "q": "Can I wash and reuse the bags?",
-          "a": "Yes \u2014 the bags are designed to be washed and reused many times."
+          "a": "Yes — the bags are designed to be washed and reused many times."
         },
         {
           "q": "Does it work for both wet and dry food?",
-          "a": "Yes, the bags are suitable for both \u2014 just make sure the top is dry before sealing for the best grip."
+          "a": "Yes, the bags are suitable for both — just make sure the top is dry before sealing for the best grip."
         }
       ]
     },
@@ -989,7 +989,7 @@
   {
     "id": "washing-machine-drip-tray",
     "title": "Washing Machine Drain Water Collection Tray",
-    "hook": "Stop mopping up overflow \u2014 this no-spill drip tray catches every drop so your laundry room stays bone dry.",
+    "hook": "Stop mopping up overflow — this no-spill drip tray catches every drop so your laundry room stays bone dry.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/S4b8941cb093f42f7a96c769e613baac1v.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S82c92a79f5194fc99c456dab4d51bf44B.jpg",
@@ -1014,7 +1014,7 @@
       "EU": 53.95
     },
     "detail": {
-      "eyebrow": "UNIVERSAL FIT \u00b7 LINT FILTER",
+      "eyebrow": "UNIVERSAL FIT · LINT FILTER",
       "bullets": [
         "Catches drain water before it reaches the floor",
         "Universal fit design",
@@ -1023,22 +1023,22 @@
       ],
       "features": [
         {
-          "icon": "\ud83d\udca7",
+          "icon": "💧",
           "title": "Catches the drips",
           "text": "Collects drain water from your washing machine instead of letting it pool on the floor."
         },
         {
-          "icon": "\ud83d\udcd0",
+          "icon": "📐",
           "title": "Universal fit",
           "text": "Designed to work with a wide range of washing machines."
         },
         {
-          "icon": "\ud83e\uddfa",
+          "icon": "🧺",
           "title": "Lint filter built in",
           "text": "A filter in the tray catches lint as the water drains."
         },
         {
-          "icon": "\ud83e\uddfd",
+          "icon": "🧽",
           "title": "Less mopping",
           "text": "A drier laundry floor means less cleaning up after each wash."
         }
@@ -1081,7 +1081,7 @@
   {
     "id": "dishwashing-cloth-clip",
     "title": "No-Punch Dishwashing Cloth Storage Clip (3pc)",
-    "hook": "Soggy sponges, sorted \u2014 these wall clips air-dry your cloths and gloves without a single screw.",
+    "hook": "Soggy sponges, sorted — these wall clips air-dry your cloths and gloves without a single screw.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/Sb9dd59c0b78348a487bb2d9ba7eaff31Y.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S119a7ef63e58445eb28f85880f49cf969.jpg",
@@ -1106,7 +1106,7 @@
       "EU": 45.95
     },
     "detail": {
-      "eyebrow": "NO-PUNCH \u00b7 3-PIECE SET",
+      "eyebrow": "NO-PUNCH · 3-PIECE SET",
       "bullets": [
         "Hang cloths and gloves up to air-dry",
         "Adhesive mount, so there are no screws or holes",
@@ -1115,22 +1115,22 @@
       ],
       "features": [
         {
-          "icon": "\ud83e\uddfd",
+          "icon": "🧽",
           "title": "Air-dry your cloths",
           "text": "Hanging cloths and gloves lets air get around them between uses."
         },
         {
-          "icon": "\ud83d\udee0\ufe0f",
+          "icon": "🛠️",
           "title": "No screws",
           "text": "The adhesive mount goes on without drilling."
         },
         {
-          "icon": "3\ufe0f\u20e3",
+          "icon": "3️⃣",
           "title": "Three in a set",
           "text": "Put them by the sink, in the laundry or in the bathroom."
         },
         {
-          "icon": "\ud83e\udd0d",
+          "icon": "🤍",
           "title": "Clean white",
           "text": "A plain white clip that blends into a kitchen wall or cupboard."
         }
@@ -1177,7 +1177,7 @@
   {
     "id": "mini-bag-sealer",
     "title": "Mini Rechargeable Bag Heat Sealer",
-    "hook": "Chip bags, snack bags, freezer bags \u2014 reseal any of them airtight in one swipe, no twist ties required.",
+    "hook": "Chip bags, snack bags, freezer bags — reseal any of them airtight in one swipe, no twist ties required.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/Sad42db1beb3b4ea2b7ebf204caa4b949q.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S516dfea207c94bfa96d4977c8237d775S.jpg",
@@ -1202,7 +1202,7 @@
       "EU": 45.95
     },
     "detail": {
-      "eyebrow": "USB-C RECHARGEABLE \u00b7 HEAT SEAL",
+      "eyebrow": "USB-C RECHARGEABLE · HEAT SEAL",
       "bullets": [
         "Reseals snack, chip and freezer bags with heat",
         "One swipe along the open edge",
@@ -1211,22 +1211,22 @@
       ],
       "features": [
         {
-          "icon": "\ud83d\udd25",
+          "icon": "🔥",
           "title": "Heat seal",
           "text": "Uses heat to close the bag back up along its opening."
         },
         {
-          "icon": "\ud83d\udc49",
+          "icon": "👉",
           "title": "One swipe",
           "text": "Slide it along the edge of the bag to seal."
         },
         {
-          "icon": "\ud83d\udd0c",
+          "icon": "🔌",
           "title": "USB-C charging",
           "text": "Recharge it with a USB-C cable instead of buying batteries."
         },
         {
-          "icon": "\ud83e\udd68",
+          "icon": "🥨",
           "title": "Works on everyday bags",
           "text": "Use it on chip bags, snack bags and freezer bags."
         }
@@ -1273,7 +1273,7 @@
   {
     "id": "appliance-roller-base",
     "title": "Adjustable Heavy-Duty Appliance Roller Base (2pc)",
-    "hook": "Move your washer or fridge solo \u2014 these rolling bases let you slide heavy appliances out for cleaning without straining your back.",
+    "hook": "Move your washer or fridge solo — these rolling bases let you slide heavy appliances out for cleaning without straining your back.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/S985e6ade457749fa9068e7b24e783b17d.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S49ec2d6d08e04a68aa942850e5a733190.jpg",
@@ -1298,34 +1298,34 @@
       "EU": 66.95
     },
     "detail": {
-      "eyebrow": "HEAVY-DUTY \u00b7 NO STRAIN",
+      "eyebrow": "HEAVY-DUTY · NO STRAIN",
       "bullets": [
-        "Slide your washer, dryer, or fridge out solo \u2014 no lifting required",
-        "Adjustable 46.5\u201370cm fit, works with most standard appliances",
+        "Slide your washer, dryer, or fridge out solo — no lifting required",
+        "Adjustable 46.5–70cm fit, works with most standard appliances",
         "Non-slip rollers glide smoothly across tile, vinyl and hardwood",
         "Protects floors from scratches while you clean behind appliances",
         "Two-piece set supports both the front and back of the appliance"
       ],
       "features": [
         {
-          "icon": "\ud83d\udcaa",
+          "icon": "💪",
           "title": "No more straining",
           "text": "Slide the base under each side and roll heavy appliances without lifting or hurting your back."
         },
         {
-          "icon": "\ud83d\udccf",
+          "icon": "📏",
           "title": "Adjustable fit",
           "text": "Adjusts from 46.5cm to 70cm wide, fitting most washers, dryers, and fridges."
         },
         {
-          "icon": "\ud83d\udee1\ufe0f",
+          "icon": "🛡️",
           "title": "Floor-safe rollers",
           "text": "Smooth rollers glide across tile, vinyl, and hardwood without scratching."
         },
         {
-          "icon": "\ud83d\udd27",
+          "icon": "🔧",
           "title": "Simple to set up",
-          "text": "No tools or assembly \u2014 just slide the base into place and go."
+          "text": "No tools or assembly — just slide the base into place and go."
         }
       ],
       "howItWorks": [
@@ -1335,11 +1335,11 @@
         },
         {
           "title": "Adjust",
-          "text": "Extend the base to fit snugly against your appliance, 46.5\u201370cm."
+          "text": "Extend the base to fit snugly against your appliance, 46.5–70cm."
         },
         {
           "title": "Roll",
-          "text": "Roll the appliance out to clean behind it, then roll it back \u2014 solo, no straining."
+          "text": "Roll the appliance out to clean behind it, then roll it back — solo, no straining."
         }
       ],
       "faq": [
@@ -1349,7 +1349,7 @@
         },
         {
           "q": "Can one person use it alone?",
-          "a": "Yes \u2014 that's the main point. Slide the bases under each side and you can roll the appliance out solo."
+          "a": "Yes — that's the main point. Slide the bases under each side and you can roll the appliance out solo."
         },
         {
           "q": "Will it scratch my floors?",
@@ -1357,7 +1357,7 @@
         },
         {
           "q": "Does it come fully assembled?",
-          "a": "Yes, no tools or assembly required \u2014 just position it under the appliance."
+          "a": "Yes, no tools or assembly required — just position it under the appliance."
         }
       ]
     },
@@ -1366,7 +1366,7 @@
   {
     "id": "magnetic-cabinet-catches",
     "title": "Ultra-Thin Magnetic Cabinet Catches (6-pack)",
-    "hook": "Silence every cupboard slam \u2014 these invisible magnetic catches hold doors shut without a single drill hole.",
+    "hook": "Silence every cupboard slam — these invisible magnetic catches hold doors shut without a single drill hole.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/S631d01852afa49c39ea6f4a3166d2437K.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S273a4f7307264e9f914960575d2254daB.jpg",
@@ -1391,7 +1391,7 @@
       "EU": 47.95
     },
     "detail": {
-      "eyebrow": "ULTRA-THIN \u00b7 6-PACK",
+      "eyebrow": "ULTRA-THIN · 6-PACK",
       "bullets": [
         "Hold cupboard doors shut with a magnet",
         "Ultra-thin, so they sit out of sight",
@@ -1400,22 +1400,22 @@
       ],
       "features": [
         {
-          "icon": "\ud83e\uddf2",
+          "icon": "🧲",
           "title": "Magnetic hold",
           "text": "A magnet keeps the door closed until you open it."
         },
         {
-          "icon": "\ud83d\udccf",
+          "icon": "📏",
           "title": "Ultra-thin",
           "text": "Slim enough to hide inside the cabinet."
         },
         {
-          "icon": "\ud83d\udee0\ufe0f",
+          "icon": "🛠️",
           "title": "No drilling",
           "text": "Adhesive fitting, so your cabinets stay hole-free."
         },
         {
-          "icon": "\ud83d\udce6",
+          "icon": "📦",
           "title": "Six in a pack",
           "text": "Enough for a run of kitchen or bathroom cupboards."
         }
@@ -1462,7 +1462,7 @@
   {
     "id": "nose-pore-patch",
     "title": "Nose Pore Patch",
-    "hook": "Wet, stick, peel \u2014 watch blackheads lift out in 15 minutes. 50 bamboo charcoal patches for about 46\u00a2 each.",
+    "hook": "Wet, stick, peel — watch blackheads lift out in 15 minutes. 50 bamboo charcoal patches for about 46¢ each.",
     "images": [
       "/images/nose-pore-patch-1.jpg",
       "/images/nose-pore-patch-2.jpg",
@@ -1514,7 +1514,7 @@
       },
       {
         "sku": "3PACKS",
-        "label": "3 Packs (150 Patches) \u2014 Best Value",
+        "label": "3 Packs (150 Patches) — Best Value",
         "prices": {
           "AU": 42.95,
           "CA": 42.95,
@@ -1546,33 +1546,33 @@
       "EU": 56.95
     },
     "detail": {
-      "eyebrow": "BAMBOO CHARCOAL \u00b7 50 PATCHES",
+      "eyebrow": "BAMBOO CHARCOAL · 50 PATCHES",
       "bullets": [
         "See blackheads and buildup lift out on the patch when you peel",
-        "One patch, about 15 minutes \u2014 wet, stick, wait, peel, no tools",
+        "One patch, about 15 minutes — wet, stick, wait, peel, no tools",
         "Bamboo charcoal, aloe vera and green tea leaf extract",
         "Gentle enough for weekly use on the nose",
-        "50 patches per pack \u2014 about 46\u00a2 each vs ~$1.67 for chemist strips",
+        "50 patches per pack — about 46¢ each vs ~$1.67 for chemist strips",
         "Free shipping and secure checkout"
       ],
       "features": [
         {
-          "icon": "\ud83d\udc43",
+          "icon": "👃",
           "title": "See it lift out",
           "text": "Peel the patch and see the blackheads and debris it pulled from your pores."
         },
         {
-          "icon": "\u23f1\ufe0f",
+          "icon": "⏱️",
           "title": "One patch, 15 minutes",
-          "text": "Wet, stick, wait and peel \u2014 no extractors, steamers or extra tools."
+          "text": "Wet, stick, wait and peel — no extractors, steamers or extra tools."
         },
         {
-          "icon": "\ud83c\udf8b",
+          "icon": "🎋",
           "title": "Bamboo charcoal formula",
           "text": "Charcoal absorbs excess oil, while aloe vera and green tea extract soothe the skin around the nose."
         },
         {
-          "icon": "\u2728",
+          "icon": "✨",
           "title": "Smoother-looking pores",
           "text": "Pores look cleaner and flatter, and skin feels smoother right after you peel."
         }
@@ -1584,7 +1584,7 @@
         },
         {
           "title": "Apply",
-          "text": "Press the patch on smoothly and leave it 10\u201315 minutes until fully dry."
+          "text": "Press the patch on smoothly and leave it 10–15 minutes until fully dry."
         },
         {
           "title": "Peel",
@@ -1594,7 +1594,7 @@
       "faq": [
         {
           "q": "How many patches are in a pack?",
-          "a": "50 patches \u2014 enough for nearly a year of weekly use."
+          "a": "50 patches — enough for nearly a year of weekly use."
         },
         {
           "q": "How often can I use them?",
@@ -1620,7 +1620,7 @@
   {
     "id": "vacuum-zipper-storage-bags",
     "title": "BPA-Free Reusable Vacuum Zipper Storage Bags",
-    "hook": "Keep food fresh 3x longer without a single-use bag \u2014 these airtight zipper bags reseal by hand and wash out for hundreds of reuses.",
+    "hook": "Keep food fresh 3x longer without a single-use bag — these airtight zipper bags reseal by hand and wash out for hundreds of reuses.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/Sf208a22fe0eb4c31bc22fe7120c27187U.png",
       "https://ae-pic-a1.aliexpress-media.com/kf/S5c7e7f7c6ed04cadb8f824963eb07914a.jpg",
@@ -1718,32 +1718,32 @@
       "EU": 40.95
     },
     "detail": {
-      "eyebrow": "BPA-FREE \u00b7 REUSABLE",
+      "eyebrow": "BPA-FREE · REUSABLE",
       "bullets": [
-        "Airtight zipper seal keeps air and moisture out \u2014 no pump or machine needed",
-        "Reusable hundreds of times \u2014 wash, dry and refill instead of tossing single-use bags",
+        "Airtight zipper seal keeps air and moisture out — no pump or machine needed",
+        "Reusable hundreds of times — wash, dry and refill instead of tossing single-use bags",
         "BPA-free, food-safe material rated for both fridge and freezer",
         "Stops freezer burn and keeps meat, fruit and leftovers fresh for longer",
         "Available in 10-pack or a 30-pack covering 3 sizes for snacks through family meals"
       ],
       "features": [
         {
-          "icon": "\ud83d\udd12",
+          "icon": "🔒",
           "title": "Airtight by hand",
           "text": "The double-zip seal locks out air without any pump, battery or machine."
         },
         {
-          "icon": "\u267b\ufe0f",
+          "icon": "♻️",
           "title": "Reuse, don't rebuy",
           "text": "Wash and reuse the same bags hundreds of times instead of cling wrap or zip bags."
         },
         {
-          "icon": "\ud83e\uddca",
+          "icon": "🧊",
           "title": "Fridge & freezer safe",
           "text": "BPA-free material is rated safe for both fridge storage and deep freezing."
         },
         {
-          "icon": "\ud83d\udccf",
+          "icon": "📏",
           "title": "A size for everything",
           "text": "From snack-size to family-meal-size, with a 3-size variety pack available."
         }
@@ -1759,17 +1759,17 @@
         },
         {
           "title": "Store",
-          "text": "Lay flat in the fridge, freezer or pantry \u2014 then wash and reuse once empty."
+          "text": "Lay flat in the fridge, freezer or pantry — then wash and reuse once empty."
         }
       ],
       "faq": [
         {
           "q": "Do I need a vacuum pump for these to work?",
-          "a": "No \u2014 the zipper track seals airtight by hand, no pump or machine required."
+          "a": "No — the zipper track seals airtight by hand, no pump or machine required."
         },
         {
           "q": "Can I reuse the bags?",
-          "a": "Yes \u2014 they're designed to be washed and reused hundreds of times."
+          "a": "Yes — they're designed to be washed and reused hundreds of times."
         },
         {
           "q": "What sizes are available?",
@@ -1777,7 +1777,7 @@
         },
         {
           "q": "Are they safe for the freezer?",
-          "a": "Yes \u2014 the BPA-free material is rated safe for both fridge and freezer storage."
+          "a": "Yes — the BPA-free material is rated safe for both fridge and freezer storage."
         }
       ]
     },
@@ -1786,7 +1786,7 @@
   {
     "id": "ergonomic-neck-pillow",
     "title": "Ergonomic 2-in-1 Memory Foam Travel Neck Pillow",
-    "hook": "Plane, car or couch \u2014 this orthopedic pillow supports your neck everywhere you actually need it to.",
+    "hook": "Plane, car or couch — this orthopedic pillow supports your neck everywhere you actually need it to.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/S0f9e8d71b184440a87e11c32dbab7a2dP.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S4c870d02db2646dfba335c63a8922084V.jpg",
@@ -1811,7 +1811,7 @@
       "EU": 104.95
     },
     "detail": {
-      "eyebrow": "2-IN-1 \u00b7 MEMORY FOAM",
+      "eyebrow": "2-IN-1 · MEMORY FOAM",
       "bullets": [
         "2-in-1 travel neck pillow",
         "Memory foam that moulds to your neck",
@@ -1820,22 +1820,22 @@
       ],
       "features": [
         {
-          "icon": "\u2708\ufe0f",
+          "icon": "✈️",
           "title": "Made for travel",
           "text": "Bring it for flights, road trips and long train rides."
         },
         {
-          "icon": "\u2601\ufe0f",
+          "icon": "☁️",
           "title": "Memory foam",
           "text": "Foam that shapes itself around your neck as you rest."
         },
         {
-          "icon": "\ud83d\udd01",
+          "icon": "🔁",
           "title": "2-in-1 design",
           "text": "Use it more than one way, depending on where you're sitting."
         },
         {
-          "icon": "\ud83d\udecb\ufe0f",
+          "icon": "🛋️",
           "title": "Not only for trips",
           "text": "Works just as well for a nap on the couch."
         }
@@ -1882,7 +1882,7 @@
   {
     "id": "mini-vacuum-pump-sealer",
     "title": "USB Rechargeable Mini Vacuum Pump for Food Storage",
-    "hook": "One button press pulls the air out and locks freshness in \u2014 this pocket-size, cordless pump works with reusable zipper bags to keep food fresh for days longer.",
+    "hook": "One button press pulls the air out and locks freshness in — this pocket-size, cordless pump works with reusable zipper bags to keep food fresh for days longer.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/S2efeec130ddf48feb72b0aba5158f895y.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S829216b514934b0aa94f312aa8aea9bdf.png",
@@ -1980,10 +1980,10 @@
       "EU": 40.95
     },
     "detail": {
-      "eyebrow": "CORDLESS \u00b7 FOOD STORAGE",
+      "eyebrow": "CORDLESS · FOOD STORAGE",
       "bullets": [
         "USB-rechargeable pump removes air in seconds at the press of one button",
-        "Pocket-size and fully cordless \u2014 no cables or bulky countertop machine",
+        "Pocket-size and fully cordless — no cables or bulky countertop machine",
         "Works with reusable zipper storage bags, sold separately or as a bundle",
         "Keeps fruit, meat, leftovers and snacks fresh for days longer",
         "Helps stop freezer burn and fridge odours",
@@ -1991,22 +1991,22 @@
       ],
       "features": [
         {
-          "icon": "\u26a1",
+          "icon": "⚡",
           "title": "Charges in no time",
           "text": "Built-in battery recharges fully via USB and lasts for dozens of seals on a single charge."
         },
         {
-          "icon": "\ud83d\udcaa",
+          "icon": "💪",
           "title": "One-button vacuum",
-          "text": "Press the valve and the pump pulls the air out in seconds \u2014 no setup required."
+          "text": "Press the valve and the pump pulls the air out in seconds — no setup required."
         },
         {
-          "icon": "\ud83e\uddca",
+          "icon": "🧊",
           "title": "Fresher, longer",
           "text": "Removing air slows spoilage so food keeps its taste and texture for days longer."
         },
         {
-          "icon": "\ud83d\udccf",
+          "icon": "📏",
           "title": "A size for everything",
           "text": "Pair it with bags from snack-size to family-meal-size, sold in the same listing."
         }
@@ -2018,11 +2018,11 @@
         },
         {
           "title": "Seal & pump",
-          "text": "Press the pump onto the bag\u2019s valve and press the button to draw the air out."
+          "text": "Press the pump onto the bag’s valve and press the button to draw the air out."
         },
         {
           "title": "Store",
-          "text": "Lay flat in the fridge, freezer or pantry \u2014 recharge the pump via USB when needed."
+          "text": "Lay flat in the fridge, freezer or pantry — recharge the pump via USB when needed."
         }
       ],
       "faq": [
@@ -2036,11 +2036,11 @@
         },
         {
           "q": "Can I buy bags without the pump, or the pump alone?",
-          "a": "Yes \u2014 choose \"Pump Only\" for just the device, or a bag pack if you already have one."
+          "a": "Yes — choose \"Pump Only\" for just the device, or a bag pack if you already have one."
         },
         {
           "q": "Is it safe for the freezer?",
-          "a": "Yes \u2014 sealed bags are safe for fridge storage and deep freezing."
+          "a": "Yes — sealed bags are safe for fridge storage and deep freezing."
         }
       ]
     },
@@ -2049,7 +2049,7 @@
   {
     "id": "led-curtain-string-lights",
     "title": "LED Fairy String Curtain Lights with Remote (8 Modes)",
-    "hook": "Turn any wall into a warm, glowing backdrop in minutes \u2014 8 remote-controlled light modes, no tools, no mess.",
+    "hook": "Turn any wall into a warm, glowing backdrop in minutes — 8 remote-controlled light modes, no tools, no mess.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/Sc7481e043c18490197b7a7ef02e85509u.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S76ec8dd957d04071ace81f223528edfdJ.jpg",
@@ -2058,7 +2058,7 @@
     "variant": "3M(W) x 1M(H), 100 LEDs, warm white, cool white or multicolour, USB powered, remote included",
     "variants": [
       {
-        "label": "100 LEDs (3M x 1M) \u00b7 Warm White",
+        "label": "100 LEDs (3M x 1M) · Warm White",
         "sku": "100LED-3x1",
         "prices": {
           "AU": 24.95,
@@ -2074,7 +2074,7 @@
         }
       },
       {
-        "label": "200 LEDs (3M x 2M) \u00b7 Warm White",
+        "label": "200 LEDs (3M x 2M) · Warm White",
         "sku": "200LED-3x2",
         "prices": {
           "AU": 27.95,
@@ -2090,7 +2090,7 @@
         }
       },
       {
-        "label": "300 LEDs (3M x 3M) \u00b7 Warm White",
+        "label": "300 LEDs (3M x 3M) · Warm White",
         "sku": "300LED-3x3",
         "prices": {
           "AU": 29.95,
@@ -2106,7 +2106,7 @@
         }
       },
       {
-        "label": "100 LEDs (3M x 1M) \u00b7 Cool White",
+        "label": "100 LEDs (3M x 1M) · Cool White",
         "sku": "100LED-3x1-CW",
         "prices": {
           "AU": 24.95,
@@ -2122,7 +2122,7 @@
         }
       },
       {
-        "label": "200 LEDs (3M x 2M) \u00b7 Cool White",
+        "label": "200 LEDs (3M x 2M) · Cool White",
         "sku": "200LED-3x2-CW",
         "prices": {
           "AU": 27.95,
@@ -2138,7 +2138,7 @@
         }
       },
       {
-        "label": "300 LEDs (3M x 3M) \u00b7 Cool White",
+        "label": "300 LEDs (3M x 3M) · Cool White",
         "sku": "300LED-3x3-CW",
         "prices": {
           "AU": 29.95,
@@ -2154,7 +2154,7 @@
         }
       },
       {
-        "label": "100 LEDs (3M x 1M) \u00b7 Multicolour",
+        "label": "100 LEDs (3M x 1M) · Multicolour",
         "sku": "100LED-3x1-MC",
         "prices": {
           "AU": 24.95,
@@ -2170,7 +2170,7 @@
         }
       },
       {
-        "label": "200 LEDs (3M x 2M) \u00b7 Multicolour",
+        "label": "200 LEDs (3M x 2M) · Multicolour",
         "sku": "200LED-3x2-MC",
         "prices": {
           "AU": 27.95,
@@ -2186,7 +2186,7 @@
         }
       },
       {
-        "label": "300 LEDs (3M x 3M) \u00b7 Multicolour",
+        "label": "300 LEDs (3M x 3M) · Multicolour",
         "sku": "300LED-3x3-MC",
         "prices": {
           "AU": 29.95,
@@ -2202,7 +2202,7 @@
         }
       },
       {
-        "label": "400 LEDs (4M x 2M) \u00b7 Warm White",
+        "label": "400 LEDs (4M x 2M) · Warm White",
         "sku": "400LED-4x2",
         "prices": {
           "AU": 32.95,
@@ -2218,7 +2218,7 @@
         }
       },
       {
-        "label": "400 LEDs (4M x 2M) \u00b7 Cool White",
+        "label": "400 LEDs (4M x 2M) · Cool White",
         "sku": "400LED-4x2-CW",
         "prices": {
           "AU": 32.95,
@@ -2234,7 +2234,7 @@
         }
       },
       {
-        "label": "400 LEDs (4M x 2M) \u00b7 Multicolour",
+        "label": "400 LEDs (4M x 2M) · Multicolour",
         "sku": "400LED-4x2-MC",
         "prices": {
           "AU": 32.95,
@@ -2250,7 +2250,7 @@
         }
       },
       {
-        "label": "500 LEDs (4M x 3M) \u00b7 Warm White",
+        "label": "500 LEDs (4M x 3M) · Warm White",
         "sku": "500LED-4x3",
         "prices": {
           "AU": 34.95,
@@ -2266,7 +2266,7 @@
         }
       },
       {
-        "label": "500 LEDs (4M x 3M) \u00b7 Cool White",
+        "label": "500 LEDs (4M x 3M) · Cool White",
         "sku": "500LED-4x3-CW",
         "prices": {
           "AU": 34.95,
@@ -2282,7 +2282,7 @@
         }
       },
       {
-        "label": "500 LEDs (4M x 3M) \u00b7 Multicolour",
+        "label": "500 LEDs (4M x 3M) · Multicolour",
         "sku": "500LED-4x3-MC",
         "prices": {
           "AU": 34.95,
@@ -2298,7 +2298,7 @@
         }
       },
       {
-        "label": "600 LEDs (6M x 2M) \u00b7 Warm White",
+        "label": "600 LEDs (6M x 2M) · Warm White",
         "sku": "600LED-6x2",
         "prices": {
           "AU": 37.95,
@@ -2314,7 +2314,7 @@
         }
       },
       {
-        "label": "600 LEDs (6M x 2M) \u00b7 Cool White",
+        "label": "600 LEDs (6M x 2M) · Cool White",
         "sku": "600LED-6x2-CW",
         "prices": {
           "AU": 37.95,
@@ -2330,7 +2330,7 @@
         }
       },
       {
-        "label": "600 LEDs (6M x 2M) \u00b7 Multicolour",
+        "label": "600 LEDs (6M x 2M) · Multicolour",
         "sku": "600LED-6x2-MC",
         "prices": {
           "AU": 37.95,
@@ -2346,7 +2346,7 @@
         }
       },
       {
-        "label": "700 LEDs (6M x 3M) \u00b7 Warm White",
+        "label": "700 LEDs (6M x 3M) · Warm White",
         "sku": "700LED-6x3",
         "prices": {
           "AU": 39.95,
@@ -2362,7 +2362,7 @@
         }
       },
       {
-        "label": "700 LEDs (6M x 3M) \u00b7 Cool White",
+        "label": "700 LEDs (6M x 3M) · Cool White",
         "sku": "700LED-6x3-CW",
         "prices": {
           "AU": 39.95,
@@ -2378,7 +2378,7 @@
         }
       },
       {
-        "label": "700 LEDs (6M x 3M) \u00b7 Multicolour",
+        "label": "700 LEDs (6M x 3M) · Multicolour",
         "sku": "700LED-6x3-MC",
         "prices": {
           "AU": 39.95,
@@ -2407,11 +2407,11 @@
       "EU": 40.95
     },
     "detail": {
-      "eyebrow": "8 MODES \u00b7 REMOTE CONTROLLED",
+      "eyebrow": "8 MODES · REMOTE CONTROLLED",
       "bullets": [
         "8 remote-controlled lighting modes for any mood or occasion",
-        "Choose warm white, cool white or multicolour \u2014 dimmable",
-        "USB powered (5V) \u2014 no bulky plug pack needed",
+        "Choose warm white, cool white or multicolour — dimmable",
+        "USB powered (5V) — no bulky plug pack needed",
         "Simple hook-and-drape install, no drilling or tools",
         "Available in 7 sizes, 100 to 700 LEDs, to match any space",
         "Remote control and battery included",
@@ -2419,29 +2419,29 @@
       ],
       "features": [
         {
-          "icon": "\ud83c\udf9b\ufe0f",
+          "icon": "🎛️",
           "title": "8 lighting modes",
           "text": "Flip between steady glow, fade, twinkle and flash modes from the included remote."
         },
         {
-          "icon": "\ud83d\udd06",
+          "icon": "🔆",
           "title": "Dimmable brightness",
           "text": "Dial the glow up for a party or down low for a cosy night in."
         },
         {
-          "icon": "\ud83d\udd0c",
+          "icon": "🔌",
           "title": "USB powered",
-          "text": "Plug into any USB port, power bank or wall adapter \u2014 no special wiring."
+          "text": "Plug into any USB port, power bank or wall adapter — no special wiring."
         },
         {
-          "icon": "\ud83d\udcd0",
+          "icon": "📐",
           "title": "A size for every wall",
           "text": "Choose from 100 up to 700 LEDs to cover anything from a headboard to a full curtain wall."
         },
         {
-          "icon": "\ud83c\udf89",
+          "icon": "🎉",
           "title": "Dressed for any occasion",
-          "text": "From Christmas and New Year to weddings, birthdays and Valentine's Day \u2014 instant festive backdrop whenever you need it."
+          "text": "From Christmas and New Year to weddings, birthdays and Valentine's Day — instant festive backdrop whenever you need it."
         }
       ],
       "howItWorks": [
@@ -2461,15 +2461,15 @@
       "faq": [
         {
           "q": "Does it come with a remote?",
-          "a": "Yes \u2014 a remote control and its battery are included."
+          "a": "Yes — a remote control and its battery are included."
         },
         {
           "q": "What colours are available?",
-          "a": "Warm white, cool white or multicolour \u2014 choose yours from the options before you buy."
+          "a": "Warm white, cool white or multicolour — choose yours from the options before you buy."
         },
         {
           "q": "Can I leave it on overnight?",
-          "a": "Yes, it's USB powered and safe for extended use \u2014 the dimmer lets you turn it down low for overnight use."
+          "a": "Yes, it's USB powered and safe for extended use — the dimmer lets you turn it down low for overnight use."
         },
         {
           "q": "Is it suitable for outdoor use?",
@@ -2513,7 +2513,7 @@
   {
     "id": "heated-period-relief-belt",
     "title": "Heated Period Relief Massage Belt",
-    "hook": "A rechargeable heated belt with gentle vibration massage \u2014 soothing warmth for tough days of the month, at home, at work or on the couch.",
+    "hook": "A rechargeable heated belt with gentle vibration massage — soothing warmth for tough days of the month, at home, at work or on the couch.",
     "images": [
       "https://cdn.shopify.com/s/files/1/0735/3902/7113/files/Gemini_Generated_Image_v9m33nv9m33nv9m3.png",
       "https://cdn.shopify.com/s/files/1/0735/3902/7113/files/Gemini_Generated_Image_689tn5689tn5689t.png",
@@ -2575,10 +2575,10 @@
       "EU": 61.95
     },
     "detail": {
-      "eyebrow": "CORDLESS \u00b7 HEAT + MASSAGE",
+      "eyebrow": "CORDLESS · HEAT + MASSAGE",
       "bullets": [
         "Soothes cramps while you relax",
-        "3 warmth levels: 50\u00b0C, 55\u00b0C and 60\u00b0C",
+        "3 warmth levels: 50°C, 55°C and 60°C",
         "4 vibration massage modes",
         "Cordless, with a 1800mAh rechargeable battery",
         "Light at just 150g, with a slim profile you can wear under loose clothes",
@@ -2586,32 +2586,32 @@
       ],
       "features": [
         {
-          "icon": "\ud83d\udd25",
+          "icon": "🔥",
           "title": "Warms up quickly",
           "text": "Three infrared heat settings with a clear LED display, so you always know your level. Comforting warmth for your lower belly or back."
         },
         {
-          "icon": "\ud83d\udc86\u200d\u2640\ufe0f",
+          "icon": "💆‍♀️",
           "title": "Gentle vibration massage",
           "text": "Four massage modes to pair with the warmth, or use on their own. Heat and vibration are controlled separately."
         },
         {
-          "icon": "\ud83d\udd0b",
+          "icon": "🔋",
           "title": "Truly cordless",
           "text": "Charge by USB, then wear it under loose clothing while you work, study, travel or relax."
         },
         {
-          "icon": "\ud83d\udc9e",
+          "icon": "💞",
           "title": "Comfort anywhere",
           "text": "Small and light enough to take to the office, uni, the car or on a flight."
         },
         {
-          "icon": "\ud83c\udf38",
+          "icon": "🌸",
           "title": "Helps relax tension",
           "text": "Gentle warmth helps soothe tense muscles and that heavy, aching feeling, so you can feel calmer and more at ease."
         },
         {
-          "icon": "\ud83e\udd2b",
+          "icon": "🤫",
           "title": "Quiet design",
           "text": "Low-noise vibration, so you can use it while you read, watch a show or wind down at night."
         }
@@ -2686,15 +2686,15 @@
           ],
           "stats": [
             {
-              "value": "50\u00b0C",
+              "value": "50°C",
               "label": "Daily warmth"
             },
             {
-              "value": "55\u00b0C",
+              "value": "55°C",
               "label": "Cosy comfort"
             },
             {
-              "value": "60\u00b0C",
+              "value": "60°C",
               "label": "Deep warmth"
             }
           ]
@@ -2722,32 +2722,32 @@
         "rows": [
           [
             "Cordless, wear while moving",
-            "\u2713",
-            "\u2713",
-            "\u2717"
+            "✓",
+            "✓",
+            "✗"
           ],
           [
             "Adjustable heat levels",
-            "\u2713 3 levels",
-            "\u2717",
-            "\u2713"
+            "✓ 3 levels",
+            "✗",
+            "✓"
           ],
           [
             "Vibration massage",
-            "\u2713 4 modes",
-            "\u2717",
-            "\u2717"
+            "✓ 4 modes",
+            "✗",
+            "✗"
           ],
           [
             "No boiling water or microwave",
-            "\u2713",
-            "\u2717",
-            "\u2713"
+            "✓",
+            "✗",
+            "✓"
           ],
           [
             "Stays in place with a strap",
-            "\u2713",
-            "\u2717",
+            "✓",
+            "✗",
             "Sometimes"
           ]
         ]
@@ -2771,7 +2771,7 @@
       "specs": [
         [
           "Heat settings",
-          "3 levels (50\u00b0C / 55\u00b0C / 60\u00b0C), infrared heat therapy"
+          "3 levels (50°C / 55°C / 60°C), infrared heat therapy"
         ],
         [
           "Massage",
@@ -2799,7 +2799,7 @@
         ],
         [
           "Device size",
-          "180 \u00d7 80 \u00d7 25 mm"
+          "180 × 80 × 25 mm"
         ],
         [
           "Weight",
@@ -2815,7 +2815,7 @@
         ],
         [
           "Gift box",
-          "220 \u00d7 120 \u00d7 60 mm"
+          "220 × 120 × 60 mm"
         ],
         [
           "In the box",
@@ -2826,5 +2826,58 @@
       "closingSub": "Cordless warmth and massage, gift-boxed, delivered free."
     },
     "saleTimerHours": 72
+  },
+  {
+    "id": "auto-rotating-ionic-hair-styler",
+    "title": "Auto-Rotating Ionic Hair Styler & Curling Wand",
+    "hook": "The viral \"auto-curl\" hair tool — rotate, style and straighten without ever burning your fingers.",
+    "images": [
+      "https://sc04.alicdn.com/kf/H9838a2aa1cac498cae70b90ae9bdef9cF.jpg"
+    ],
+    "variant": "",
+    "variants": [],
+    "prices": {
+      "AU": 34.95,
+      "NZ": 39.95,
+      "US": 20.95,
+      "CA": 26.95
+    },
+    "detail": {
+      "eyebrow": "TRENDING NOW",
+      "bullets": [
+        "Auto-rotating barrel curls hair in seconds, hands-free",
+        "Negative ionic technology cuts frizz and adds shine",
+        "Detachable heads: curling wand, straightening brush and dryer attachment",
+        "Even heat distribution protects hair from damage",
+        "Compact enough for travel and everyday styling"
+      ],
+      "features": [
+        {
+          "icon": "🌀",
+          "title": "Auto-Rotating",
+          "text": "Curls hair automatically — no wrist-twisting technique needed"
+        },
+        {
+          "icon": "✨",
+          "title": "Ionic Shine",
+          "text": "Negative ions smooth frizz and boost shine"
+        },
+        {
+          "icon": "🔄",
+          "title": "3-in-1 Detachable",
+          "text": "Swap heads for curling, straightening or drying"
+        }
+      ],
+      "faq": [
+        {
+          "q": "Is it safe for fine or damaged hair?",
+          "a": "Yes — even heat distribution and ionic technology help reduce heat damage compared to a standard curling iron."
+        },
+        {
+          "q": "Does it come with multiple attachments?",
+          "a": "Yes, it includes detachable curling, straightening and drying heads."
+        }
+      ]
+    }
   }
 ]
