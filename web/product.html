@@ -686,7 +686,11 @@ function getBundleExtra(prod, sku) {
 function getBundleTotal(prod, sku, qty) {
   const unit = getPriceForVariant(prod, sku);
   if (typeof unit !== "number") return unit;
-  return unit + getBundleExtra(prod, sku) * ((qty || 1) - 1);
+  // The per-unit price already covers bundleMinQty pieces (e.g. a 2-piece
+  // MOQ), so the per-extra-unit top-up only applies beyond that floor, not
+  // beyond 1 — qty=bundleMinQty should cost exactly the base price.
+  const minQty = prod.bundleMinQty && prod.bundleMinQty > 0 ? prod.bundleMinQty : 1;
+  return unit + getBundleExtra(prod, sku) * ((qty || minQty) - minQty);
 }
 
 // Resetting countdown: epoch-aligned so every visitor sees the same clock
@@ -1118,9 +1122,10 @@ function updatePriceDisplay() {
   // scale up to the bundle total so the shopper always sees what they'll
   // actually be charged, not a lone per-unit figure that no longer matches
   // the swatch they picked.
-  const qty = selectedBundleQty || 1;
+  const bundleMinQty = product.bundleMinQty && product.bundleMinQty > 0 ? product.bundleMinQty : 1;
+  const qty = selectedBundleQty || bundleMinQty;
   const extra = getBundleExtra(product, selectedVariantSku);
-  const total = typeof pricing.price === "number" ? pricing.price + extra * (qty - 1) : pricing.price;
+  const total = typeof pricing.price === "number" ? pricing.price + extra * (qty - bundleMinQty) : pricing.price;
   const totalWas = pricing.was ? pricing.was * qty : undefined;
   const pctOff = totalWas && totalWas > total ? Math.round((1 - total / totalWas) * 100) : 0;
   const text = `${symbol}${total.toFixed(2)}`;
@@ -1388,7 +1393,7 @@ function renderProduct() {
       if (useDropdown) {
         const optionsHtml = [];
         for (let qty = minQty; qty <= maxQty; qty++) {
-          const total = pricing.price + extra * (qty - 1);
+          const total = pricing.price + extra * (qty - minQty);
           const dozenNote = qty % 12 === 0 ? ` (${qty / 12} dozen)` : "";
           optionsHtml.push(`<option value="${qty}"${qty === selectedBundleQty ? " selected" : ""}>${qty} pcs${dozenNote} — ${symbol}${total.toFixed(2)}</option>`);
         }
@@ -1403,7 +1408,7 @@ function renderProduct() {
 
       const optionsHtml = [];
       for (let qty = minQty; qty <= maxQty; qty++) {
-        const total = pricing.price + extra * (qty - 1);
+        const total = pricing.price + extra * (qty - minQty);
         const wasTotal = pricing.was ? pricing.was * qty : undefined;
         const pctOff = wasTotal && wasTotal > total ? Math.round((1 - total / wasTotal) * 100) : 0;
         const selected = qty === selectedBundleQty ? " selected" : "";

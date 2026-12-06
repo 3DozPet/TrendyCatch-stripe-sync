@@ -185,7 +185,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const minBundleQty = product.bundleMinQty && product.bundleMinQty > 0 ? Math.floor(product.bundleMinQty) : 1
   const requestedQty = typeof body.bundleQty === "number" && Number.isFinite(body.bundleQty) ? Math.floor(body.bundleQty) : 1
   const bundleQty = typeof extraPerUnit === "number" ? Math.min(Math.max(requestedQty, minBundleQty), maxBundleQty) : 1
-  const extraUnits = bundleQty - 1
+  // unitPrice already covers minBundleQty pieces (e.g. a 2-piece MOQ), so the
+  // per-extra-unit top-up only applies beyond that floor, not beyond 1 —
+  // bundleQty === minBundleQty should charge exactly unitPrice. Mirrors the
+  // same (qty - minQty) change in product.html's getBundleTotal/price display.
+  const extraUnits = bundleQty - minBundleQty
   const chargeAmount = unitPrice + (typeof extraPerUnit === "number" ? extraPerUnit * extraUnits : 0)
 
   const currency = CURRENCY_BY_COUNTRY[country]
@@ -391,11 +395,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       console.error("Customer prefill lookup failed (checkout still proceeds):", err instanceof Error ? err.message : err)
     }
   }
+  // When the product has a bundle MOQ above 1, this first line item's unit
+  // price already covers that many pieces (e.g. a 2-piece minimum), so the
+  // description calls that out instead of looking like a single-piece price.
+  const baseLineDescription = minBundleQty > 1 && typeof extraPerUnit === "number"
+    ? `${variantLabel} — pack of ${minBundleQty}`
+    : variantLabel
   params.set("line_items[0][quantity]", "1")
   params.set("line_items[0][price_data][currency]", currency)
   params.set("line_items[0][price_data][unit_amount]", String(Math.round(unitPrice * 100)))
   params.set("line_items[0][price_data][product_data][name]", product.title)
-  params.set("line_items[0][price_data][product_data][description]", variantLabel)
+  params.set("line_items[0][price_data][product_data][description]", baseLineDescription)
   params.set("line_items[0][price_data][product_data][metadata][product_id]", product.id)
   params.set("line_items[0][price_data][product_data][metadata][variant]", variantLabel)
   // Bundle "buy more, save more": the first unit is always the full variant
