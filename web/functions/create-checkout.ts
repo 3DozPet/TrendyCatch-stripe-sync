@@ -136,6 +136,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // since a bigger item can cost more to add than a smaller one.
     bundleQtyExtra?: Record<string, Record<CountryCode, number>>
     bundleMaxQty?: number
+    bundleMinQty?: number
   }> = await productsRes.json()
 
   const product = products.find((p) => p.id === productId)
@@ -175,12 +176,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // size band with a configured top-up for this country — otherwise the
   // requested quantity is silently clamped back to 1, so a crafted request
   // against a product/variant with no bundle pricing can never buy more
-  // than one unit for the price of one.
-  const bundleBand = matchedVariant ? /-(\d+)x\d+/i.exec(matchedVariant.sku)?.[1] : undefined
+  // than one unit for the price of one. A sku with no WxH pattern (e.g. a
+  // plain size sku like "500ML") falls back to using the sku itself as the
+  // band, matching the same fallback in product.html's bundleBandForSku.
+  const bundleBand = matchedVariant ? (/-(\d+)x\d+/i.exec(matchedVariant.sku)?.[1] ?? matchedVariant.sku) : undefined
   const extraPerUnit = bundleBand ? product.bundleQtyExtra?.[bundleBand]?.[country] : undefined
   const maxBundleQty = product.bundleMaxQty && product.bundleMaxQty > 0 ? Math.floor(product.bundleMaxQty) : 1
+  const minBundleQty = product.bundleMinQty && product.bundleMinQty > 0 ? Math.floor(product.bundleMinQty) : 1
   const requestedQty = typeof body.bundleQty === "number" && Number.isFinite(body.bundleQty) ? Math.floor(body.bundleQty) : 1
-  const bundleQty = typeof extraPerUnit === "number" ? Math.min(Math.max(requestedQty, 1), maxBundleQty) : 1
+  const bundleQty = typeof extraPerUnit === "number" ? Math.min(Math.max(requestedQty, minBundleQty), maxBundleQty) : 1
   const extraUnits = bundleQty - 1
   const chargeAmount = unitPrice + (typeof extraPerUnit === "number" ? extraPerUnit * extraUnits : 0)
 

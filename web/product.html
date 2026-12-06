@@ -667,10 +667,14 @@ let refreshBundlePicker = () => {};
 // physical size band the selected variant falls into (e.g. a 6M-wide LED
 // curtain costs more to add than a 3M one). The band is read straight off
 // the variant sku (the "3" in "300LED-3x3-MC") so it stays in sync with
-// whichever variant is selected without a separate lookup table.
+// whichever variant is selected without a separate lookup table. A variant
+// whose sku doesn't carry that WxH pattern (e.g. a plain size sku like
+// "500ML") falls back to using the whole sku itself as the band key, so
+// bundleQtyExtra can just be keyed by sku directly for simpler products.
 function bundleBandForSku(sku) {
   const m = /-(\d+)x\d+/i.exec(sku || "");
-  return m ? m[1] : null;
+  if (m) return m[1];
+  return sku || null;
 }
 
 function getBundleExtra(prod, sku) {
@@ -1363,17 +1367,42 @@ function renderProduct() {
   // old single-quantity add-to-cart behaviour untouched.
   const bundleWrap = document.getElementById("bundleWrap");
   const bundlePicker = document.getElementById("bundlePicker");
-  selectedBundleQty = 1;
+  const minQty = product.bundleMinQty && product.bundleMinQty > 0 ? product.bundleMinQty : 1;
+  selectedBundleQty = minQty;
   if (product.bundleQtyExtra) {
     bundleWrap.style.display = "";
     const maxQty = product.bundleMaxQty || 3;
+    // A handful of tiers still read best as tappable price cards (every
+    // tier's saving is visible at a glance). Once the range runs from a
+    // couple of pieces up into the dozens (e.g. a wholesale-style 2-60 pack
+    // range), 50+ cards would be unusable, so that case renders as a single
+    // dropdown instead — same underlying price math either way.
+    const useDropdown = maxQty - minQty >= 8;
     refreshBundlePicker = () => {
       const symbol = COUNTRY_SYMBOL[currentCountry] || "$";
       const pricing = getPricing(product, selectedVariantSku);
       if (typeof pricing.price !== "number") { bundlePicker.innerHTML = ""; return; }
       const extra = getBundleExtra(product, selectedVariantSku);
+      if (!(selectedBundleQty >= minQty && selectedBundleQty <= maxQty)) selectedBundleQty = minQty;
+
+      if (useDropdown) {
+        const optionsHtml = [];
+        for (let qty = minQty; qty <= maxQty; qty++) {
+          const total = pricing.price + extra * (qty - 1);
+          const dozenNote = qty % 12 === 0 ? ` (${qty / 12} dozen)` : "";
+          optionsHtml.push(`<option value="${qty}"${qty === selectedBundleQty ? " selected" : ""}>${qty} pcs${dozenNote} — ${symbol}${total.toFixed(2)}</option>`);
+        }
+        bundlePicker.innerHTML = `<select class="variant-dropdown" aria-label="How many">${optionsHtml.join("")}</select>`;
+        bundlePicker.querySelector("select").addEventListener("change", (e) => {
+          selectedBundleQty = Number(e.target.value) || minQty;
+          refreshBundlePicker();
+          updatePriceDisplay();
+        });
+        return;
+      }
+
       const optionsHtml = [];
-      for (let qty = 1; qty <= maxQty; qty++) {
+      for (let qty = minQty; qty <= maxQty; qty++) {
         const total = pricing.price + extra * (qty - 1);
         const wasTotal = pricing.was ? pricing.was * qty : undefined;
         const pctOff = wasTotal && wasTotal > total ? Math.round((1 - total / wasTotal) * 100) : 0;
@@ -1386,7 +1415,7 @@ function renderProduct() {
       bundlePicker.innerHTML = optionsHtml.join("");
       bundlePicker.querySelectorAll(".bundle-card").forEach((btn) => {
         btn.addEventListener("click", () => {
-          selectedBundleQty = Number(btn.dataset.qty) || 1;
+          selectedBundleQty = Number(btn.dataset.qty) || minQty;
           refreshBundlePicker();
           updatePriceDisplay();
         });
