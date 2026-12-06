@@ -908,6 +908,20 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   <label>Products to find this run
     <input type="number" name="runCount" id="discRunCount" min="1" max="10" step="1" value="3" required />
   </label>
+  <label>Supplier platform
+    <select name="runPlatform" id="discRunPlatform">
+      <option value="auto">Auto (any platform)</option>
+      <option value="aliexpress">AliExpress</option>
+      <option value="alibaba">Alibaba</option>
+      <option value="1688">1688</option>
+      <option value="taobao">Taobao</option>
+      <option value="cjdropshipping">CJdropshipping</option>
+      <option value="shein">Shein</option>
+      <option value="dhgate">DHgate</option>
+      <option value="temu">Temu</option>
+      <option value="banggood">Banggood</option>
+    </select>
+  </label>
   <button type="submit" class="header-btn" id="discRunBtn" style="height:38px;">Run now</button>
   <button type="button" class="header-btn" id="discRunCancelBtn" style="height:38px; display:none;">Cancel run</button>
   <span role="status" id="discRunStatus"></span>
@@ -2733,14 +2747,23 @@ async function loadTrendlerRunStatus() {
   } catch (e) { /* quiet — the regular settings load already reports network errors */ }
 }
 
+const TRENDLER_PLATFORM_LABELS = {
+  auto: 'any platform', aliexpress: 'AliExpress', alibaba: 'Alibaba', '1688': '1688',
+  taobao: 'Taobao', cjdropshipping: 'CJdropshipping', shein: 'Shein', dhgate: 'DHgate',
+  temu: 'Temu', banggood: 'Banggood',
+};
+
 function setTrendlerRunPending(pending) {
   const status = document.getElementById('discRunStatus');
   const runBtn = document.getElementById('discRunBtn');
   const cancelBtn = document.getElementById('discRunCancelBtn');
   if (pending) {
-    status.textContent = `Queued — will find ${pending.requestedCount} product${pending.requestedCount === 1 ? '' : 's'} on the next check (usually within the hour).`;
+    const platformLabel = TRENDLER_PLATFORM_LABELS[pending.platform] || 'any platform';
+    status.textContent = `Queued — will find ${pending.requestedCount} product${pending.requestedCount === 1 ? '' : 's'} from ${platformLabel} on the next check (usually within the hour).`;
     runBtn.disabled = true;
     cancelBtn.style.display = '';
+    const platformSelect = document.getElementById('discRunPlatform');
+    if (platformSelect && pending.platform) platformSelect.value = pending.platform;
   } else {
     runBtn.disabled = false;
     cancelBtn.style.display = 'none';
@@ -2757,11 +2780,11 @@ async function requestTrendlerRun(e) {
     const res = await fetch('/admin-trendler-run', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'request', count: Number(form.runCount.value) }),
+      body: JSON.stringify({ action: 'request', count: Number(form.runCount.value), platform: form.runPlatform.value }),
     });
     const data = await res.json();
     if (!res.ok) { status.textContent = data.error || 'Could not queue this.'; btn.disabled = false; return; }
-    setTrendlerRunPending({ requestedCount: data.requestedCount });
+    setTrendlerRunPending({ requestedCount: data.requestedCount, platform: data.platform });
   } catch (e2) {
     status.textContent = 'Network error — try again.';
     btn.disabled = false;

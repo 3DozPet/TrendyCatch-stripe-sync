@@ -9,9 +9,11 @@
 // GET  — admin session OR automation key (so the poller can check for a
 //        pending request the same way the daily job reads dailyPushCount).
 // POST action:
-//   "request"  — admin session only. Queues a new pending request, or
-//                replaces the existing pending one's count if there already
-//                is one (never stacks more than one at a time).
+//   "request"  — admin session only. Queues a new pending request (count +
+//                optional supplier platform, "auto" meaning let the job
+//                pick per candidate as the daily job already does), or
+//                replaces the existing pending one's count/platform if
+//                there already is one (never stacks more than one at a time).
 //   "cancel"   — admin session only. Cancels the current pending request.
 //   "consume"  — automation key only. Marks a request 'consumed' once the
 //                poller has handed it off to the search job.
@@ -22,6 +24,11 @@ interface Env { ORDERS_KV?: KVNamespace; ORDERS_DB?: D1Database; TRENDLER_AUTOMA
 
 const MIN_COUNT = 1
 const MAX_COUNT = 10
+
+// "auto" lets the search job pick whichever of these fits each candidate
+// best, same as the daily job already does. Never 'eprolo' — too expensive,
+// excluded store-wide.
+const PLATFORMS = ['auto', 'aliexpress', 'alibaba', '1688', 'taobao', 'cjdropshipping', 'shein', 'dhgate', 'temu', 'banggood']
 
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
@@ -40,6 +47,7 @@ function rowToRequest(r: any) {
   return {
     id: r.id,
     requestedCount: r.requested_count,
+    platform: r.platform || 'auto',
     status: r.status,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -94,20 +102,22 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     if (!Number.isInteger(count) || count < MIN_COUNT || count > MAX_COUNT) {
       return reply({ error: `Pick a whole number between ${MIN_COUNT} and ${MAX_COUNT}` }, 400)
     }
+    const platformInput = typeof input.platform === 'string' ? input.platform.trim().toLowerCase() : 'auto'
+    const platform = PLATFORMS.includes(platformInput) ? platformInput : 'auto'
     const now = new Date().toISOString()
     const existing: any = await env.ORDERS_DB.prepare(
       `SELECT id FROM trendler_run_requests WHERE status = 'pending' ORDER BY created_at DESC LIMIT 1`
     ).first()
     if (existing) {
       await env.ORDERS_DB.prepare(
-        `UPDATE trendler_run_requests SET requested_count = ?, updated_at = ? WHERE id = ?`
-      ).bind(count, now, existing.id).run()
-      return reply({ ok: true, id: existing.id, requestedCount: count })
+        `UPDATE trendler_run_requests SET requested_count = ?, platform = ?, updated_at = ? WHERE id = ?`
+      ).bind(count, platform, now, existing.id).run()
+      return reply({ ok: true, id: existing.id, requestedCount: count, platform })
     }
     const res = await env.ORDERS_DB.prepare(
-      `INSERT INTO trendler_run_requests (requested_count, status, created_at, updated_at) VALUES (?, 'pending', ?, ?)`
-    ).bind(count, now, now).run()
-    return reply({ ok: true, id: res.meta?.last_row_id, requestedCount: count })
+      `INSERT INTO trendler_run_requests (requested_count, platform, status, created_at, updated_at) VALUES (?, ?, 'pending', ?, ?)`
+    ).bind(count, platform, now, now).run()
+    return reply({ ok: true, id: res.meta?.last_row_id, requestedCount: count, platform })
   }
 
   return reply({ error: 'Unknown action' }, 400)
