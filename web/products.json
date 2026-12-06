@@ -73,6 +73,40 @@
           "q": "Does the bundle ship as one package?",
           "a": "Yes — all 6 items are sent together as a single order with free shipping."
         }
+      ],
+      "featuresTitle": "Six problem-solvers, one box",
+      "featuresIntro": "Save on shipping and the per-item price by ordering them together instead of one at a time.",
+      "howItWorks": [
+        {
+          "title": "Order",
+          "text": "Checkout once and all six items ship together."
+        },
+        {
+          "title": "Unbox",
+          "text": "Everything arrives in one delivery, ready to use."
+        },
+        {
+          "title": "Use",
+          "text": "Put each piece to work around the bathroom, kitchen and laundry."
+        }
+      ],
+      "specs": [
+        [
+          "Includes",
+          "Razor holder, magnetic remote holder, dishwashing clip, vacuum sealer pump + bags, cabinet catches, appliance roller base"
+        ],
+        [
+          "Shipping",
+          "One combined delivery, free"
+        ],
+        [
+          "Savings",
+          "Priced below buying each item separately"
+        ],
+        [
+          "Best for",
+          "Bathroom, kitchen and laundry fixes in one order"
+        ]
       ]
     }
   },
@@ -223,6 +257,30 @@
           "q": "What if I change my mind?",
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
+      ],
+      "featuresTitle": "A dry spot for your razor",
+      "featuresIntro": "No more a razor sitting in a puddle by the sink, and no drilling to put it up.",
+      "specs": [
+        [
+          "Material",
+          "Stainless steel"
+        ],
+        [
+          "Mounting",
+          "Adhesive, punch-free"
+        ],
+        [
+          "Pack options",
+          "1, 2 or 4 pack"
+        ],
+        [
+          "Best for",
+          "Wet bathroom walls and tiles"
+        ],
+        [
+          "Install time",
+          "Under a minute"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -319,6 +377,26 @@
           "q": "What if I change my mind?",
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
+      ],
+      "featuresTitle": "Support shaped for how you actually sleep",
+      "featuresIntro": "A contour that cradles your neck and shoulders, instead of a flat, shapeless pillow.",
+      "specs": [
+        [
+          "Shape",
+          "Butterfly, contoured"
+        ],
+        [
+          "Material",
+          "Slow-rebound memory foam"
+        ],
+        [
+          "Colour",
+          "Black"
+        ],
+        [
+          "Best for",
+          "Neck and shoulder support while sleeping"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -415,6 +493,26 @@
           "q": "What if I change my mind?",
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
+      ],
+      "featuresTitle": "A cable that doubles as a stand",
+      "featuresIntro": "Charge fast and watch hands-free, without a separate stand taking up desk space.",
+      "specs": [
+        [
+          "Charging",
+          "Up to 240W, USB-C"
+        ],
+        [
+          "Cable length",
+          "1.5m, braided"
+        ],
+        [
+          "Stand",
+          "Folds flat into the cable"
+        ],
+        [
+          "Compatibility",
+          "Any USB-C device"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -512,6 +610,30 @@
           "q": "Can I return it?",
           "a": "If it arrives damaged or faulty, email orders@trendycatch.us within 30 days and we replace or refund it at no cost to you. For hygiene reasons, personal-care items that have been used can't be returned for change of mind."
         }
+      ],
+      "featuresTitle": "Trim safely, no batteries, no noise",
+      "featuresIntro": "A simple twist does the job — nothing to charge and nothing buzzing in your ear.",
+      "specs": [
+        [
+          "Mechanism",
+          "Manual, hand-crank"
+        ],
+        [
+          "Material",
+          "Stainless steel"
+        ],
+        [
+          "Power source",
+          "None needed — no batteries"
+        ],
+        [
+          "Care",
+          "Washable, rinse clean after use"
+        ],
+        [
+          "Colour",
+          "Light grey"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -608,6 +730,30 @@
           "q": "What if I change my mind?",
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
+      ],
+      "featuresTitle": "Warmth and massage, no cord",
+      "featuresIntro": "Charge it once, then wear it cordless through the day.",
+      "specs": [
+        [
+          "Heat",
+          "Adjustable, targets lower belly or waist"
+        ],
+        [
+          "Massage",
+          "Built-in vibration"
+        ],
+        [
+          "Battery",
+          "5000mAh, rechargeable"
+        ],
+        [
+          "Design",
+          "Cordless strap-on belt"
+        ],
+        [
+          "Colour",
+          "Grey"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -704,6 +850,26 @@
           "q": "What if I change my mind?",
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
+      ],
+      "featuresTitle": "Charge fast, watch hands-free",
+      "featuresIntro": "One cable that charges your phone and props it up at the same time.",
+      "specs": [
+        [
+          "Charging",
+          "Up to 240W fast charge"
+        ],
+        [
+          "Cable length",
+          "1.5m"
+        ],
+        [
+          "Colour",
+          "Black"
+        ],
+        [
+          "Stand",
+          "Built-in, folds flat"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -797,6 +963,30 @@
           "q": "How many mounts come in a set?",
           "a": "Each order includes 3 mounts, so you can place one in every room that needs it."
         }
+      ],
+      "featuresTitle": "Never lose the remote again",
+      "featuresIntro": "Stick one in every room and give the remote a real home.",
+      "specs": [
+        [
+          "Mounting",
+          "Adhesive, no drilling"
+        ],
+        [
+          "Grip",
+          "Magnetic"
+        ],
+        [
+          "Set size",
+          "3-piece"
+        ],
+        [
+          "Surfaces",
+          "Walls, cabinets, fridges"
+        ],
+        [
+          "Removable",
+          "Yes, residue-free"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -982,6 +1172,26 @@
           "q": "Does it work for both wet and dry food?",
           "a": "Yes, the bags are suitable for both — just make sure the top is dry before sealing for the best grip."
         }
+      ],
+      "featuresTitle": "Fresher food without the big machine",
+      "featuresIntro": "One button pulls the air out — no bulky countertop sealer needed.",
+      "specs": [
+        [
+          "Power",
+          "USB-rechargeable pump"
+        ],
+        [
+          "Bags",
+          "Reusable zipper bags, multiple sizes"
+        ],
+        [
+          "Freshness",
+          "Keeps food fresh up to 5x longer"
+        ],
+        [
+          "Storage",
+          "Compact, fits in a kitchen drawer"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -1074,6 +1284,26 @@
           "q": "What if I change my mind?",
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
+      ],
+      "featuresTitle": "Keep the laundry floor dry",
+      "featuresIntro": "Catch drips and lint before they turn into a mess or a slip hazard.",
+      "specs": [
+        [
+          "Fit",
+          "Universal"
+        ],
+        [
+          "Feature",
+          "Built-in lint filter"
+        ],
+        [
+          "Material",
+          "Durable plastic"
+        ],
+        [
+          "Best for",
+          "Catching drain water on laundry floors"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -1170,6 +1400,26 @@
           "q": "What if I change my mind?",
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
+      ],
+      "featuresTitle": "Dry cloths, don't pile them up",
+      "featuresIntro": "A spot to hang and air-dry, instead of a damp heap by the sink.",
+      "specs": [
+        [
+          "Pack size",
+          "3 clips"
+        ],
+        [
+          "Mounting",
+          "Adhesive, no screws"
+        ],
+        [
+          "Colour",
+          "White"
+        ],
+        [
+          "Best for",
+          "Air-drying cloths and gloves"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -1266,6 +1516,22 @@
           "q": "What if I change my mind?",
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
+      ],
+      "featuresTitle": "Reseal bags in one swipe",
+      "featuresIntro": "Keep chips and snacks fresh instead of clipping or folding the bag shut.",
+      "specs": [
+        [
+          "Power",
+          "USB-C rechargeable"
+        ],
+        [
+          "Use",
+          "Heat-seals snack, chip and freezer bags"
+        ],
+        [
+          "Size",
+          "Pocket-sized, drawer-friendly"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -1359,6 +1625,26 @@
           "q": "Does it come fully assembled?",
           "a": "Yes, no tools or assembly required — just position it under the appliance."
         }
+      ],
+      "featuresTitle": "Move heavy appliances solo",
+      "featuresIntro": "No lifting, no second pair of hands, no scratched floors.",
+      "specs": [
+        [
+          "Fit range",
+          "46.5–70cm, adjustable"
+        ],
+        [
+          "Set size",
+          "2 pieces"
+        ],
+        [
+          "Rollers",
+          "Non-slip, multi-surface"
+        ],
+        [
+          "Best for",
+          "Sliding washers, dryers, fridges solo"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -1455,6 +1741,26 @@
           "q": "What if I change my mind?",
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
+      ],
+      "featuresTitle": "Quiet, click-shut cupboards",
+      "featuresIntro": "Stop doors swinging open, with a catch you don't even see.",
+      "specs": [
+        [
+          "Pack size",
+          "6"
+        ],
+        [
+          "Profile",
+          "Ultra-thin, concealed"
+        ],
+        [
+          "Mounting",
+          "Adhesive, no drilling"
+        ],
+        [
+          "Best for",
+          "Keeping cupboard doors shut"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -1608,6 +1914,30 @@
           "q": "How long does shipping take?",
           "a": "Shipping is free. You'll get a tracking link by email once your order ships."
         }
+      ],
+      "featuresTitle": "See the difference when you peel",
+      "featuresIntro": "Deep-cleans in one sitting — no tools or extractions needed.",
+      "specs": [
+        [
+          "Ingredients",
+          "Bamboo charcoal, aloe vera, green tea leaf extract"
+        ],
+        [
+          "Pack size",
+          "50 patches"
+        ],
+        [
+          "Time",
+          "About 15 minutes per use"
+        ],
+        [
+          "Use",
+          "Gentle enough for weekly use"
+        ],
+        [
+          "Cost per use",
+          "About 46¢"
+        ]
       ]
     },
     "shipsTo": [
@@ -1779,6 +2109,30 @@
           "q": "Are they safe for the freezer?",
           "a": "Yes — the BPA-free material is rated safe for both fridge and freezer storage."
         }
+      ],
+      "featuresTitle": "One bag, hundreds of uses",
+      "featuresIntro": "Swap disposable bags for something you wash and reuse.",
+      "specs": [
+        [
+          "Seal",
+          "Airtight zipper, no pump needed"
+        ],
+        [
+          "Material",
+          "BPA-free, food-safe"
+        ],
+        [
+          "Reusable",
+          "Hundreds of uses"
+        ],
+        [
+          "Pack options",
+          "10-pack or 30-pack (3 sizes)"
+        ],
+        [
+          "Safe for",
+          "Fridge and freezer"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -1875,6 +2229,26 @@
           "q": "What if I change my mind?",
           "a": "You can request a return within 30 days of receiving your item if it is unused and in its original packaging. Email orders@trendycatch.us with your order number. If it arrives damaged or faulty, we replace or refund it at no cost to you."
         }
+      ],
+      "featuresTitle": "Travel comfort that actually holds its shape",
+      "featuresIntro": "Memory foam that moulds to your neck instead of flattening out.",
+      "specs": [
+        [
+          "Design",
+          "2-in-1 travel neck pillow"
+        ],
+        [
+          "Material",
+          "Memory foam"
+        ],
+        [
+          "Colour",
+          "Black"
+        ],
+        [
+          "Best for",
+          "Plane, car or couch"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -2042,6 +2416,26 @@
           "q": "Is it safe for the freezer?",
           "a": "Yes — sealed bags are safe for fridge storage and deep freezing."
         }
+      ],
+      "featuresTitle": "Fresher food, one button",
+      "featuresIntro": "Pocket-sized vacuum sealing, no machine or cables required.",
+      "specs": [
+        [
+          "Power",
+          "USB-rechargeable"
+        ],
+        [
+          "Size",
+          "Pocket-sized, cordless"
+        ],
+        [
+          "Works with",
+          "Reusable zipper storage bags"
+        ],
+        [
+          "Freshness",
+          "Keeps food fresh for days longer"
+        ]
       ]
     },
     "saleTimerHours": 72
@@ -2475,6 +2869,30 @@
           "q": "Is it suitable for outdoor use?",
           "a": "It's designed for indoor use; keep it dry and away from direct weather exposure."
         }
+      ],
+      "featuresTitle": "Set the mood in one drape",
+      "featuresIntro": "From birthdays to Christmas, pick a mode and plug it in.",
+      "specs": [
+        [
+          "Modes",
+          "8 lighting modes, remote-controlled"
+        ],
+        [
+          "Colour",
+          "Warm white, cool white or multicolour"
+        ],
+        [
+          "Power",
+          "USB (5V)"
+        ],
+        [
+          "Sizes",
+          "7 sizes, 100–700 LEDs"
+        ],
+        [
+          "Install",
+          "Hook-and-drape, no tools"
+        ]
       ]
     },
     "shipsTo": [
@@ -3108,6 +3526,40 @@
           "q": "Does it work with both iPhone and Android?",
           "a": "Yes, it connects over Bluetooth to a free app on both platforms."
         }
+      ],
+      "featuresTitle": "Print your phone photos anywhere",
+      "featuresIntro": "No printer at home needed — just your phone and the app.",
+      "howItWorks": [
+        {
+          "title": "Pair",
+          "text": "Connect the printer to the app over Bluetooth."
+        },
+        {
+          "title": "Pick a photo",
+          "text": "Choose or edit a photo, label or sticker in the app."
+        },
+        {
+          "title": "Print",
+          "text": "Send it to the printer — no ink cartridges needed."
+        }
+      ],
+      "specs": [
+        [
+          "Connectivity",
+          "Bluetooth + companion app"
+        ],
+        [
+          "Printing",
+          "No ink cartridges needed"
+        ],
+        [
+          "Battery",
+          "Rechargeable, dozens of prints per charge"
+        ],
+        [
+          "Size",
+          "Pocket-sized"
+        ]
       ]
     }
   },
@@ -3170,6 +3622,40 @@
           "q": "Can I put it in the dishwasher?",
           "a": "The glass and straw are dishwasher-safe; hand-wash the bamboo lid to protect the wood."
         }
+      ],
+      "featuresTitle": "The TikTok cup, without the plastic",
+      "featuresIntro": "Glass, bamboo and a matching straw in one aesthetic cup.",
+      "howItWorks": [
+        {
+          "title": "Fill",
+          "text": "Pour in your iced coffee, bubble tea or smoothie."
+        },
+        {
+          "title": "Seal",
+          "text": "Fit the bamboo lid over the opening — the straw slots right through."
+        },
+        {
+          "title": "Sip",
+          "text": "Drink straight from the reusable glass straw."
+        }
+      ],
+      "specs": [
+        [
+          "Material",
+          "Glass body, bamboo lid, glass straw"
+        ],
+        [
+          "Capacity",
+          "350ml / 550ml"
+        ],
+        [
+          "Care",
+          "Dishwasher-safe glass; hand-wash the bamboo lid"
+        ],
+        [
+          "Best for",
+          "Iced coffee, bubble tea, smoothies"
+        ]
       ]
     }
   }
