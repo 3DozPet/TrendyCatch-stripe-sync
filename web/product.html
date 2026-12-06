@@ -1382,12 +1382,34 @@ function renderProduct() {
   if (product.bundleQtyExtra) {
     bundleWrap.style.display = "";
     const maxQty = product.bundleMaxQty || 3;
+    // A handful of tiers still read best as tappable price cards (every
+    // tier's saving is visible at a glance). Once the range runs from a
+    // couple of pieces up into the dozens (e.g. a wholesale-style 2-60 pack
+    // range), 50+ cards would be unusable, so that case renders as a single
+    // dropdown instead — same underlying price math either way.
+    const useDropdown = maxQty - minQty >= 8;
     refreshBundlePicker = () => {
       const symbol = COUNTRY_SYMBOL[currentCountry] || "$";
       const pricing = getPricing(product, selectedVariantSku);
       if (typeof pricing.price !== "number") { bundlePicker.innerHTML = ""; return; }
       const extra = getBundleExtra(product, selectedVariantSku);
       if (!(selectedBundleQty >= minQty && selectedBundleQty <= maxQty)) selectedBundleQty = minQty;
+
+      if (useDropdown) {
+        const optionsHtml = [];
+        for (let qty = minQty; qty <= maxQty; qty++) {
+          const total = pricing.price + extra * (qty - minQty);
+          const dozenNote = qty % 12 === 0 ? ` (${qty / 12} dozen)` : "";
+          optionsHtml.push(`<option value="${qty}"${qty === selectedBundleQty ? " selected" : ""}>${qty} pcs${dozenNote} — ${symbol}${total.toFixed(2)}</option>`);
+        }
+        bundlePicker.innerHTML = `<select class="variant-dropdown" aria-label="How many">${optionsHtml.join("")}</select>`;
+        bundlePicker.querySelector("select").addEventListener("change", (e) => {
+          selectedBundleQty = Number(e.target.value) || minQty;
+          refreshBundlePicker();
+          updatePriceDisplay();
+        });
+        return;
+      }
 
       const optionsHtml = [];
       for (let qty = minQty; qty <= maxQty; qty++) {
