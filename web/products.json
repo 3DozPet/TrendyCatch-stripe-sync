@@ -107,7 +107,42 @@
           "Best for",
           "Bathroom, kitchen and laundry fixes in one order"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Bundle vs. buying each item separately",
+        "intro": "Why bundling beats six separate orders.",
+        "columns": [
+          "This bundle",
+          "Buying separately",
+          "Buying just 1 or 2 items"
+        ],
+        "rows": [
+          [
+            "Price for all 6 items",
+            "✓ well below combined price",
+            "✗ full price each",
+            "Partial"
+          ],
+          [
+            "Number of deliveries",
+            "1",
+            "Up to 6",
+            "1-2"
+          ],
+          [
+            "Covers bathroom + kitchen fixes",
+            "✓",
+            "Depends what you buy",
+            "✗"
+          ],
+          [
+            "One checkout",
+            "✓",
+            "✗",
+            "✓"
+          ]
+        ]
+      }
     }
   },
   {
@@ -281,7 +316,48 @@
           "Install time",
           "Under a minute"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Wall razor holder vs. the sink edge",
+        "intro": "Why a punch-free mount beats balancing it on the sink.",
+        "columns": [
+          "Wall razor holder",
+          "Sink edge",
+          "Drawer storage"
+        ],
+        "rows": [
+          [
+            "Keeps razor out of standing water",
+            "✓",
+            "✗",
+            "✓"
+          ],
+          [
+            "Dries between shaves",
+            "✓",
+            "✗ stays wet",
+            "✓ but hidden away"
+          ],
+          [
+            "No drilling to install",
+            "✓",
+            "✓ (nothing to install)",
+            "✓"
+          ],
+          [
+            "Stainless steel, built for wet rooms",
+            "✓",
+            "—",
+            "—"
+          ],
+          [
+            "Available as a multi-pack",
+            "✓ 1, 2 or 4 pack",
+            "✗",
+            "✗"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -397,7 +473,36 @@
           "Best for",
           "Neck and shoulder support while sleeping"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Butterfly pillow vs. a standard pillow",
+        "intro": "Why the shape and foam make a difference overnight.",
+        "columns": [
+          "Butterfly memory foam pillow",
+          "Standard pillow",
+          "Cheap foam pillow"
+        ],
+        "rows": [
+          [
+            "Contoured to neck and shoulders",
+            "✓",
+            "✗ flat shape",
+            "Sometimes"
+          ],
+          [
+            "Slow-rebound memory foam",
+            "✓",
+            "✗ usually polyester fill",
+            "Varies"
+          ],
+          [
+            "Holds its shape through the night",
+            "✓",
+            "Loses loft over time",
+            "Flattens quickly"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -513,7 +618,42 @@
           "Compatibility",
           "Any USB-C device"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "USB-C stand cable vs. a plain charging cable",
+        "intro": "Why carrying one cable beats carrying a cable and a stand.",
+        "columns": [
+          "Cable with foldable stand",
+          "Plain charging cable",
+          "Separate phone stand"
+        ],
+        "rows": [
+          [
+            "Charges up to 240W",
+            "✓",
+            "Varies, often lower",
+            "—"
+          ],
+          [
+            "Doubles as a phone stand",
+            "✓",
+            "✗",
+            "✓ (extra item)"
+          ],
+          [
+            "One item to carry",
+            "✓",
+            "✓",
+            "✗ two items"
+          ],
+          [
+            "Braided, 1.5m length",
+            "✓",
+            "Varies",
+            "—"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -634,7 +774,42 @@
           "Colour",
           "Light grey"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Manual trimmer vs. an electric trimmer",
+        "intro": "Why a battery-free trimmer still has its place.",
+        "columns": [
+          "Manual trimmer",
+          "Electric trimmer",
+          "Scissors"
+        ],
+        "rows": [
+          [
+            "No batteries to replace or charge",
+            "✓",
+            "✗",
+            "✓"
+          ],
+          [
+            "Washable, rinse clean",
+            "✓",
+            "Not always water-safe",
+            "✓"
+          ],
+          [
+            "Silent operation",
+            "✓ no motor",
+            "✗ motor noise",
+            "✓"
+          ],
+          [
+            "Stainless steel build",
+            "✓",
+            "Varies",
+            "Varies"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -754,7 +929,48 @@
           "Colour",
           "Grey"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Heating belt vs. the old way",
+        "intro": "Why people are swapping the hot water bottle for a belt.",
+        "columns": [
+          "Heating & massage belt",
+          "Hot water bottle",
+          "Corded heat pad"
+        ],
+        "rows": [
+          [
+            "Cordless, wear while moving",
+            "✓",
+            "✓",
+            "✗"
+          ],
+          [
+            "Adjustable heat levels",
+            "✓",
+            "✗",
+            "Sometimes"
+          ],
+          [
+            "Vibration massage",
+            "✓",
+            "✗",
+            "✗"
+          ],
+          [
+            "No boiling water or microwave",
+            "✓",
+            "✗",
+            "✓"
+          ],
+          [
+            "Rechargeable 5000mAh battery",
+            "✓",
+            "n/a",
+            "n/a"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -870,7 +1086,42 @@
           "Stand",
           "Built-in, folds flat"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Charger-stand cable vs. a plain cable",
+        "intro": "Why hands-free charging beats propping your phone against a wall.",
+        "columns": [
+          "240W cable with stand",
+          "Plain charging cable",
+          "Separate phone stand"
+        ],
+        "rows": [
+          [
+            "Charges up to 240W",
+            "✓",
+            "Varies, often lower",
+            "—"
+          ],
+          [
+            "Folds flat into a stand",
+            "✓",
+            "✗",
+            "✓ (extra item)"
+          ],
+          [
+            "Hands-free viewing while charging",
+            "✓",
+            "✗",
+            "✓ but no charging"
+          ],
+          [
+            "1.5m reach",
+            "✓",
+            "Varies",
+            "—"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -987,7 +1238,48 @@
           "Removable",
           "Yes, residue-free"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Magnetic wall holder vs. a side table or drawer",
+        "intro": "Why a magnetic mount beats hunting for the remote.",
+        "columns": [
+          "Magnetic wall holder",
+          "Side table",
+          "Drawer"
+        ],
+        "rows": [
+          [
+            "No drilling or screws",
+            "✓",
+            "✓ (nothing to install)",
+            "✓"
+          ],
+          [
+            "Keeps remotes/phone visible and in reach",
+            "✓",
+            "✓",
+            "✗ out of sight"
+          ],
+          [
+            "Removable without wall damage",
+            "✓",
+            "n/a",
+            "n/a"
+          ],
+          [
+            "Comes as a 3-piece set",
+            "✓ living room, bedroom, kitchen",
+            "✗",
+            "✗"
+          ],
+          [
+            "Low-profile, blends into the room",
+            "✓",
+            "✗ takes up floor space",
+            "✓"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -1192,7 +1484,48 @@
           "Storage",
           "Compact, fits in a kitchen drawer"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Vacuum pump + bags vs. a countertop sealer machine",
+        "intro": "Why a cordless pump beats a bulky sealer.",
+        "columns": [
+          "Rechargeable vacuum pump",
+          "Countertop vacuum sealer",
+          "Regular zipper bags"
+        ],
+        "rows": [
+          [
+            "Cordless and portable",
+            "✓",
+            "✗ needs a power point",
+            "✓"
+          ],
+          [
+            "Bags are reusable",
+            "✓",
+            "Depends on bag type",
+            "✗ single-use"
+          ],
+          [
+            "One-button operation",
+            "✓",
+            "Multi-step",
+            "n/a"
+          ],
+          [
+            "Extends freshness vs. regular bags",
+            "✓ up to 5x longer",
+            "✓",
+            "✗ baseline"
+          ],
+          [
+            "Fits in a kitchen drawer",
+            "✓",
+            "✗ countertop footprint",
+            "✓"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -1304,7 +1637,42 @@
           "Best for",
           "Catching drain water on laundry floors"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Drip tray vs. no tray at all",
+        "intro": "Why a tray under the machine saves mopping.",
+        "columns": [
+          "Drain water tray",
+          "No tray",
+          "Towel on the floor"
+        ],
+        "rows": [
+          [
+            "Catches drips before the floor",
+            "✓",
+            "✗",
+            "Partial, needs wringing out"
+          ],
+          [
+            "Universal fit",
+            "✓",
+            "n/a",
+            "n/a"
+          ],
+          [
+            "Built-in lint filter",
+            "✓",
+            "✗",
+            "✗"
+          ],
+          [
+            "Set-and-forget",
+            "✓",
+            "n/a",
+            "✗ needs regular checking"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -1420,7 +1788,42 @@
           "Best for",
           "Air-drying cloths and gloves"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Cloth clip vs. leaving cloths on the sink",
+        "intro": "Why clipped-up cloths dry faster and stay cleaner.",
+        "columns": [
+          "Dishwashing cloth clip (3pc)",
+          "Draped on the tap/sink edge",
+          "Thrown in a drawer wet"
+        ],
+        "rows": [
+          [
+            "Lets cloths air-dry properly",
+            "✓",
+            "Partial",
+            "✗ stays damp"
+          ],
+          [
+            "No screws or holes to install",
+            "✓",
+            "✓ (nothing to install)",
+            "✓"
+          ],
+          [
+            "Keeps the sink area tidy",
+            "✓",
+            "✗",
+            "✓"
+          ],
+          [
+            "Comes as a set of 3",
+            "✓",
+            "n/a",
+            "n/a"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -1532,7 +1935,48 @@
           "Size",
           "Pocket-sized, drawer-friendly"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Mini bag sealer vs. clips and tape",
+        "intro": "Why a heat seal beats a clip or fold.",
+        "columns": [
+          "Mini heat sealer",
+          "Bag clips",
+          "Folding the bag over"
+        ],
+        "rows": [
+          [
+            "Airtight seal",
+            "✓",
+            "✗ gaps let air in",
+            "✗ gaps let air in"
+          ],
+          [
+            "One swipe, no fiddling",
+            "✓",
+            "✓",
+            "✓"
+          ],
+          [
+            "USB-C rechargeable",
+            "✓",
+            "n/a",
+            "n/a"
+          ],
+          [
+            "Keeps chips/snacks crisp longer",
+            "✓",
+            "Partial",
+            "✗"
+          ],
+          [
+            "Small enough for a kitchen drawer",
+            "✓",
+            "✓",
+            "n/a"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -1645,7 +2089,48 @@
           "Best for",
           "Sliding washers, dryers, fridges solo"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Roller base vs. moving an appliance by hand",
+        "intro": "Why rollers beat lifting a washer or fridge solo.",
+        "columns": [
+          "Adjustable roller base (2pc)",
+          "Lifting by hand",
+          "Furniture sliders"
+        ],
+        "rows": [
+          [
+            "Move a washer/dryer/fridge solo",
+            "✓",
+            "✗ risk of injury",
+            "Partial"
+          ],
+          [
+            "Adjustable 46.5–70cm fit",
+            "✓",
+            "n/a",
+            "✗ one-size"
+          ],
+          [
+            "Protects floors from scratches",
+            "✓",
+            "✗",
+            "✓"
+          ],
+          [
+            "Supports front and back (2-piece set)",
+            "✓",
+            "n/a",
+            "✗ usually sold singly"
+          ],
+          [
+            "Glides on tile, vinyl, hardwood",
+            "✓",
+            "n/a",
+            "Varies"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -1761,7 +2246,42 @@
           "Best for",
           "Keeping cupboard doors shut"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Magnetic catches vs. old cabinet latches",
+        "intro": "Why magnets beat fiddly mechanical latches.",
+        "columns": [
+          "Magnetic catches (6-pack)",
+          "Mechanical latch",
+          "No catch at all"
+        ],
+        "rows": [
+          [
+            "No drilling, adhesive fit",
+            "✓",
+            "✗ usually screwed in",
+            "n/a"
+          ],
+          [
+            "Sits out of sight (ultra-thin)",
+            "✓",
+            "✗ often bulky",
+            "n/a"
+          ],
+          [
+            "Keeps doors shut reliably",
+            "✓",
+            "✓",
+            "✗ doors swing open"
+          ],
+          [
+            "Comes as a 6-pack",
+            "✓",
+            "Usually sold singly",
+            "n/a"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -1938,7 +2458,48 @@
           "Cost per use",
           "About 46¢"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Nose pore patch vs. chemist pore strips",
+        "intro": "Why this works out cheaper per use, with the same satisfying peel.",
+        "columns": [
+          "This patch (50-pack)",
+          "Chemist pore strips",
+          "Manual extraction"
+        ],
+        "rows": [
+          [
+            "Cost per use",
+            "✓ ~46¢",
+            "✗ ~$1.67+",
+            "✓ free but risks irritation"
+          ],
+          [
+            "Bamboo charcoal + aloe + green tea formula",
+            "✓",
+            "Varies by brand",
+            "n/a"
+          ],
+          [
+            "See buildup lift out when you peel",
+            "✓",
+            "✓",
+            "n/a"
+          ],
+          [
+            "Gentle enough for weekly use",
+            "✓",
+            "Varies",
+            "✗ can damage skin"
+          ],
+          [
+            "No tools needed",
+            "✓",
+            "✓",
+            "✗ needs tools/sanitising"
+          ]
+        ]
+      }
     },
     "shipsTo": [
       "AU",
@@ -2133,7 +2694,48 @@
           "Safe for",
           "Fridge and freezer"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Reusable vacuum bags vs. single-use zipper bags",
+        "intro": "Why reusable bags pay for themselves.",
+        "columns": [
+          "Reusable vacuum zipper bags",
+          "Single-use zipper bags",
+          "Cling wrap"
+        ],
+        "rows": [
+          [
+            "Reusable hundreds of times",
+            "✓",
+            "✗ single-use",
+            "✗ single-use"
+          ],
+          [
+            "Airtight seal, no pump needed",
+            "✓",
+            "Partial, not airtight",
+            "✗"
+          ],
+          [
+            "BPA-free, fridge and freezer safe",
+            "✓",
+            "Varies by brand",
+            "Varies"
+          ],
+          [
+            "Stops freezer burn",
+            "✓",
+            "Partial",
+            "✗"
+          ],
+          [
+            "Comes in multiple sizes",
+            "✓ 10 or 30-pack, 3 sizes",
+            "Varies",
+            "n/a"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -2249,7 +2851,42 @@
           "Best for",
           "Plane, car or couch"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "2-in-1 travel pillow vs. a standard travel pillow",
+        "intro": "Why the 2-in-1 design and memory foam make long trips easier.",
+        "columns": [
+          "2-in-1 memory foam pillow",
+          "Standard inflatable pillow",
+          "Rolled-up jumper"
+        ],
+        "rows": [
+          [
+            "Memory foam that moulds to your neck",
+            "✓",
+            "✗ fixed shape",
+            "✗"
+          ],
+          [
+            "2-in-1 design for different positions",
+            "✓",
+            "✗ one shape only",
+            "n/a"
+          ],
+          [
+            "Useful beyond travel (couch, desk)",
+            "✓",
+            "Rarely",
+            "n/a"
+          ],
+          [
+            "No inflating or deflating",
+            "✓",
+            "✗",
+            "✓"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -2436,7 +3073,48 @@
           "Freshness",
           "Keeps food fresh for days longer"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Mini vacuum pump vs. a countertop sealer machine",
+        "intro": "Why a pocket-size pump beats a bulky machine.",
+        "columns": [
+          "Mini vacuum pump",
+          "Countertop vacuum sealer",
+          "Regular zipper bags"
+        ],
+        "rows": [
+          [
+            "Pocket-size and cordless",
+            "✓",
+            "✗ needs a power point",
+            "✓"
+          ],
+          [
+            "One-button vacuum",
+            "✓",
+            "Multi-step",
+            "n/a"
+          ],
+          [
+            "Works with reusable zipper bags",
+            "✓",
+            "Depends on bag type",
+            "n/a"
+          ],
+          [
+            "Keeps food fresh for days longer",
+            "✓",
+            "✓",
+            "✗ baseline"
+          ],
+          [
+            "Stores in a drawer",
+            "✓",
+            "✗ countertop footprint",
+            "✓"
+          ]
+        ]
+      }
     },
     "saleTimerHours": 72
   },
@@ -2893,7 +3571,48 @@
           "Install",
           "Hook-and-drape, no tools"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "LED curtain lights vs. standard fairy lights",
+        "intro": "Why remote control and sizing options make this easier to live with.",
+        "columns": [
+          "This curtain light (remote, 8 modes)",
+          "Standard fairy lights",
+          "Plug-in LED strip"
+        ],
+        "rows": [
+          [
+            "Remote-controlled lighting modes",
+            "✓ 8 modes",
+            "✗ usually on/off only",
+            "Varies"
+          ],
+          [
+            "Dimmable",
+            "✓",
+            "✗",
+            "Varies"
+          ],
+          [
+            "USB powered, no bulky plug pack",
+            "✓",
+            "Varies",
+            "✗ usually mains plug"
+          ],
+          [
+            "No drilling, hook-and-drape install",
+            "✓",
+            "✓",
+            "✗ often needs mounting"
+          ],
+          [
+            "Available in 7 sizes (100-700 LEDs)",
+            "✓",
+            "✗ usually one size",
+            "Varies"
+          ]
+        ]
+      }
     },
     "shipsTo": [
       "AU",
@@ -3560,7 +4279,48 @@
           "Size",
           "Pocket-sized"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Pocket photo printer vs. printing at a shop",
+        "intro": "Why instant prints at home beat a trip to the print shop.",
+        "columns": [
+          "X6 pocket printer",
+          "Photo print shop",
+          "Home inkjet printer"
+        ],
+        "rows": [
+          [
+            "Prints in minutes from your phone",
+            "✓",
+            "✗ wait or pickup",
+            "Partial, needs setup"
+          ],
+          [
+            "No ink cartridges",
+            "✓",
+            "n/a",
+            "✗ ink runs out"
+          ],
+          [
+            "Pocket-sized, take it anywhere",
+            "✓",
+            "✗",
+            "✗ bulky"
+          ],
+          [
+            "Rechargeable, no cords needed to print",
+            "✓",
+            "n/a",
+            "✗ needs power"
+          ],
+          [
+            "Good for stickers and labels too",
+            "✓",
+            "✗ photos only",
+            "Varies"
+          ]
+        ]
+      }
     }
   },
   {
@@ -3656,13 +4416,54 @@
           "Best for",
           "Iced coffee, bubble tea, smoothies"
         ]
-      ]
+      ],
+      "compare": {
+        "title": "Glass cup with bamboo lid vs. a plastic tumbler",
+        "intro": "Why glass and bamboo beat plastic for everyday drinks.",
+        "columns": [
+          "Glass cup + bamboo lid + straw",
+          "Plastic tumbler",
+          "Disposable cup"
+        ],
+        "rows": [
+          [
+            "Reusable glass straw included",
+            "✓",
+            "Rarely included",
+            "✗ single-use"
+          ],
+          [
+            "Clear glass shows off layered drinks",
+            "✓",
+            "✗ usually opaque/scratched",
+            "Varies"
+          ],
+          [
+            "Dishwasher-safe body",
+            "✓",
+            "Varies",
+            "n/a"
+          ],
+          [
+            "Bamboo lid seals in aromas",
+            "✓",
+            "✗ usually plastic lid",
+            "✗"
+          ],
+          [
+            "Reduces single-use plastic",
+            "✓",
+            "Partial",
+            "✗"
+          ]
+        ]
+      }
     }
   },
   {
     "id": "night-light-projector-star-swirl-galaxy",
     "title": "Night Light Projector — Star Swirl Galaxy",
-    "hook": "Turn any ceiling into a slow-swirling galaxy.",
+    "hook": "Projects a slow-swirling galaxy of stars across the ceiling — a calming night light for kids' rooms, bedrooms or chill-out nights.",
     "images": [
       "https://s.alicdn.com/@sc04/kf/H6251c97cad8447139515f366c6dcf169e.jpg_960x960q80.jpg",
       "https://s.alicdn.com/@sc04/kf/H72146934f4af49c8981277eb74b07a0c5.jpg_960x960q80.jpg",
@@ -3678,21 +4479,149 @@
       "CA": 12.95
     },
     "detail": {
-      "eyebrow": "TRENDING NOW",
+      "eyebrow": "AMBIENT LIGHTING · GALAXY PROJECTOR",
       "bullets": [
         "Projects a swirling star-galaxy pattern across ceiling and walls",
         "Multiple colour modes plus a calming rotation effect",
         "Great for kids' rooms, bedrooms or ambient party lighting",
         "USB powered, compact and lightweight"
       ],
-      "features": [],
-      "faq": []
+      "features": [
+        {
+          "icon": "🌌",
+          "title": "Swirling star-galaxy effect",
+          "text": "Projects a slow-rotating pattern of stars and nebula colour across ceiling and walls."
+        },
+        {
+          "icon": "🎨",
+          "title": "Multiple colour modes",
+          "text": "Switch between colour combinations to match the mood, from calming blues to full rainbow."
+        },
+        {
+          "icon": "🔌",
+          "title": "USB powered",
+          "text": "Runs off any USB power source — a wall plug, power bank or laptop."
+        },
+        {
+          "icon": "🧸",
+          "title": "Great for kids' rooms",
+          "text": "A gentle, moving night light that makes bedtime feel a bit more magical."
+        },
+        {
+          "icon": "🎉",
+          "title": "Doubles as party lighting",
+          "text": "Compact enough to set up for a movie night, sleepover or small get-together."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Does it need batteries?",
+          "a": "No, it runs via USB — plug it into a wall adapter, power bank or laptop."
+        },
+        {
+          "q": "How big is the projection?",
+          "a": "The spread depends on distance from the wall or ceiling — further back gives a larger, softer pattern."
+        },
+        {
+          "q": "Is it safe to leave on overnight?",
+          "a": "It's designed as a night light and can be left running, though we'd suggest plugging it into a powered USB adapter rather than a battery pack for all-night use."
+        },
+        {
+          "q": "Can I use it outside a bedroom?",
+          "a": "Yes — it works well in living rooms, playrooms or for parties and movie nights."
+        },
+        {
+          "q": "How long does delivery take?",
+          "a": "Orders are usually dispatched within 1 to 3 business days and arrive in roughly 8 to 18 business days depending on your country, with tracking. Shipping is free."
+        },
+        {
+          "q": "What if I'm not happy with it?",
+          "a": "You can request a return within 30 days of receiving it if it's unused and in its original packaging. Email orders@trendycatch.us with your order number."
+        }
+      ],
+      "featuresTitle": "Turn the room into a galaxy in seconds",
+      "featuresIntro": "Plug it in, pick a mode, and let it set the mood.",
+      "howItWorks": [
+        {
+          "title": "Plug it in",
+          "text": "Connect the USB cable to any USB power source."
+        },
+        {
+          "title": "Position it",
+          "text": "Place it facing a wall or ceiling, a few feet back for the best spread."
+        },
+        {
+          "title": "Pick your mode",
+          "text": "Press the button to cycle through colour and rotation modes until you find your favourite."
+        }
+      ],
+      "compare": {
+        "title": "The galaxy projector vs. a plain night light",
+        "intro": "Why it's become a bedroom favourite.",
+        "columns": [
+          "Galaxy projector",
+          "Plain night light",
+          "Fairy lights"
+        ],
+        "rows": [
+          [
+            "Moving, swirling effect",
+            "✓",
+            "✗",
+            "✗"
+          ],
+          [
+            "Multiple colour modes",
+            "✓",
+            "Usually one colour",
+            "Usually one colour"
+          ],
+          [
+            "Covers a whole ceiling",
+            "✓",
+            "✗",
+            "Partial"
+          ],
+          [
+            "USB powered, no batteries to replace",
+            "✓",
+            "Sometimes",
+            "Sometimes"
+          ],
+          [
+            "Easy to pack up and move room to room",
+            "✓",
+            "✓",
+            "✗ needs re-hanging"
+          ]
+        ]
+      },
+      "specs": [
+        [
+          "Effect",
+          "Rotating star-galaxy projection"
+        ],
+        [
+          "Colour modes",
+          "Multiple, cycle via button"
+        ],
+        [
+          "Power",
+          "USB (cable included)"
+        ],
+        [
+          "Best use",
+          "Bedrooms, kids' rooms, movie nights, parties"
+        ]
+      ],
+      "closingTitle": "Make bedtime a little more magical",
+      "closingSub": "USB powered, multiple colour modes, delivered free."
     }
   },
   {
     "id": "mini-digital-spoon-scale-0-1g-precision-kitchen-scale",
     "title": "Mini Digital Spoon Scale — 0.1g Precision Kitchen Scale",
-    "hook": "Weigh it before you waste it — accurate to the tenth of a gram.",
+    "hook": "Accurate to 0.1g, shaped like a spoon — weigh coffee, spices and portions in one motion, no separate bowl needed.",
     "images": [
       "https://s.alicdn.com/@sc04/kf/H5560d365b4b6410a8ec756eabd147039m.jpg_960x960q80.jpg",
       "https://s.alicdn.com/@sc04/kf/Hc763071723464d88890f9c058db4ace8f.png_960x960q80.jpg",
@@ -3708,21 +4637,153 @@
       "CA": 12.95
     },
     "detail": {
-      "eyebrow": "TRENDING NOW",
+      "eyebrow": "PRECISION · 0.1G KITCHEN SCALE",
       "bullets": [
         "0.1g precision, up to 500g capacity",
         "Built-in spoon shape — scoop and weigh in one motion",
         "Great for coffee, spices, baking and portion control",
         "Compact, battery-powered, easy to clean"
       ],
-      "features": [],
-      "faq": []
+      "features": [
+        {
+          "icon": "⚖️",
+          "title": "0.1g precision",
+          "text": "Fine enough for coffee doses, spices, supplements and baking, up to 500g capacity."
+        },
+        {
+          "icon": "🥄",
+          "title": "Built-in spoon shape",
+          "text": "Scoop and weigh in one motion — no separate bowl or container to wash up."
+        },
+        {
+          "icon": "☕",
+          "title": "Great for coffee and portion control",
+          "text": "Dial in a consistent coffee dose, spice measure or supplement serving every time."
+        },
+        {
+          "icon": "🔋",
+          "title": "Compact and battery-powered",
+          "text": "Small enough to keep in a drawer, ready whenever you need it."
+        },
+        {
+          "icon": "🧼",
+          "title": "Easy to clean",
+          "text": "Wipe clean after use — no crevices for food to get stuck in."
+        }
+      ],
+      "faq": [
+        {
+          "q": "How accurate is it?",
+          "a": "It measures in 0.1g increments, up to a 500g capacity."
+        },
+        {
+          "q": "What can I weigh with it?",
+          "a": "Coffee grounds, spices, baking ingredients, supplements and small portions — anything that fits in the spoon."
+        },
+        {
+          "q": "Does it need batteries?",
+          "a": "Yes, it's battery-powered (included) so it's ready to use straight out of the box."
+        },
+        {
+          "q": "Can I wash it?",
+          "a": "Wipe it clean with a damp cloth. Avoid submerging it in water, since it has an electronic display."
+        },
+        {
+          "q": "How long does delivery take?",
+          "a": "Orders are usually dispatched within 1 to 3 business days and arrive in roughly 8 to 18 business days depending on your country, with tracking. Shipping is free."
+        },
+        {
+          "q": "What if I'm not happy with it?",
+          "a": "You can request a return within 30 days of receiving it if it's unused and in its original packaging. Email orders@trendycatch.us with your order number."
+        }
+      ],
+      "featuresTitle": "Scoop it, weigh it, done",
+      "featuresIntro": "One spoon-shaped scale replaces the bowl-and-scale routine.",
+      "howItWorks": [
+        {
+          "title": "Power on",
+          "text": "Press the button to turn the scale on; it zeroes automatically."
+        },
+        {
+          "title": "Scoop",
+          "text": "Use the spoon end to scoop your ingredient directly."
+        },
+        {
+          "title": "Read the weight",
+          "text": "Check the digital display for an accurate reading to 0.1g."
+        }
+      ],
+      "compare": {
+        "title": "The spoon scale vs. a regular kitchen scale",
+        "intro": "Why it's handy for small, precise measures.",
+        "columns": [
+          "Spoon scale",
+          "Regular kitchen scale",
+          "Measuring spoons"
+        ],
+        "rows": [
+          [
+            "Scoop and weigh in one motion",
+            "✓",
+            "✗ needs a bowl",
+            "✗ no exact weight"
+          ],
+          [
+            "0.1g precision",
+            "✓",
+            "Usually 1g",
+            "✗"
+          ],
+          [
+            "Compact enough for a drawer",
+            "✓",
+            "✗ usually bulkier",
+            "✓"
+          ],
+          [
+            "No extra dish to wash",
+            "✓",
+            "✗",
+            "✓"
+          ],
+          [
+            "Good for coffee dosing",
+            "✓",
+            "Partial",
+            "✗"
+          ]
+        ]
+      },
+      "specs": [
+        [
+          "Precision",
+          "0.1g increments"
+        ],
+        [
+          "Capacity",
+          "Up to 500g"
+        ],
+        [
+          "Design",
+          "Built-in spoon scoop"
+        ],
+        [
+          "Power",
+          "Battery-powered"
+        ],
+        [
+          "Best for",
+          "Coffee, spices, baking, supplements, portion control"
+        ]
+      ],
+      "closingTitle": "Weigh it before you waste it",
+      "closingSub": "0.1g precision in a spoon-sized scale, delivered free."
     }
   },
   {
     "id": "acupressure-mat-pillow-set-back-neck-muscle-relief",
     "title": "Acupressure Mat & Pillow Set — Back, Neck & Muscle Relief",
-    "hook": "Lie down, breathe out, let the pressure points do the work.",
+    "hook": "1000+ acupressure points for your back, neck and shoulders — a 10-minute reset you can do on your own bed or floor.",
     "images": [
       "https://s.alicdn.com/@sc04/kf/H4ce6c1ae524f4e4d9b7e42f050b458bcC.jpg_960x960q80.jpg",
       "https://s.alicdn.com/@sc04/kf/H7e6b34bbd693471aaa0b4419b972e296u.jpg_960x960q80.jpg",
@@ -3738,15 +4799,151 @@
       "CA": 24.95
     },
     "detail": {
-      "eyebrow": "TRENDING NOW",
+      "eyebrow": "ACUPRESSURE · BACK, NECK & SHOULDERS",
       "bullets": [
         "1000+ acupressure points for back, neck and shoulder tension",
         "Includes matching pillow for full head-to-lower-back coverage",
         "PP spike + sponge + pure cotton cover, machine-washable",
         "5 colours: Black, Green, White, Blue, Purple"
       ],
-      "features": [],
-      "faq": []
+      "features": [
+        {
+          "icon": "🌸",
+          "title": "1000+ pressure points",
+          "text": "Evenly spaced PP spikes press into your back, neck and shoulders, the way a shiatsu-style mat is designed to."
+        },
+        {
+          "icon": "🛏️",
+          "title": "Mat + pillow set",
+          "text": "The matching pillow slots under your neck or lower back so you get coverage from head to hips in one session."
+        },
+        {
+          "icon": "🧺",
+          "title": "Removable, washable cover",
+          "text": "The cotton cover comes off for a wash, so it stays fresh with regular use."
+        },
+        {
+          "icon": "🎨",
+          "title": "5 colours",
+          "text": "Black, Green, White, Blue or Purple — pick whatever suits your room."
+        },
+        {
+          "icon": "🧘",
+          "title": "Use it your way",
+          "text": "On the bed before sleep, on the floor after a desk day, or anywhere you've got 10 quiet minutes."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Will it hurt?",
+          "a": "It can feel sharp for the first minute, which is normal — most people find it eases into a deep, massage-like pressure. If you're new to acupressure mats, start with a t-shirt on and work up to bare skin."
+        },
+        {
+          "q": "How long should I lie on it?",
+          "a": "Most people start with 10 to 20 minutes and build up from there. There's no need to rush it."
+        },
+        {
+          "q": "Is the cover washable?",
+          "a": "Yes. The cotton cover is removable, so you can wash it separately from the spike mat."
+        },
+        {
+          "q": "What colours does it come in?",
+          "a": "Black, Green, White, Blue and Purple."
+        },
+        {
+          "q": "Is the pillow included?",
+          "a": "Yes, the set includes a matching pillow for your neck or lower back."
+        },
+        {
+          "q": "How long does delivery take?",
+          "a": "Orders are usually dispatched within 1 to 3 business days and arrive in roughly 8 to 18 business days depending on your country, with tracking. Shipping is free."
+        },
+        {
+          "q": "What if I don't love it?",
+          "a": "You can request a return within 30 days of receiving it if it's unused and in its original packaging. Email orders@trendycatch.us with your order number."
+        }
+      ],
+      "featuresTitle": "A few minutes of pressure, a lot less tension",
+      "featuresIntro": "No plugs, no appointments — just lie back and let the spikes do the work.",
+      "howItWorks": [
+        {
+          "title": "Lay it flat",
+          "text": "Unroll the mat on a firm surface — the floor, a yoga mat or a firm bed works best."
+        },
+        {
+          "title": "Ease yourself down",
+          "text": "Lower your back onto the spikes slowly. If it's your first time, keep a thin t-shirt on."
+        },
+        {
+          "title": "Stay and breathe",
+          "text": "Rest for 10–20 minutes, breathing slowly. Add the pillow under your neck or lower back for extra coverage."
+        }
+      ],
+      "compare": {
+        "title": "The mat vs. other ways to ease tension",
+        "intro": "Why people are reaching for a spike mat instead.",
+        "columns": [
+          "Acupressure mat & pillow",
+          "Foam roller",
+          "Heat pack"
+        ],
+        "rows": [
+          [
+            "Works back, neck and shoulders in one session",
+            "✓",
+            "Partial",
+            "Partial"
+          ],
+          [
+            "No electricity or heating needed",
+            "✓",
+            "✓",
+            "✗"
+          ],
+          [
+            "Reusable, no refills or recharging",
+            "✓",
+            "✓",
+            "Sometimes"
+          ],
+          [
+            "Hands-free — just lie back",
+            "✓",
+            "✗ needs active rolling",
+            "✓"
+          ],
+          [
+            "Includes a matching pillow",
+            "✓",
+            "✗",
+            "✗"
+          ]
+        ]
+      },
+      "specs": [
+        [
+          "Pressure points",
+          "1000+ PP spikes"
+        ],
+        [
+          "Materials",
+          "PP spikes, sponge padding, cotton cover"
+        ],
+        [
+          "Cover",
+          "Removable, machine-washable"
+        ],
+        [
+          "Set includes",
+          "1 acupressure mat, 1 matching pillow"
+        ],
+        [
+          "Colours",
+          "Black, Green, White, Blue, Purple"
+        ]
+      ],
+      "closingTitle": "Give your back ten quiet minutes",
+      "closingSub": "Mat and pillow set, five colours, delivered free."
     }
   }
 ]
