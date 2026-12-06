@@ -3658,5 +3658,35 @@
         ]
       ]
     }
+  },
+  {
+    "id": "night-light-projector-star-swirl-galaxy",
+    "title": "Night Light Projector — Star Swirl Galaxy",
+    "hook": "Turn any ceiling into a slow-swirling galaxy.",
+    "images": [
+      "https://s.alicdn.com/@sc04/kf/H6251c97cad8447139515f366c6dcf169e.jpg_960x960q80.jpg",
+      "https://s.alicdn.com/@sc04/kf/H72146934f4af49c8981277eb74b07a0c5.jpg_960x960q80.jpg",
+      "https://s.alicdn.com/@sc04/kf/Hdb1844ea6f98482793f11e0c611ee5961.jpg_960x960q80.jpg",
+      "https://s.alicdn.com/@sc04/kf/H86f61e669f6d4d3e98d64c52e37adcc5a.jpg_960x960q80.jpg"
+    ],
+    "variant": "",
+    "variants": [],
+    "prices": {
+      "AU": 15.95,
+      "NZ": 18.95,
+      "US": 9.95,
+      "CA": 12.95
+    },
+    "detail": {
+      "eyebrow": "TRENDING NOW",
+      "bullets": [
+        "Projects a swirling star-galaxy pattern across ceiling and walls",
+        "Multiple colour modes plus a calming rotation effect",
+        "Great for kids' rooms, bedrooms or ambient party lighting",
+        "USB powered, compact and lightweight"
+      ],
+      "features": [],
+      "faq": []
+    }
   }
 ]
