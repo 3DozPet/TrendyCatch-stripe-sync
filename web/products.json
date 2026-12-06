@@ -3688,5 +3688,35 @@
       "features": [],
       "faq": []
     }
+  },
+  {
+    "id": "mini-digital-spoon-scale-0-1g-precision-kitchen-scale",
+    "title": "Mini Digital Spoon Scale — 0.1g Precision Kitchen Scale",
+    "hook": "Weigh it before you waste it — accurate to the tenth of a gram.",
+    "images": [
+      "https://s.alicdn.com/@sc04/kf/H5560d365b4b6410a8ec756eabd147039m.jpg_960x960q80.jpg",
+      "https://s.alicdn.com/@sc04/kf/Hc763071723464d88890f9c058db4ace8f.png_960x960q80.jpg",
+      "https://s.alicdn.com/@sc04/kf/H099ec01c02664f8f81d7fd67691760d6h.png_960x960q80.jpg",
+      "https://s.alicdn.com/@sc04/kf/He45023d5fbdc451cb386af4cd629465dQ.png_960x960q80.jpg"
+    ],
+    "variant": "",
+    "variants": [],
+    "prices": {
+      "AU": 14.95,
+      "NZ": 17.95,
+      "US": 8.95,
+      "CA": 12.95
+    },
+    "detail": {
+      "eyebrow": "TRENDING NOW",
+      "bullets": [
+        "0.1g precision, up to 500g capacity",
+        "Built-in spoon shape — scoop and weigh in one motion",
+        "Great for coffee, spices, baking and portion control",
+        "Compact, battery-powered, easy to clean"
+      ],
+      "features": [],
+      "faq": []
+    }
   }
 ]
