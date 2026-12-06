@@ -1013,7 +1013,7 @@ function renderHeroPhotos() {
     const pricing = getPricing(p, selectedVariant[p.id]);
     return `<div class="shot"><img src="${img}" loading="lazy" alt="${escapeHtml(p.title)}" /><div class="tag">${symbol}${pricing.price.toFixed(2)}</div></div>`;
   };
-  const picks = products.slice(0, 6);
+  const picks = products.filter((p) => !p.hidden).slice(0, 6);
   left.innerHTML = picks.slice(0, 3).map(shotHtml).join("");
   right.innerHTML = picks.slice(3, 6).map(shotHtml).join("");
 }
@@ -1024,7 +1024,7 @@ function renderBundleBanner() {
   const bundle = products.find((p) => p.id === BUNDLE_PRODUCT_ID);
   const banner = document.getElementById("bundleBanner");
   const navBundleLink = document.getElementById("navBundleLink");
-  if (!bundle || !Array.isArray(bundle.bundleItems) || !bundle.bundleItems.length) {
+  if (!bundle || bundle.hidden || !Array.isArray(bundle.bundleItems) || !bundle.bundleItems.length) {
     if (banner) banner.style.display = "none";
     if (navBundleLink) navBundleLink.style.display = "none";
     return;
