@@ -227,6 +227,20 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         `UPDATE trendler_discoveries SET status = 'published', published_at = ?, updated_at = ? WHERE id = ?`
       ).bind(now, now, id).run()
 
+      // Carry the discovery's own supplier link over to the supplier_mappings
+      // table, so it shows up under "Supplier links" / the fulfilment queue
+      // without the admin having to re-enter it by hand.
+      await env.ORDERS_DB.prepare(
+        `INSERT INTO supplier_mappings (product_id, variant_label, supplier_platform, supplier_product_url, note, active, created_at, updated_at)
+         VALUES (?, '', ?, ?, ?, 1, ?, ?)
+         ON CONFLICT (product_id, variant_label) DO UPDATE SET
+           supplier_platform = excluded.supplier_platform,
+           supplier_product_url = excluded.supplier_product_url,
+           note = excluded.note,
+           active = 1,
+           updated_at = excluded.updated_at`
+      ).bind(productId, row.supplier_platform, row.supplier_product_url, row.source_note || null, now, now).run()
+
       return reply({ ok: true, productId, note: 'Pushed to GitHub — Cloudflare Pages will auto-deploy it live within a minute or two.' })
     } catch (e: any) {
       return reply({ error: `Publish failed: ${String(e?.message || e)}` }, 500)
