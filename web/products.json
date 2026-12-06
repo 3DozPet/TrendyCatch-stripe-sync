@@ -3565,7 +3565,7 @@
   },
   {
     "id": "glass-cup-bamboo-lid-straw-350ml-v5",
-    "title": "Glass Cup with Bamboo Lid & Reusable Straw (350ml)",
+    "title": "Glass Cup with Bamboo Lid & Reusable Straw",
     "hook": "The aesthetic iced-coffee cup that is all over TikTok — glass, bamboo and a matching straw in one.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/Sc9ec6ed2b13a49279a06c05b0633ea9bT.jpg",
@@ -3574,18 +3574,36 @@
       "https://ae-pic-a1.aliexpress-media.com/kf/S6cfe11cc7b314b56a04a2a91ca239df0A.jpg"
     ],
     "compareAt": {
-      "AU": 51.95,
-      "NZ": 57.95,
-      "US": 33.95,
-      "CA": 45.95
+      "AU": 29.95,
+      "NZ": 41.95,
+      "US": 31.95,
+      "CA": 29.95
     },
-    "variant": "",
-    "variants": [],
+    "variant": "500ml",
+    "variants": [
+      {
+        "label": "500ml",
+        "sku": "GLASSCUP-500x1",
+        "prices": { "AU": 14.95, "NZ": 20.95, "US": 15.95, "CA": 14.95 },
+        "compareAt": { "AU": 29.95, "NZ": 41.95, "US": 31.95, "CA": 29.95 }
+      },
+      {
+        "label": "600ml",
+        "sku": "GLASSCUP-600x1",
+        "prices": { "AU": 14.95, "NZ": 20.95, "US": 15.95, "CA": 14.95 },
+        "compareAt": { "AU": 29.95, "NZ": 41.95, "US": 31.95, "CA": 29.95 }
+      }
+    ],
     "prices": {
-      "AU": 25.95,
-      "NZ": 28.95,
-      "US": 16.95,
-      "CA": 22.95
+      "AU": 14.95,
+      "NZ": 20.95,
+      "US": 15.95,
+      "CA": 14.95
+    },
+    "bundleMaxQty": 3,
+    "bundleQtyExtra": {
+      "500": { "AU": 5, "NZ": 5, "US": 3, "CA": 5 },
+      "600": { "AU": 5, "NZ": 5, "US": 3, "CA": 5 }
     },
     "detail": {
       "eyebrow": "TRENDING NOW",
@@ -3593,8 +3611,8 @@
         "Clear glass shows off layered drinks and smoothies",
         "Bamboo lid seals in aromas and reduces spills",
         "Comes with a reusable glass straw — no more single-use plastic",
-        "Dishwasher-safe glass body (hand-wash the bamboo lid)",
-        "350ml/550ml capacity, perfect for iced coffee, bubble tea or smoothies"
+        "Borosilicate glass body is dishwasher- and microwave-safe (hand-wash the bamboo lid)",
+        "500ml/600ml capacity, perfect for iced coffee, bubble tea or smoothies"
       ],
       "features": [
         {
@@ -3616,7 +3634,7 @@
       "faq": [
         {
           "q": "Is the glass heat resistant?",
-          "a": "It is best suited to cold and room-temperature drinks; avoid boiling liquids."
+          "a": "Yes — it's made from borosilicate glass, which handles hot and cold drinks and is microwave-safe (remove the bamboo lid and straw before microwaving)."
         },
         {
           "q": "Can I put it in the dishwasher?",
