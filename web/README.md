@@ -119,6 +119,19 @@ Until both are set, the "Find new products" list stays empty (no
 **Approve & publish** fails with a clear "GITHUB_TOKEN is not configured"
 error instead of silently doing nothing.
 
+**"Run now"** — next to the daily-count setting, a "Products to find this
+run" box + **Run now** button let you queue one extra, on-demand search
+without waiting for the daily schedule, via `admin-trendler-run.ts`
+(migration `0011_trendler_run_requests.sql`). Clicking it only writes a
+`pending` row — this static site has no way to kick off the search job
+directly — so a separate scheduled check (same automation account as the
+daily job) polls `GET /admin-trendler-run` and, when it finds a pending row,
+runs one extra search for that many products and marks the row consumed.
+That poll runs on its own schedule (roughly hourly), so a queued run usually
+starts within the hour, not instantly. "Cancel run" clears a queued request
+before it's picked up. Uses the same `TRENDLER_AUTOMATION_KEY` as above — no
+extra variable to set.
+
 ## KV namespace (for the admin order-alert feed)
 
 1. `wrangler kv namespace create trendycatch-orders`

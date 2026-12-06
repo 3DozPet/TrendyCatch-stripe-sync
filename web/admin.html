@@ -904,6 +904,14 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   <button type="submit" class="header-btn" style="height:38px;">Save</button>
   <span role="status" id="discSettingsStatus"></span>
 </form>
+<form id="trendlerRunForm" class="disc-settings-row" style="margin-top:10px;">
+  <label>Products to find this run
+    <input type="number" name="runCount" id="discRunCount" min="1" max="10" step="1" value="3" required />
+  </label>
+  <button type="submit" class="header-btn" id="discRunBtn" style="height:38px;">Run now</button>
+  <button type="button" class="header-btn" id="discRunCancelBtn" style="height:38px; display:none;">Cancel run</button>
+  <span role="status" id="discRunStatus"></span>
+</form>
 <div class="section-heading" style="margin:22px 0 10px;"><div><h2>Waiting for review</h2><p>Newest first</p></div></div>
 <p id="discListStatus" role="status">Loading…</p>
 <div id="discList" style="display:flex; flex-direction:column; gap:12px;"></div>
@@ -2663,6 +2671,9 @@ function initTrendlerPanel() {
   document.getElementById('smProductId').addEventListener('change', fillVariantOptionsForSelectedProduct);
   document.getElementById('supplierMappingForm').addEventListener('submit', submitSupplierMapping);
   document.getElementById('trendlerSettingsForm').addEventListener('submit', saveTrendlerSettings);
+  document.getElementById('trendlerRunForm').addEventListener('submit', requestTrendlerRun);
+  document.getElementById('discRunCancelBtn').addEventListener('click', cancelTrendlerRun);
+  loadTrendlerRunStatus();
   // Products load before the queue/links lists render, so their very first
   // paint can already show a thumbnail instead of waiting for a refresh.
   loadTrendlerProducts().then(() => {
@@ -2705,6 +2716,75 @@ async function saveTrendlerSettings(e) {
   } finally {
     btn.disabled = false;
     setTimeout(() => { status.textContent = ''; }, 2500);
+  }
+}
+
+// A run that's already queued stays visible across a page reload — Run
+// now doesn't fire the search itself (there's no live connection from this
+// static site to the search job); it just queues a request that the search
+// automation picks up on its own next check, usually within the hour.
+async function loadTrendlerRunStatus() {
+  const status = document.getElementById('discRunStatus');
+  try {
+    const res = await fetch('/admin-trendler-run', { cache: 'no-store' });
+    const data = await res.json();
+    if (!res.ok) { status.textContent = data.error || ''; return; }
+    setTrendlerRunPending(data.pending);
+  } catch (e) { /* quiet — the regular settings load already reports network errors */ }
+}
+
+function setTrendlerRunPending(pending) {
+  const status = document.getElementById('discRunStatus');
+  const runBtn = document.getElementById('discRunBtn');
+  const cancelBtn = document.getElementById('discRunCancelBtn');
+  if (pending) {
+    status.textContent = `Queued — will find ${pending.requestedCount} product${pending.requestedCount === 1 ? '' : 's'} on the next check (usually within the hour).`;
+    runBtn.disabled = true;
+    cancelBtn.style.display = '';
+  } else {
+    runBtn.disabled = false;
+    cancelBtn.style.display = 'none';
+  }
+}
+
+async function requestTrendlerRun(e) {
+  e.preventDefault();
+  const form = e.target;
+  const status = document.getElementById('discRunStatus');
+  const btn = document.getElementById('discRunBtn');
+  btn.disabled = true; status.textContent = 'Queuing…';
+  try {
+    const res = await fetch('/admin-trendler-run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'request', count: Number(form.runCount.value) }),
+    });
+    const data = await res.json();
+    if (!res.ok) { status.textContent = data.error || 'Could not queue this.'; btn.disabled = false; return; }
+    setTrendlerRunPending({ requestedCount: data.requestedCount });
+  } catch (e2) {
+    status.textContent = 'Network error — try again.';
+    btn.disabled = false;
+  }
+}
+
+async function cancelTrendlerRun() {
+  const status = document.getElementById('discRunStatus');
+  const cancelBtn = document.getElementById('discRunCancelBtn');
+  cancelBtn.disabled = true;
+  try {
+    const res = await fetch('/admin-trendler-run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'cancel' }),
+    });
+    const data = await res.json();
+    if (!res.ok) { status.textContent = data.error || 'Could not cancel.'; cancelBtn.disabled = false; return; }
+    status.textContent = 'Cancelled.';
+    setTrendlerRunPending(null);
+  } catch (e) {
+    status.textContent = 'Network error — try again.';
+    cancelBtn.disabled = false;
   }
 }
 
