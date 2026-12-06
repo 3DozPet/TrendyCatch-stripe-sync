@@ -507,7 +507,7 @@ const PRODUCTS_PER_PAGE = 8;
 let currentPage = 1;
 
 function getVisibleProducts() {
-  return products.filter((p) => !(p.shipsTo && !p.shipsTo.includes(currentCountry)));
+  return products.filter((p) => !p.hidden && !(p.shipsTo && !p.shipsTo.includes(currentCountry)));
 }
 
 function showToast(msg) {
