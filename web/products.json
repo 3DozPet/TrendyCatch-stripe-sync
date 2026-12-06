@@ -4335,18 +4335,51 @@
       "https://ae-pic-a1.aliexpress-media.com/kf/S6cfe11cc7b314b56a04a2a91ca239df0A.jpg"
     ],
     "compareAt": {
-      "AU": 51.95,
-      "NZ": 57.95,
-      "US": 33.95,
-      "CA": 45.95
+      "AU": 29.95,
+      "NZ": 35.95,
+      "US": 17.95,
+      "CA": 25.95
     },
     "variant": "",
-    "variants": [],
+    "variants": [
+      {
+        "label": "500ml",
+        "sku": "500ML",
+        "prices": {
+          "AU": 14.95,
+          "NZ": 17.95,
+          "US": 8.95,
+          "CA": 12.95
+        },
+        "compareAt": {
+          "AU": 29.95,
+          "NZ": 35.95,
+          "US": 17.95,
+          "CA": 25.95
+        }
+      },
+      {
+        "label": "600ml",
+        "sku": "600ML",
+        "prices": {
+          "AU": 14.95,
+          "NZ": 17.95,
+          "US": 8.95,
+          "CA": 12.95
+        },
+        "compareAt": {
+          "AU": 29.95,
+          "NZ": 35.95,
+          "US": 17.95,
+          "CA": 25.95
+        }
+      }
+    ],
     "prices": {
-      "AU": 25.95,
-      "NZ": 28.95,
-      "US": 16.95,
-      "CA": 22.95
+      "AU": 14.95,
+      "NZ": 17.95,
+      "US": 8.95,
+      "CA": 12.95
     },
     "detail": {
       "eyebrow": "TRENDING NOW",
@@ -4355,7 +4388,7 @@
         "Bamboo lid seals in aromas and reduces spills",
         "Comes with a reusable glass straw — no more single-use plastic",
         "Dishwasher-safe glass body (hand-wash the bamboo lid)",
-        "350ml/550ml capacity, perfect for iced coffee, bubble tea or smoothies"
+        "500ml/600ml capacity, perfect for iced coffee, bubble tea or smoothies"
       ],
       "features": [
         {
@@ -4407,7 +4440,7 @@
         ],
         [
           "Capacity",
-          "350ml / 550ml"
+          "500ml / 600ml"
         ],
         [
           "Care",
@@ -4459,7 +4492,23 @@
           ]
         ]
       }
-    }
+    },
+    "bundleQtyExtra": {
+      "500ML": {
+        "AU": 5,
+        "NZ": 6,
+        "US": 3,
+        "CA": 4
+      },
+      "600ML": {
+        "AU": 5,
+        "NZ": 6,
+        "US": 3,
+        "CA": 4
+      }
+    },
+    "bundleMinQty": 2,
+    "bundleMaxQty": 60
   },
   {
     "id": "night-light-projector-star-swirl-galaxy",
