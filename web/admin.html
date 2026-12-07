@@ -516,11 +516,35 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
   text-overflow:ellipsis; white-space:nowrap; flex:1 1 180px;
 }
 .sm-row a:hover { text-decoration:underline; }
+.sm-row .row-actions { margin-left:auto; display:flex; gap:7px; flex:none; }
+.sm-row .edit-btn {
+  font-size:12px; font-weight:600; color:var(--accent-strong); background:var(--accent-soft);
+  border:1px solid var(--accent); border-radius:8px; padding:5px 11px; cursor:pointer; transition:.12s;
+}
+.sm-row .edit-btn:hover { background:var(--accent); color:#fff; }
 .sm-row .del-btn {
-  margin-left:auto; font-size:12px; font-weight:600; color:var(--danger); background:var(--danger-soft);
+  font-size:12px; font-weight:600; color:var(--danger); background:var(--danger-soft);
   border:1px solid rgba(211,58,58,.25); border-radius:8px; padding:5px 11px; cursor:pointer; transition:.12s;
 }
 .sm-row .del-btn:hover { background:var(--danger); color:#fff; }
+.sm-row.editing { align-items:flex-end; background:var(--surface-2); border-radius:var(--radius-md); margin:2px 0; padding:10px 8px; }
+.sm-row.editing .edit-field { display:flex; flex-direction:column; gap:3px; font-size:11.5px; color:var(--ink-2); font-weight:600; }
+.sm-row.editing .edit-field select, .sm-row.editing .edit-field input {
+  font-size:12.5px; padding:6px 8px; border:1px solid var(--border-strong); border-radius:7px; background:var(--surface); color:var(--ink);
+}
+.sm-row.editing .edit-field.url { flex:2 1 220px; }
+.sm-row.editing .edit-field.note { flex:1 1 160px; }
+.sm-row .save-btn {
+  font-size:12px; font-weight:600; color:#fff; background:var(--accent-strong);
+  border:1px solid var(--accent-strong); border-radius:8px; padding:6px 12px; cursor:pointer; transition:.12s;
+}
+.sm-row .save-btn:hover { opacity:.9; }
+.sm-row .cancel-btn {
+  font-size:12px; font-weight:600; color:var(--ink-2); background:var(--surface);
+  border:1px solid var(--border-strong); border-radius:8px; padding:6px 12px; cursor:pointer; transition:.12s;
+}
+.sm-row .cancel-btn:hover { background:var(--surface-2); }
+.sm-row .edit-status { font-size:11.5px; color:var(--muted); flex:1 1 100%; }
 .tq-thumb, .tq-item-thumb { width:40px; height:40px; border-radius:8px; object-fit:cover; border:1px solid var(--border); background:var(--surface-2); flex:none; }
 .tq-platform.other { background:var(--surface-2); color:var(--ink-2); border-color:var(--border); }
 
@@ -2998,6 +3022,108 @@ async function submitSupplierMapping(e) {
   }
 }
 
+let supplierMappingsCache = []; // last-loaded /admin-supplier-mappings rows, so Edit can re-render one row without a refetch
+const SUPPLIER_PLATFORMS = ['aliexpress', 'shein', 'temu', 'cjdropshipping', 'eprolo', 'alibaba', 'other'];
+const SUPPLIER_PLATFORM_LABELS = { aliexpress: 'AliExpress', shein: 'Shein', temu: 'Temu', cjdropshipping: 'CJdropshipping', eprolo: 'EPROLO', alibaba: 'Alibaba', other: 'Other' };
+
+function renderSmRowView(m) {
+  const product = trendlerProducts.find((p) => p.id === m.product_id);
+  const title = product ? (product.title || m.product_id) : m.product_id;
+  const thumb = trendlerProductThumb(m.product_id);
+  return `<div class="sm-row" data-id="${m.id}">
+    ${thumb ? `<img class="tq-thumb" src="${escapeHtml(thumb)}" alt="" />` : ''}
+    <span class="pid">${escapeHtml(title)}</span>
+    ${m.variant_label ? `<span class="variant">${escapeHtml(m.variant_label)}</span>` : ''}
+    <span class="tq-platform ${escapeHtml(m.supplier_platform)}">${escapeHtml(m.supplier_platform)}</span>
+    <a href="${escapeHtml(m.supplier_product_url)}" target="_blank" rel="noopener" title="${escapeHtml(m.supplier_product_url)}">${escapeHtml(m.supplier_product_url)}</a>
+    <span class="row-actions">
+      <button type="button" class="edit-btn" data-id="${m.id}">Update</button>
+      <button type="button" class="del-btn" data-id="${m.id}">Delete</button>
+    </span>
+  </div>`;
+}
+
+function renderSmRowEdit(m) {
+  const product = trendlerProducts.find((p) => p.id === m.product_id);
+  const title = product ? (product.title || m.product_id) : m.product_id;
+  const thumb = trendlerProductThumb(m.product_id);
+  const platformOptions = SUPPLIER_PLATFORMS
+    .map((p) => `<option value="${p}" ${p === m.supplier_platform ? 'selected' : ''}>${SUPPLIER_PLATFORM_LABELS[p]}</option>`)
+    .join('');
+  return `<div class="sm-row editing" data-id="${m.id}">
+    ${thumb ? `<img class="tq-thumb" src="${escapeHtml(thumb)}" alt="" />` : ''}
+    <span class="pid">${escapeHtml(title)}${m.variant_label ? ' — ' + escapeHtml(m.variant_label) : ''}</span>
+    <label class="edit-field">Supplier<select class="sm-edit-platform">${platformOptions}</select></label>
+    <label class="edit-field url">Supplier product link<input type="url" class="sm-edit-url" value="${escapeHtml(m.supplier_product_url)}" /></label>
+    <label class="edit-field note">Note<input type="text" class="sm-edit-note" value="${escapeHtml(m.note || '')}" /></label>
+    <span class="row-actions">
+      <button type="button" class="save-btn" data-id="${m.id}">Save</button>
+      <button type="button" class="cancel-btn" data-id="${m.id}">Cancel</button>
+    </span>
+    <span class="edit-status" role="status"></span>
+  </div>`;
+}
+
+function bindSmRowButtons(container) {
+  container.querySelectorAll('.edit-btn').forEach((btn) => btn.addEventListener('click', () => {
+    const m = supplierMappingsCache.find((x) => x.id === Number(btn.dataset.id));
+    if (!m) return;
+    const row = container.querySelector(`.sm-row[data-id="${m.id}"]`);
+    if (!row) return;
+    row.outerHTML = renderSmRowEdit(m);
+    bindSmRowButtons(container);
+  }));
+  container.querySelectorAll('.del-btn').forEach((btn) => btn.addEventListener('click', deleteSupplierMapping));
+  container.querySelectorAll('.cancel-btn').forEach((btn) => btn.addEventListener('click', () => {
+    const m = supplierMappingsCache.find((x) => x.id === Number(btn.dataset.id));
+    if (!m) return;
+    const row = container.querySelector(`.sm-row[data-id="${m.id}"]`);
+    if (!row) return;
+    row.outerHTML = renderSmRowView(m);
+    bindSmRowButtons(container);
+  }));
+  container.querySelectorAll('.save-btn').forEach((btn) => btn.addEventListener('click', () => saveSupplierMappingEdit(btn, container)));
+}
+
+async function saveSupplierMappingEdit(btn, container) {
+  const id = Number(btn.dataset.id);
+  const m = supplierMappingsCache.find((x) => x.id === id);
+  if (!m) return;
+  const row = container.querySelector(`.sm-row[data-id="${id}"]`);
+  if (!row) return;
+  const statusEl = row.querySelector('.edit-status');
+  const platform = row.querySelector('.sm-edit-platform').value;
+  const url = row.querySelector('.sm-edit-url').value.trim();
+  const note = row.querySelector('.sm-edit-note').value.trim();
+  if (!url) { statusEl.textContent = 'Supplier link is required.'; return; }
+  row.querySelectorAll('button').forEach((b) => (b.disabled = true));
+  statusEl.textContent = 'Saving…';
+  try {
+    const res = await fetch('/admin-supplier-mappings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        productId: m.product_id,
+        variantLabel: m.variant_label || '',
+        platform,
+        supplierUrl: url,
+        note,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      statusEl.textContent = data.error || 'Could not save.';
+      row.querySelectorAll('button').forEach((b) => (b.disabled = false));
+      return;
+    }
+    await loadSupplierMappings();
+    await loadTrendlerQueue();
+  } catch (e) {
+    statusEl.textContent = 'Network error — try again.';
+    row.querySelectorAll('button').forEach((b) => (b.disabled = false));
+  }
+}
+
 async function loadSupplierMappings() {
   const status = document.getElementById('smListStatus');
   const list = document.getElementById('smList');
@@ -3007,25 +3133,14 @@ async function loadSupplierMappings() {
     const data = await res.json();
     if (!res.ok) { status.textContent = data.error || 'Could not load supplier links.'; return; }
     const mappings = data.mappings || [];
+    supplierMappingsCache = mappings;
     const smCard = document.querySelector('.sm-card');
     if (smCard) smCard.style.display = mappings.length === 0 ? 'none' : '';
     status.textContent = mappings.length === 0
       ? 'No supplier links saved yet — map a product below to start building the fulfilment queue.'
       : '';
-    list.innerHTML = mappings.map((m) => {
-      const product = trendlerProducts.find((p) => p.id === m.product_id);
-      const title = product ? (product.title || m.product_id) : m.product_id;
-      const thumb = trendlerProductThumb(m.product_id);
-      return `<div class="sm-row" data-id="${m.id}">
-        ${thumb ? `<img class="tq-thumb" src="${escapeHtml(thumb)}" alt="" />` : ''}
-        <span class="pid">${escapeHtml(title)}</span>
-        ${m.variant_label ? `<span class="variant">${escapeHtml(m.variant_label)}</span>` : ''}
-        <span class="tq-platform ${escapeHtml(m.supplier_platform)}">${escapeHtml(m.supplier_platform)}</span>
-        <a href="${escapeHtml(m.supplier_product_url)}" target="_blank" rel="noopener" title="${escapeHtml(m.supplier_product_url)}">${escapeHtml(m.supplier_product_url)}</a>
-        <button type="button" class="del-btn" data-id="${m.id}">Remove</button>
-      </div>`;
-    }).join('');
-    list.querySelectorAll('.del-btn').forEach((btn) => btn.addEventListener('click', deleteSupplierMapping));
+    list.innerHTML = mappings.map((m) => renderSmRowView(m)).join('');
+    bindSmRowButtons(list);
   } catch (e) {
     status.textContent = 'Network error — try again.';
   }
