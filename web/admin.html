@@ -498,11 +498,30 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .tq-copy-btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
 .tq-ordered-label { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink-2); cursor:pointer; white-space:nowrap; }
 .tq-ordered-label input { accent-color:var(--accent); width:15px; height:15px; cursor:pointer; }
+.tq-archive-btn {
+  font-size:12.5px; font-weight:600; padding:6px 10px; border-radius:8px; border:1px solid var(--border-strong);
+  background:var(--surface); color:var(--ink-2); cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:.12s;
+}
+.tq-archive-btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
 .tq-remove-btn {
   font-size:12.5px; font-weight:600; padding:6px 10px; border-radius:8px; border:1px solid rgba(211,58,58,.3);
   background:var(--danger-soft); color:var(--danger); cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:.12s;
 }
 .tq-remove-btn:hover { background:var(--danger); color:#fff; }
+.tq-fulfil-btn {
+  font-size:12.5px; font-weight:600; padding:6px 10px; border-radius:8px; border:1px solid rgba(26,156,99,.35);
+  background:var(--success-soft); color:var(--success); cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:.12s;
+}
+.tq-fulfil-btn:hover { background:var(--success); color:#fff; }
+.tq-fulfil-form {
+  display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin:10px 0 2px; padding:12px; background:var(--surface-2); border-radius:var(--radius-md);
+}
+.tq-fulfil-form .edit-field { display:flex; flex-direction:column; gap:3px; font-size:11.5px; color:var(--ink-2); font-weight:600; }
+.tq-fulfil-form .edit-field input {
+  font-size:12.5px; padding:6px 8px; border:1px solid var(--border-strong); border-radius:7px; background:var(--surface); color:var(--ink); min-width:140px;
+}
+.tq-fulfil-form .edit-field.url { flex:2 1 220px; }
+.tq-fulfil-form .edit-status { font-size:11.5px; color:var(--muted); flex:1 1 100%; }
 .tq-item-edit-btn {
   font-size:11.5px; font-weight:700; padding:4px 9px; border-radius:7px; border:1px solid var(--accent);
   background:var(--accent-soft); color:var(--accent-strong); cursor:pointer; transition:.12s;
@@ -3313,17 +3332,61 @@ async function saveTqItemEdit(btn, container) {
   }
 }
 
-async function removeOrderFromQueue(orderId) {
-  if (!confirm('Remove this order from the Trendler fulfilment queue?\n\nThis only hides it here — the order itself is untouched and still shows in Order history.')) return;
+async function dismissOrderFromQueue(orderId, reason) {
+  const verb = reason === 'deleted' ? 'Delete' : 'Archive';
+  if (!confirm(`${verb} this order from the Trendler fulfilment queue?\n\nThis only hides it here — the order itself is untouched and still shows in Order history. There's no restore button in this dashboard; bringing it back needs a direct database fix.`)) return;
   try {
     const res = await fetch('/admin-supplier-queue', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ orderId }),
+      body: JSON.stringify({ orderId, reason }),
     });
-    if (!res.ok) { const data = await res.json().catch(() => ({})); alert(data.error || 'Could not remove this order from the queue.'); return; }
+    if (!res.ok) { const data = await res.json().catch(() => ({})); alert(data.error || `Could not ${verb.toLowerCase()} this order.`); return; }
     await loadTrendlerQueue();
   } catch (e) { alert('Network error — try again.'); }
+}
+
+function renderTqFulfilForm(order) {
+  return `<div class="tq-fulfil-form" data-order-id="${order.id}">
+    <label class="edit-field">Tracking number<input type="text" class="tq-fulfil-number" /></label>
+    <label class="edit-field">Carrier<input type="text" class="tq-fulfil-carrier" /></label>
+    <label class="edit-field url">Tracking link<input type="url" class="tq-fulfil-url" /></label>
+    <button type="button" class="header-btn tq-fulfil-save-btn" data-order-id="${order.id}">Save &amp; mark fulfilled</button>
+    <button type="button" class="cancel-btn tq-fulfil-cancel-btn" data-order-id="${order.id}">Cancel</button>
+    <span class="edit-status" role="status"></span>
+  </div>`;
+}
+
+async function saveTqFulfil(btn, container) {
+  const orderId = btn.dataset.orderId;
+  const form = container.querySelector(`.tq-fulfil-form[data-order-id="${orderId}"]`);
+  if (!form) return;
+  const statusEl = form.querySelector('.edit-status');
+  const numberEl = form.querySelector('.tq-fulfil-number');
+  const carrierEl = form.querySelector('.tq-fulfil-carrier');
+  const urlEl = form.querySelector('.tq-fulfil-url');
+  if (numberEl.value.trim() && !urlEl.value.trim()) urlEl.value = trackLink17(numberEl.value);
+  form.querySelectorAll('button').forEach((b) => (b.disabled = true));
+  statusEl.textContent = 'Saving…';
+  try {
+    const res = await fetch('/admin-order-history', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: orderId, status: 'fulfilled', trackingNumber: numberEl.value, carrier: carrierEl.value, trackingUrl: urlEl.value }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      statusEl.textContent = data.error || 'Could not save.';
+      form.querySelectorAll('button').forEach((b) => (b.disabled = false));
+      return;
+    }
+    // Fulfilled orders drop off this queue on their own (GET only returns
+    // fulfillment_status = 'unfulfilled'), so just reload it.
+    await loadTrendlerQueue();
+  } catch (e) {
+    statusEl.textContent = 'Network error — try again.';
+    form.querySelectorAll('button').forEach((b) => (b.disabled = false));
+  }
 }
 
 async function loadTrendlerQueue() {
@@ -3373,9 +3436,17 @@ async function loadTrendlerQueue() {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             Copy shipping details
           </button>
+          <button type="button" class="tq-fulfil-btn" data-order-id="${order.id}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><path d="M20 6 9 17l-5-5"/></svg>
+            Mark fulfilled
+          </button>
+          <button type="button" class="tq-archive-btn" data-order-id="${order.id}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
+            Archive
+          </button>
           <button type="button" class="tq-remove-btn" data-order-id="${order.id}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
-            Remove from queue
+            Delete
           </button>
         </div>
         ${itemsHtml}
@@ -3390,7 +3461,19 @@ async function loadTrendlerQueue() {
         setTimeout(() => { btn.textContent = original; }, 1500);
       }).catch(() => {});
     }));
-    list.querySelectorAll('.tq-remove-btn').forEach((btn) => btn.addEventListener('click', () => removeOrderFromQueue(btn.dataset.orderId)));
+    list.querySelectorAll('.tq-archive-btn').forEach((btn) => btn.addEventListener('click', () => dismissOrderFromQueue(btn.dataset.orderId, 'archived')));
+    list.querySelectorAll('.tq-remove-btn').forEach((btn) => btn.addEventListener('click', () => dismissOrderFromQueue(btn.dataset.orderId, 'deleted')));
+    list.querySelectorAll('.tq-fulfil-btn').forEach((btn) => btn.addEventListener('click', () => {
+      const order = orders.find((o) => o.id === btn.dataset.orderId);
+      if (!order) return;
+      const orderCard = list.querySelector(`.tq-order[data-order-id="${order.id}"]`);
+      const existingForm = orderCard?.querySelector('.tq-fulfil-form');
+      if (existingForm) { existingForm.remove(); return; } // toggle off if already open
+      orderCard?.insertAdjacentHTML('beforeend', renderTqFulfilForm(order));
+      const form = orderCard.querySelector('.tq-fulfil-form');
+      form.querySelector('.tq-fulfil-save-btn').addEventListener('click', (e) => saveTqFulfil(e.target.closest('button'), list));
+      form.querySelector('.tq-fulfil-cancel-btn').addEventListener('click', () => form.remove());
+    }));
     list.querySelectorAll('.tq-ordered-cb').forEach((cb) => cb.addEventListener('change', async () => {
       cb.disabled = true;
       try {
