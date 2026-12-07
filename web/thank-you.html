@@ -29,10 +29,13 @@
   </div>
 
   <script>
-    // Best-effort client-side PageView for the ad platforms (the authoritative
-    // server-side Purchase event is already fired from the Stripe webhook —
-    // see stripe-order-sync.ts — so this is just the browser-side signal that
-    // normally accompanies it, not a duplicate purchase record).
+    // Client-side PageView for the ad platforms, plus the browser-side Meta
+    // Pixel Purchase event. The Stripe webhook also sends Purchase server-side
+    // (stripe-sync-core.ts), but that used to be the ONLY place Purchase was
+    // sent to Meta — if that one call didn't land, Events Manager showed no
+    // purchase at all for a paid order. The browser event below carries the
+    // same event id as the server one (built by /order-summary), so when both
+    // arrive Meta counts one purchase, not two.
     (async () => {
       try {
         const config = await fetch("/config").then((r) => r.json());
@@ -44,6 +47,33 @@
           document,'script','https://connect.facebook.net/en_US/fbevents.js');
           fbq('init', config.metaPixelId);
           fbq('track', 'PageView');
+          // Purchase: value, currency and products come from Stripe via
+          // /order-summary (which only answers "paid" for a paid session),
+          // never from this page. Remembered per session id so a refresh or
+          // a reopened tab doesn't send it again.
+          const sessionId = new URLSearchParams(location.search).get("session_id");
+          if (sessionId) {
+            const firedKey = `tc_meta_purchase_${sessionId}`;
+            let alreadyFired = false;
+            try { alreadyFired = localStorage.getItem(firedKey) === "1"; } catch (e) { /* storage blocked */ }
+            if (!alreadyFired) {
+              fetch(`/order-summary?session_id=${encodeURIComponent(sessionId)}`)
+                .then((r) => (r.ok ? r.json() : null))
+                .then((order) => {
+                  if (!order || !order.paid) return;
+                  fbq('track', 'Purchase', {
+                    value: order.value,
+                    currency: order.currency,
+                    content_type: 'product',
+                    content_ids: order.contents.map((c) => c.id),
+                    contents: order.contents,
+                    num_items: order.contents.reduce((n, c) => n + (c.quantity || 1), 0),
+                  }, { eventID: order.eventId });
+                  try { localStorage.setItem(firedKey, "1"); } catch (e) { /* storage blocked */ }
+                })
+                .catch(() => { /* non-critical */ });
+            }
+          }
         }
         if (config.tiktokPixelCode) {
           !function (w, d, t) {
