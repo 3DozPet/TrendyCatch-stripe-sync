@@ -498,6 +498,25 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .tq-copy-btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
 .tq-ordered-label { display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--ink-2); cursor:pointer; white-space:nowrap; }
 .tq-ordered-label input { accent-color:var(--accent); width:15px; height:15px; cursor:pointer; }
+.tq-remove-btn {
+  font-size:12.5px; font-weight:600; padding:6px 10px; border-radius:8px; border:1px solid rgba(211,58,58,.3);
+  background:var(--danger-soft); color:var(--danger); cursor:pointer; display:inline-flex; align-items:center; gap:5px; transition:.12s;
+}
+.tq-remove-btn:hover { background:var(--danger); color:#fff; }
+.tq-item-edit-btn {
+  font-size:11.5px; font-weight:700; padding:4px 9px; border-radius:7px; border:1px solid var(--accent);
+  background:var(--accent-soft); color:var(--accent-strong); cursor:pointer; transition:.12s;
+}
+.tq-item-edit-btn:hover { background:var(--accent); color:#fff; }
+.tq-item.editing { flex-direction:column; align-items:stretch; background:var(--surface-2); border-radius:var(--radius-md); padding:12px; }
+.tq-item.editing .edit-field { display:flex; flex-direction:column; gap:3px; font-size:11.5px; color:var(--ink-2); font-weight:600; }
+.tq-item.editing .edit-row { display:flex; gap:10px; flex-wrap:wrap; }
+.tq-item.editing .edit-field select, .tq-item.editing .edit-field input {
+  font-size:12.5px; padding:6px 8px; border:1px solid var(--border-strong); border-radius:7px; background:var(--surface); color:var(--ink);
+}
+.tq-item.editing .edit-field.url { flex:2 1 220px; }
+.tq-item.editing .edit-field.note { flex:1 1 160px; }
+.tq-item.editing .edit-status { font-size:11.5px; color:var(--muted); }
 .tq-empty {
   text-align:center; color:var(--muted); padding:34px 20px; background:var(--surface);
   border:1px dashed var(--border-strong); border-radius:var(--radius-md); font-size:13.5px;
@@ -3179,6 +3198,134 @@ function formatShippingBlockForCopy(order) {
   return lines.join('\n');
 }
 
+let trendlerQueueOrdersCache = []; // last-loaded /admin-supplier-queue orders, so item Update/Cancel can re-render in place
+
+function renderTqItemView(item) {
+  const thumb = trendlerProductThumb(item.productId);
+  const platform = escapeHtml(item.supplierPlatform || 'other');
+  const linkHtml = item.supplierUrl
+    ? `<span class="tq-platform ${platform}">${platform}</span>
+       <a class="tq-open-btn" href="${escapeHtml(item.supplierUrl)}" target="_blank" rel="noopener">Open supplier page
+         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+       </a>`
+    : `<span class="tq-no-link">
+         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0Z"/></svg>
+         No supplier link saved yet
+       </span>`;
+  return `<div class="tq-item" data-item-id="${item.itemId}">
+    ${thumb ? `<img class="tq-item-thumb" src="${escapeHtml(thumb)}" alt="" />` : ''}
+    <span class="title">${escapeHtml(item.title)}${item.variant ? ' — ' + escapeHtml(item.variant) : ''}</span>
+    <span class="qty">Qty ${item.quantity}</span>
+    ${linkHtml}
+    <span class="actions">
+      ${item.productId ? `<button type="button" class="tq-item-edit-btn" data-item-id="${item.itemId}">Update</button>` : ''}
+      <label class="tq-ordered-label"><input type="checkbox" class="tq-ordered-cb" data-item-id="${item.itemId}" data-platform="${platform}" data-url="${escapeHtml(item.supplierUrl || '')}" ${item.ordered ? 'checked' : ''}/> Ordered from supplier</label>
+    </span>
+  </div>`;
+}
+
+function renderTqItemEdit(item) {
+  const platformOptions = SUPPLIER_PLATFORMS
+    .map((p) => `<option value="${p}" ${p === (item.supplierPlatform || 'aliexpress') ? 'selected' : ''}>${SUPPLIER_PLATFORM_LABELS[p]}</option>`)
+    .join('');
+  return `<div class="tq-item editing" data-item-id="${item.itemId}">
+    <div class="edit-row">
+      ${trendlerProductThumb(item.productId) ? `<img class="tq-item-thumb" src="${escapeHtml(trendlerProductThumb(item.productId))}" alt="" />` : ''}
+      <span class="title">${escapeHtml(item.title)}${item.variant ? ' — ' + escapeHtml(item.variant) : ''}</span>
+    </div>
+    <div class="edit-row">
+      <label class="edit-field">Supplier<select class="tq-edit-platform">${platformOptions}</select></label>
+      <label class="edit-field url">Supplier product link<input type="url" class="tq-edit-url" value="${escapeHtml(item.supplierUrl || '')}" placeholder="https://www.aliexpress.com/item/…" /></label>
+      <label class="edit-field note">Note<input type="text" class="tq-edit-note" value="${escapeHtml(item.supplierNote || '')}" /></label>
+    </div>
+    <div class="edit-row">
+      <button type="button" class="save-btn tq-item-save-btn" data-item-id="${item.itemId}">Save</button>
+      <button type="button" class="cancel-btn tq-item-cancel-btn" data-item-id="${item.itemId}">Cancel</button>
+      <span class="edit-status" role="status"></span>
+    </div>
+  </div>`;
+}
+
+function findTqItem(itemId) {
+  for (const order of trendlerQueueOrdersCache) {
+    const item = order.items.find((i) => i.itemId === itemId);
+    if (item) return item;
+  }
+  return null;
+}
+
+function bindTqItemButtons(container) {
+  container.querySelectorAll('.tq-item-edit-btn').forEach((btn) => btn.addEventListener('click', () => {
+    const item = findTqItem(Number(btn.dataset.itemId));
+    if (!item) return;
+    const row = container.querySelector(`.tq-item[data-item-id="${item.itemId}"]`);
+    if (!row) return;
+    row.outerHTML = renderTqItemEdit(item);
+    bindTqItemButtons(container);
+  }));
+  container.querySelectorAll('.tq-item-cancel-btn').forEach((btn) => btn.addEventListener('click', () => {
+    const item = findTqItem(Number(btn.dataset.itemId));
+    if (!item) return;
+    const row = container.querySelector(`.tq-item[data-item-id="${item.itemId}"]`);
+    if (!row) return;
+    row.outerHTML = renderTqItemView(item);
+    bindTqItemButtons(container);
+  }));
+  container.querySelectorAll('.tq-item-save-btn').forEach((btn) => btn.addEventListener('click', () => saveTqItemEdit(btn, container)));
+}
+
+async function saveTqItemEdit(btn, container) {
+  const itemId = Number(btn.dataset.itemId);
+  const item = findTqItem(itemId);
+  if (!item) return;
+  const row = container.querySelector(`.tq-item[data-item-id="${itemId}"]`);
+  if (!row) return;
+  const statusEl = row.querySelector('.edit-status');
+  const platform = row.querySelector('.tq-edit-platform').value;
+  const url = row.querySelector('.tq-edit-url').value.trim();
+  const note = row.querySelector('.tq-edit-note').value.trim();
+  if (!url) { statusEl.textContent = 'Supplier link is required.'; return; }
+  row.querySelectorAll('button').forEach((b) => (b.disabled = true));
+  statusEl.textContent = 'Saving…';
+  try {
+    const res = await fetch('/admin-supplier-mappings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        productId: item.productId,
+        variantLabel: (item.variant || '').trim(),
+        platform,
+        supplierUrl: url,
+        note,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      statusEl.textContent = data.error || 'Could not save.';
+      row.querySelectorAll('button').forEach((b) => (b.disabled = false));
+      return;
+    }
+    await loadTrendlerQueue();
+    await loadSupplierMappings();
+  } catch (e) {
+    statusEl.textContent = 'Network error — try again.';
+    row.querySelectorAll('button').forEach((b) => (b.disabled = false));
+  }
+}
+
+async function removeOrderFromQueue(orderId) {
+  if (!confirm('Remove this order from the Trendler fulfilment queue?\n\nThis only hides it here — the order itself is untouched and still shows in Order history.')) return;
+  try {
+    const res = await fetch('/admin-supplier-queue', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId }),
+    });
+    if (!res.ok) { const data = await res.json().catch(() => ({})); alert(data.error || 'Could not remove this order from the queue.'); return; }
+    await loadTrendlerQueue();
+  } catch (e) { alert('Network error — try again.'); }
+}
+
 async function loadTrendlerQueue() {
   const status = document.getElementById('trendlerQueueStatus');
   const list = document.getElementById('trendlerQueueList');
@@ -3188,6 +3335,7 @@ async function loadTrendlerQueue() {
     const data = await res.json();
     if (!res.ok) { status.textContent = data.error || 'Could not load the queue.'; return; }
     const orders = data.orders || [];
+    trendlerQueueOrdersCache = orders;
     status.textContent = '';
 
     const statsEl = document.getElementById('trendlerStats');
@@ -3213,29 +3361,8 @@ async function loadTrendlerQueue() {
     list.innerHTML = orders.map((order) => {
       const orderedCount = order.items.filter((i) => i.ordered).length;
       const allOrdered = orderedCount === order.items.length;
-      const itemsHtml = order.items.map((item) => {
-        const thumb = trendlerProductThumb(item.productId);
-        const platform = escapeHtml(item.supplierPlatform || 'other');
-        const linkHtml = item.supplierUrl
-          ? `<span class="tq-platform ${platform}">${platform}</span>
-             <a class="tq-open-btn" href="${escapeHtml(item.supplierUrl)}" target="_blank" rel="noopener">Open supplier page
-               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" width="11" height="11"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
-             </a>`
-          : `<span class="tq-no-link">
-               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.86 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.86a2 2 0 0 0-3.4 0Z"/></svg>
-               No supplier link saved yet
-             </span>`;
-        return `<div class="tq-item">
-          ${thumb ? `<img class="tq-item-thumb" src="${escapeHtml(thumb)}" alt="" />` : ''}
-          <span class="title">${escapeHtml(item.title)}${item.variant ? ' — ' + escapeHtml(item.variant) : ''}</span>
-          <span class="qty">Qty ${item.quantity}</span>
-          ${linkHtml}
-          <span class="actions">
-            <label class="tq-ordered-label"><input type="checkbox" class="tq-ordered-cb" data-item-id="${item.itemId}" data-platform="${platform}" data-url="${escapeHtml(item.supplierUrl || '')}" ${item.ordered ? 'checked' : ''}/> Ordered from supplier</label>
-          </span>
-        </div>`;
-      }).join('');
-      return `<div class="tq-order">
+      const itemsHtml = order.items.map((item) => renderTqItemView(item)).join('');
+      return `<div class="tq-order" data-order-id="${order.id}">
         <div class="tq-order-head">
           <div class="no-wrap">
             <span class="no-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7 12 3 4 7"/><path d="M4 7v10l8 4 8-4V7"/><path d="M4 7l8 4 8-4"/><path d="M12 11v10"/></svg></span>
@@ -3245,6 +3372,10 @@ async function loadTrendlerQueue() {
           <button type="button" class="tq-copy-btn" data-order-id="${order.id}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             Copy shipping details
+          </button>
+          <button type="button" class="tq-remove-btn" data-order-id="${order.id}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="13" height="13"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+            Remove from queue
           </button>
         </div>
         ${itemsHtml}
@@ -3259,6 +3390,7 @@ async function loadTrendlerQueue() {
         setTimeout(() => { btn.textContent = original; }, 1500);
       }).catch(() => {});
     }));
+    list.querySelectorAll('.tq-remove-btn').forEach((btn) => btn.addEventListener('click', () => removeOrderFromQueue(btn.dataset.orderId)));
     list.querySelectorAll('.tq-ordered-cb').forEach((cb) => cb.addEventListener('change', async () => {
       cb.disabled = true;
       try {
@@ -3270,6 +3402,7 @@ async function loadTrendlerQueue() {
       } catch (e) { /* best-effort — a failed toggle just leaves the checkbox as the user left it */ }
       cb.disabled = false;
     }));
+    bindTqItemButtons(list);
   } catch (e) {
     status.textContent = 'Network error — try again.';
   }

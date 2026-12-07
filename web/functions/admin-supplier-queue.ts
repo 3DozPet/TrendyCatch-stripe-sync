@@ -1,11 +1,17 @@
 // Trendler — order-fulfilment queue.
-// GET: every unfulfilled order's line items, each matched (where a mapping
-//      exists) to its supplier platform + product link, and whether it's
-//      already been marked "ordered from supplier".
+// GET: every unfulfilled, non-dismissed order's line items, each matched
+//      (where a mapping exists) to its supplier platform + product link,
+//      and whether it's already been marked "ordered from supplier".
 // POST: mark one order item as ordered from its supplier (just a log entry
 //      + note — it does not touch the order's own fulfilment status; use
 //      the Order history panel's existing fulfilment form for that once
 //      the supplier ships and you have a tracking number).
+// DELETE: "Remove from queue" — hide one order from this queue only (sets
+//      orders.trendler_dismissed, migration 0013). It never changes the
+//      order's fulfilment status, tracking, or anything else — the order
+//      stays exactly as-is in Order history / Customers / the order map.
+//      There is no "undo" button yet; re-running a search/import that
+//      touches the order, or a direct DB fix, is the only way back.
 //
 // This never places an order on a supplier site. It opens the supplier's
 // own product page (in a new tab, for a human to check out on) and copies
@@ -28,7 +34,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     `WITH numbered AS (SELECT id, ROW_NUMBER() OVER (ORDER BY created_at ASC, id ASC) AS order_number FROM orders)
      SELECT o.id, o.created_at, o.customer_name, o.shipping_name, o.shipping_address_json, o.currency, n.order_number
      FROM orders o JOIN numbered n ON n.id = o.id
-     WHERE o.fulfillment_status = 'unfulfilled'
+     WHERE o.fulfillment_status = 'unfulfilled' AND o.trendler_dismissed = 0
      ORDER BY o.created_at ASC, o.id ASC LIMIT 200`
   ).all()
   const orderRows = orders.results || []
@@ -43,7 +49,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const itemRows = items.results || []
 
   const mappings = await env.ORDERS_DB.prepare(
-    `SELECT product_id, variant_label, supplier_platform, supplier_product_url FROM supplier_mappings WHERE active = 1`
+    `SELECT product_id, variant_label, supplier_platform, supplier_product_url, note FROM supplier_mappings WHERE active = 1`
   ).all()
   const mapByKey = new Map<string, any>()
   for (const m of mappings.results || []) {
@@ -78,6 +84,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       quantity: item.quantity,
       supplierPlatform: mapping?.supplier_platform ?? null,
       supplierUrl: mapping?.supplier_product_url ?? null,
+      supplierNote: mapping?.note ?? null,
       ordered: Boolean(log),
       orderedAt: log?.placed_at ?? null,
       orderedNote: log?.note ?? null,
@@ -130,6 +137,29 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   } else {
     await env.ORDERS_DB.prepare('DELETE FROM supplier_order_log WHERE order_item_id = ?').bind(itemId).run()
   }
+
+  return reply({ ok: true })
+}
+
+export const onRequestDelete: PagesFunction<Env> = async ({ request, env }) => {
+  if (!env.ORDERS_KV || !env.ORDERS_DB) return reply({ error: 'Order storage is not configured' }, 503)
+  if (!(await hasValidSession(request, env.ORDERS_KV))) return reply({ error: 'Unauthorized' }, 401)
+  const origin = request.headers.get('Origin')
+  if (!origin || origin !== new URL(request.url).origin) return reply({ error: 'Invalid request origin' }, 403)
+
+  let input: any
+  try { input = await request.json() } catch { return reply({ error: 'Invalid request' }, 400) }
+  const orderId = input.orderId
+  if (typeof orderId !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(orderId)) return reply({ error: 'Invalid order' }, 400)
+
+  const existing = await env.ORDERS_DB.prepare('SELECT id FROM orders WHERE id = ?').bind(orderId).first()
+  if (!existing) return reply({ error: 'Order not found' }, 404)
+
+  const now = new Date().toISOString()
+  await env.ORDERS_DB.batch([
+    env.ORDERS_DB.prepare('UPDATE orders SET trendler_dismissed = 1, updated_at = ? WHERE id = ?').bind(now, orderId),
+    env.ORDERS_DB.prepare('INSERT INTO order_events (order_id, event_type, created_at, detail_json) VALUES (?, ?, ?, ?)').bind(orderId, 'trendler_queue_dismissed', now, null),
+  ])
 
   return reply({ ok: true })
 }
