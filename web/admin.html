@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>TrendyCatch — Live Orders</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
 <style>
 /* ============================================================
    TrendyCatch Admin — design tokens
@@ -249,6 +250,33 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 }
 .live-map-card.maximized .live-map { flex:1; min-height:0; }
 .live-map-card.maximized .live-map svg { width:100%; height:100%; object-fit:contain; }
+
+/* ---- Order map: real, zoomable street map (Leaflet + OSM tiles), unlike
+   the flat SVG world map above, which is for live site visitors only ---- */
+.ordermap-card {
+  max-width:1200px; margin:0 auto; background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:18px 20px 20px; box-shadow:var(--shadow-sm);
+}
+.ordermap { position:relative; width:100%; height:560px; border-radius:var(--radius-md); overflow:hidden; border:1px solid var(--border); background:var(--surface-2); }
+.ordermap .leaflet-container { width:100%; height:100%; background:#eef0fb; font-family:inherit; }
+.ordermap-empty {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  color:var(--muted); font-size:13.5px; font-weight:600; pointer-events:none; z-index:400;
+}
+.ordermap-empty.hide { display:none; }
+/* Waze/Google-Maps style pin: a drop-in bounce when it first appears */
+.ordermap-pin {
+  width:26px; height:26px; border-radius:50% 50% 50% 0; transform:rotate(-45deg);
+  background:var(--accent); border:2px solid #fff; box-shadow:0 2px 6px rgba(15,18,34,.35);
+  animation:ordermapDrop .5s cubic-bezier(.22,.9,.32,1.4) both;
+}
+.ordermap-pin.fulfilled { background:var(--success); }
+.ordermap-pin.unfulfilled { background:var(--accent); }
+.ordermap-pin.cancelled { background:var(--muted-soft); }
+@keyframes ordermapDrop { 0% { transform:rotate(-45deg) translateY(-26px) scale(.4); opacity:0; } 60% { transform:rotate(-45deg) translateY(3px) scale(1.05); opacity:1; } 100% { transform:rotate(-45deg) translateY(0) scale(1); } }
+.ordermap-popup { font-size:13px; line-height:1.5; }
+.ordermap-popup strong { font-size:13.5px; }
+.ordermap-popup .muted { color:var(--muted); }
 
 /* Honeycomb (hexagon) visitor dots */
 .live-pin {
@@ -653,6 +681,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 <a class="active" href="#home"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></span>Home</a>
 <a href="#history"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/></svg></span>Orders</a>
 <a href="#orders"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>Live alerts</a>
+<a href="#ordermap"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg></span>Order map</a>
 <a href="#trendler"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8l9 5v9M21 8l-9 5"/><path d="M7 13.5L17 7.5"/></svg></span>Trendler</a>
 <a href="#custpanel"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5"/></svg></span>Customers</a>
 <a href="#products"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>Products</a>
@@ -716,6 +745,20 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
     </button>
     <div class="live-map-toast-stack" id="liveMapToasts"></div>
     <div class="live-map-empty" id="liveMapEmpty">No one on the site right now</div>
+  </div>
+</div>
+</section>
+
+<section class="panel" id="ordermap" aria-label="Order map">
+<header>
+  <div><h1>Order map</h1><p class="heading-sub">Exactly where your customers are ordering from, pinned on a real map</p></div>
+  <div class="status">
+    <span class="live-map-count"><span id="ordermapCount">0</span> recent orders</span>
+  </div>
+</header>
+<div class="ordermap-card">
+  <div class="ordermap" id="ordermapEl">
+    <div class="ordermap-empty" id="ordermapEmpty">Loading order locations…</div>
   </div>
 </div>
 </section>
@@ -978,6 +1021,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 
 <button class="enable-sound" id="soundBtn">🔇 Enable order sound</button>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 let soundEnabled = false;
 let since = Date.now() - 1000 * 60 * 60 * 6; // show orders from the last 6h on first load
@@ -3113,6 +3157,60 @@ async function loadTrendlerQueue() {
   }
 }
 
+// ---- Order map: real, zoomable street map of where orders ship to ----
+let ordermapLeaflet = null;
+let ordermapMarkers = new Map(); // order id -> Leaflet marker, so re-polling only adds NEW pins
+let ordermapPollTimer = null;
+
+function ordermapIconFor(status) {
+  const cls = status === 'fulfilled' ? 'fulfilled' : status === 'cancelled' ? 'cancelled' : 'unfulfilled';
+  return L.divIcon({ className: '', html: `<div class="ordermap-pin ${cls}"></div>`, iconSize: [26, 26], iconAnchor: [13, 26], popupAnchor: [0, -24] });
+}
+
+function ordermapMoney(total, currency) {
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: (currency || 'usd').toUpperCase() }).format(total); }
+  catch { return `${(currency || '').toUpperCase()} ${Number(total).toFixed(2)}`; }
+}
+
+async function refreshOrderMap() {
+  let data;
+  try {
+    const res = await fetch('/admin-order-locations');
+    data = await res.json();
+  } catch {
+    return; // stay on whatever's already plotted; try again next poll
+  }
+  const pins = data.pins || [];
+  document.getElementById('ordermapCount').textContent = String(pins.length);
+  const empty = document.getElementById('ordermapEmpty');
+  if (empty) empty.classList.toggle('hide', pins.length > 0);
+
+  for (const pin of pins) {
+    if (ordermapMarkers.has(pin.id)) continue; // already plotted — pins never move once dropped
+    const marker = L.marker([pin.lat, pin.lon], { icon: ordermapIconFor(pin.status) }).addTo(ordermapLeaflet);
+    const when = pin.createdAt ? new Date(pin.createdAt).toLocaleString() : '';
+    marker.bindPopup(
+      `<div class="ordermap-popup"><strong>${pin.orderName}</strong><br>` +
+      `${pin.city}${pin.region ? ', ' + pin.region : ''}, ${pin.country}<br>` +
+      `${ordermapMoney(pin.total, pin.currency)} &middot; <span class="muted">${pin.status}</span><br>` +
+      `<span class="muted">${when}</span></div>`
+    );
+    ordermapMarkers.set(pin.id, marker);
+  }
+}
+
+function initOrderMapPanel() {
+  if (!ordermapLeaflet) {
+    ordermapLeaflet = L.map('ordermapEl', { worldCopyJump: true }).setView([20, 0], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19,
+    }).addTo(ordermapLeaflet);
+  }
+  refreshOrderMap();
+  if (!ordermapPollTimer) ordermapPollTimer = setInterval(refreshOrderMap, 15000);
+}
+
 // ---- Sidebar panel switching ----
 // Each top-level section is a .panel; clicking a nav item shows only the
 // matching one (instead of scrolling one long page) and closes whichever
@@ -3123,6 +3221,7 @@ const navLinks = Array.from(document.querySelectorAll('.side a[href^="#"]'));
 const panelLoaders = {
   sentemails: refreshSentEmails,
   trendler: initTrendlerPanel,
+  ordermap: initOrderMapPanel,
 };
 const loadedPanels = new Set();
 
