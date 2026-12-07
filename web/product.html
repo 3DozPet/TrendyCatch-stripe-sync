@@ -1038,8 +1038,19 @@ function newEventId() {
 // ViewContent: fired client-side here AND server-side via /track-view, both
 // carrying the same eventId so Meta/TikTok dedupe the two into one event
 // instead of double-counting — same pattern fireInitiateCheckout already
-// uses for Meta. Posted with keepalive so it still completes if the visitor
-// navigates away right after the page renders.
+// uses for Meta.
+//
+// Sent with navigator.sendBeacon instead of fetch+keepalive: Meta's own
+// diagnostics flagged CAPI ViewContent coverage running ~2.6K events behind
+// the browser pixel over a 7-day window, which matches a known failure mode
+// of fetch's keepalive flag — several browsers (Safari in particular) will
+// silently drop an in-flight keepalive fetch when the page is torn down
+// right after, which is exactly the ad-click-then-navigate-away pattern a
+// Facebook/Instagram ad click produces. sendBeacon is purpose-built for
+// this "fire it, I don't care about the response, and it must survive
+// unload" case and is far more reliably delivered. Falls back to
+// fetch+keepalive only if sendBeacon isn't available or refuses the payload
+// (e.g. browser-imposed per-origin queue limit).
 function fireViewContent(prod) {
   const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : currentCountry === "EU" ? "EUR" : "AUD";
   const value = getBundleTotal(prod, selectedVariantSku, selectedBundleQty);
@@ -1048,21 +1059,30 @@ function fireViewContent(prod) {
   if (window.__tcTtq) window.__tcTtq.track("ViewContent", { content_id: prod.id, content_name: prod.title, value, currency }, { event_id: eventId });
   tcGaEvent("view_item", { currency, value, items: [{ item_id: prod.id, item_name: prod.title, item_variant: selectedVariantSku || undefined, price: value, quantity: 1 }] });
   const { fbc: metaFbc, fbp: metaFbp } = getMetaClickIds();
-  fetch("/track-view", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      productId: prod.id,
-      variantSku: selectedVariantSku || undefined,
-      country: currentCountry,
-      landingUrl: location.href,
-      eventId,
-      metaFbc,
-      metaFbp,
-      externalId: window.__tcExternalId,
-    }),
-    keepalive: true,
-  }).catch(() => {});
+  const payload = JSON.stringify({
+    productId: prod.id,
+    variantSku: selectedVariantSku || undefined,
+    country: currentCountry,
+    landingUrl: location.href,
+    eventId,
+    metaFbc,
+    metaFbp,
+    externalId: window.__tcExternalId,
+  });
+  let sent = false;
+  if (navigator.sendBeacon) {
+    try {
+      sent = navigator.sendBeacon("/track-view", new Blob([payload], { type: "application/json" }));
+    } catch {}
+  }
+  if (!sent) {
+    fetch("/track-view", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+      keepalive: true,
+    }).catch(() => {});
+  }
 }
 
 function fireInitiateCheckout(prod, metaEventId) {
