@@ -6,12 +6,14 @@
 //      + note — it does not touch the order's own fulfilment status; use
 //      the Order history panel's existing fulfilment form for that once
 //      the supplier ships and you have a tracking number).
-// DELETE: "Remove from queue" — hide one order from this queue only (sets
-//      orders.trendler_dismissed, migration 0013). It never changes the
+// DELETE: "Archive" or "Delete" on an order card — both hide the order from
+//      this queue only (sets orders.trendler_dismissed, migration 0013; the
+//      reason — 'archived' or 'deleted' — is just logged, migration 0014,
+//      so a later DB lookup can tell them apart). Neither ever changes the
 //      order's fulfilment status, tracking, or anything else — the order
 //      stays exactly as-is in Order history / Customers / the order map.
-//      There is no "undo" button yet; re-running a search/import that
-//      touches the order, or a direct DB fix, is the only way back.
+//      There is no "undo" button in the UI; a direct DB fix (see the
+//      migration 0013 notes) is the only way back, by design.
 //
 // This never places an order on a supplier site. It opens the supplier's
 // own product page (in a new tab, for a human to check out on) and copies
@@ -151,14 +153,15 @@ export const onRequestDelete: PagesFunction<Env> = async ({ request, env }) => {
   try { input = await request.json() } catch { return reply({ error: 'Invalid request' }, 400) }
   const orderId = input.orderId
   if (typeof orderId !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(orderId)) return reply({ error: 'Invalid order' }, 400)
+  const reason = input.reason === 'deleted' ? 'deleted' : 'archived' // 'archived' is the default/fallback — both behave identically, see file header
 
   const existing = await env.ORDERS_DB.prepare('SELECT id FROM orders WHERE id = ?').bind(orderId).first()
   if (!existing) return reply({ error: 'Order not found' }, 404)
 
   const now = new Date().toISOString()
   await env.ORDERS_DB.batch([
-    env.ORDERS_DB.prepare('UPDATE orders SET trendler_dismissed = 1, updated_at = ? WHERE id = ?').bind(now, orderId),
-    env.ORDERS_DB.prepare('INSERT INTO order_events (order_id, event_type, created_at, detail_json) VALUES (?, ?, ?, ?)').bind(orderId, 'trendler_queue_dismissed', now, null),
+    env.ORDERS_DB.prepare('UPDATE orders SET trendler_dismissed = 1, trendler_dismiss_reason = ?, updated_at = ? WHERE id = ?').bind(reason, now, orderId),
+    env.ORDERS_DB.prepare('INSERT INTO order_events (order_id, event_type, created_at, detail_json) VALUES (?, ?, ?, ?)').bind(orderId, 'trendler_queue_dismissed', now, JSON.stringify({ reason })),
   ])
 
   return reply({ ok: true })
