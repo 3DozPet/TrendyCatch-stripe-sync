@@ -5329,7 +5329,11 @@
       "https://ae-pic-a1.aliexpress-media.com/kf/S5bc27930af2c41f18a22dbae0284a1e1V.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S867a8a34503c417eb4ed13f45e5bf5b58.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S9cd86d7e0200410e9434acaa2d28e061b.png",
-      "https://ae-pic-a1.aliexpress-media.com/kf/S9f4dd84aab1c4fd5a0f3d626c5746039f.jpg"
+      "https://ae-pic-a1.aliexpress-media.com/kf/S9f4dd84aab1c4fd5a0f3d626c5746039f.jpg",
+      "/images/pneumatic-leg-massager-6-airbags.png",
+      "/images/pneumatic-leg-massager-pressure-sensor.png",
+      "/images/pneumatic-leg-massager-detail-features.png",
+      "/images/pneumatic-leg-massager-plug-guide.png"
     ],
     "video": "https://video.aliexpress-media.com/play/u/ae_sg_item/3000004200160/p/1/e/6/t/10301/5000397166833.mp4",
     "variant": "Short (knee-length)",
@@ -5399,8 +5403,8 @@
       "features": [
         {
           "icon": "🦵",
-          "title": "Multi-zone air compression",
-          "text": "Independent air chambers inflate and release in sequence across the thigh, upper calf & knee, lower calf, and foot & ankle, simulating a real hands-on massage from the top down."
+          "title": "6-zone sequential air compression",
+          "text": "Six independent airbags inflate evenly in sequence — foot, ankle, calf, knee, lower thigh, then upper thigh — for a consistent, real hands-on massage feel from the ground up."
         },
         {
           "icon": "🎛️",
@@ -5415,7 +5419,7 @@
         {
           "icon": "🛡️",
           "title": "Smart pressure-sensor safety",
-          "text": "Built-in pressure sensors monitor the air chambers as they inflate, helping keep the squeeze at a safe, consistent level every session."
+          "text": "Built-in pressure sensors automatically adjust the inflating volume to different leg sizes, keeping every squeeze safe, comfortable and consistent."
         },
         {
           "icon": "🧵",
@@ -5473,7 +5477,7 @@
         },
         {
           "q": "Which plug do I need?",
-          "a": "Choose AU, US, UK or EU at checkout to match your country's power outlets. The unit itself runs on universal 100–240V, so it works safely in every region."
+          "a": "Choose the plug that matches your country: AU plug for Australia, New Zealand and Argentina; US plug for the United States, Canada, China, Taiwan, Japan and Mexico; EU plug for Germany, France, Netherlands, Denmark, Finland, Norway, Poland, Spain, Sweden, Korea and Russia; UK plug for the UK, Hong Kong, Saudi Arabia, Pakistan, Singapore, Malaysia, UAE, Nigeria, Maldives and Qatar. The unit itself runs on universal 100–240V, so it works safely in every region — just pick the right plug shape at checkout."
         },
         {
           "q": "How long does delivery take?",
@@ -5563,7 +5567,7 @@
         ],
         [
           "Massage zones",
-          "Foot & ankle, lower calf, upper calf & knee, thigh (zone coverage depends on Short/Long)"
+          "6 sequential airbags: foot, ankle, calf, knee, lower thigh, upper thigh (zone coverage depends on Short/Long)"
         ],
         [
           "Intensity levels",
@@ -5595,7 +5599,7 @@
         ],
         [
           "Plug options",
-          "AU, US, UK, EU — choose the plug that matches your country"
+          "AU (Australia, NZ, Argentina), US (US, Canada, China, Taiwan, Japan, Mexico), EU (Germany, France, Netherlands, Denmark, Finland, Norway, Poland, Spain, Sweden, Korea, Russia), UK (UK, Hong Kong, Saudi Arabia, Pakistan, Singapore, Malaysia, UAE, Nigeria, Maldives, Qatar)"
         ],
         [
           "In the box",
