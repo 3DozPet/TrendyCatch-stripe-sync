@@ -5329,19 +5329,26 @@
       "https://ae-pic-a1.aliexpress-media.com/kf/S5bc27930af2c41f18a22dbae0284a1e1V.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S867a8a34503c417eb4ed13f45e5bf5b58.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S9cd86d7e0200410e9434acaa2d28e061b.png",
-      "https://ae-pic-a1.aliexpress-media.com/kf/S9f4dd84aab1c4fd5a0f3d626c5746039f.jpg"
+      "https://ae-pic-a1.aliexpress-media.com/kf/S9f4dd84aab1c4fd5a0f3d626c5746039f.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sd4f1608d0809445b95f634580c1869394.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sa35a09fa281447c5b2d2f722c54ad3b7e.png",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sf3272e722c5a4b2bbffd17cb1958eaaaH.png",
+      "https://ae-pic-a1.aliexpress-media.com/kf/See3545d5c8384e4c8b8fcbd9510d9f99q.png",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S136cdd91e1b740c898a1fc931f5176ada.png",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sb7f6dd6f36ab431db1c9c1904ba9791eP.png"
     ],
+    "video": "https://video.aliexpress-media.com/play/u/ae_sg_item/3000004200160/p/1/e/6/t/10301/5000397166833.mp4",
     "variant": "Short (knee-length)",
     "variants": [
       {
         "label": "Short (knee-length)",
         "sku": "LEG-MASSAGER-SHORT",
         "prices": {
-          "AU": 149.95,
-          "CA": 149.95,
-          "NZ": 174.95,
-          "US": 149.95,
-          "EU": 159.95
+          "AU": 129.95,
+          "CA": 129.95,
+          "NZ": 154.95,
+          "US": 129.95,
+          "EU": 139.95
         },
         "compareAt": {
           "AU": 399.95,
@@ -5371,11 +5378,11 @@
       }
     ],
     "prices": {
-      "AU": 149.95,
-      "CA": 149.95,
-      "NZ": 174.95,
-      "US": 149.95,
-      "EU": 159.95
+      "AU": 129.95,
+      "CA": 129.95,
+      "NZ": 154.95,
+      "US": 129.95,
+      "EU": 139.95
     },
     "compareAt": {
       "AU": 399.95,
@@ -5389,41 +5396,42 @@
       "bullets": [
         "3-in-1 air compression massage: kneading, squeezing and full-leg care, like real hands working out tension",
         "3 intensity levels and 3 massage modes, switched with one button",
-        "Clear smart display with simple one-button control — easy for anyone, including parents and grandparents",
-        "Breathable, durable zip-up wraps that are easy to put on and take off, for extended comfortable wear",
-        "Automatic 15-minute shut-off timer built in for safe, worry-free use",
+        "Built-in smart display with a simple button panel on the unit itself — easy for anyone, including parents and grandparents",
+        "Breathable, wear-resistant zip-up wraps that are easy to put on and take off, for extended comfortable wear",
+        "Smart pressure-sensor technology plus an automatic 15-minute shut-off timer for safe, worry-free use",
+        "No heat — this is air-compression massage only, and both feet are universal with no left/right distinction",
         "Universal 100–240V voltage, so it works worldwide — just pick the right plug for your country"
       ],
       "features": [
         {
           "icon": "🦵",
-          "title": "Full-leg air compression",
-          "text": "Multi-chamber airbags inflate and release in sequence across the feet, calves and thighs, simulating a real hands-on massage from the ground up."
+          "title": "Multi-zone air compression",
+          "text": "Independent air chambers inflate and release in sequence across the thigh, upper calf & knee, lower calf, and foot & ankle, simulating a real hands-on massage from the top down."
         },
         {
           "icon": "🎛️",
           "title": "3 modes, 3 intensity levels",
-          "text": "Choose kneading, squeezing or full-leg care, then dial the pressure up or down to exactly how firm you like it."
+          "text": "Choose kneading, squeezing or full-leg care, then dial the pressure up or down to exactly how firm you like it — all from the panel on the unit."
         },
         {
           "icon": "🖥️",
-          "title": "Smart display, one-button control",
-          "text": "A clear indicator panel shows your mode and intensity at a glance — simple enough for the whole family to use."
+          "title": "Built-in display & button panel",
+          "text": "A clear screen and simple icon buttons on the unit itself show your mode and intensity at a glance — simple enough for the whole family to use, no separate remote to lose."
+        },
+        {
+          "icon": "🛡️",
+          "title": "Smart pressure-sensor safety",
+          "text": "Built-in pressure sensors monitor the air chambers as they inflate, helping keep the squeeze at a safe, consistent level every session."
         },
         {
           "icon": "🧵",
-          "title": "Breathable, comfortable wraps",
+          "title": "Breathable, wear-resistant wraps",
           "text": "Soft, durable fabric with an easy zip design, built to fit a wide range of leg shapes for longer, more comfortable sessions."
         },
         {
           "icon": "⏱️",
           "title": "Auto shut-off timer",
           "text": "Each session runs for 15 minutes and switches off automatically, so you can relax without watching the clock."
-        },
-        {
-          "icon": "🌍",
-          "title": "Works anywhere",
-          "text": "Universal 100–240V input accepts power worldwide — just pick the AU, US, UK or EU plug that matches where you live."
         }
       ],
       "howItWorks": [
@@ -5433,7 +5441,7 @@
         },
         {
           "title": "Pick your mode",
-          "text": "Use the one-button remote to choose kneading, squeezing or full-leg care, then set your intensity level."
+          "text": "Use the simple button panel on the unit to choose kneading, squeezing or full-leg care, then set your intensity level."
         },
         {
           "title": "Relax for 15 minutes",
@@ -5443,11 +5451,19 @@
       "faq": [
         {
           "q": "What's the difference between Short and Long?",
-          "a": "Short covers the foot and calf (up to about 45cm) and suits any height. Long covers the full leg to the thigh (up to about 80cm) and is recommended for most adult heights. Pick whichever fits the coverage you want."
+          "a": "Short covers the foot, ankle and calf (up to about 45cm) with no height limit. Long covers the full leg from foot to thigh (up to about 80cm) and is recommended for adult heights of roughly 155–185cm. Pick whichever coverage you want."
         },
         {
-          "q": "Does it come with a remote?",
-          "a": "Yes — a simple handheld remote controls the massage mode and intensity, so you don't have to reach for the unit itself."
+          "q": "How do I control it?",
+          "a": "There's a built-in smart display and a simple icon button panel right on the unit — no separate remote to find or charge. One press switches between mode, intensity and the zone you want to target."
+        },
+        {
+          "q": "Does it have a heating function?",
+          "a": "No — this is an air-compression massager only, with no heat function. The relief comes from the sequential squeeze-and-release of the air chambers."
+        },
+        {
+          "q": "Can I wear it on either foot?",
+          "a": "Yes. There's no left/right distinction — both boots are universal, so you can wear either one on either leg."
         },
         {
           "q": "How long does each session last?",
@@ -5459,7 +5475,7 @@
         },
         {
           "q": "Is it safe to use every day?",
-          "a": "Yes, it's designed for regular home use. Start on the lowest intensity and increase gradually to find what feels comfortable for you."
+          "a": "Yes, it's designed for regular home use and includes smart pressure-sensor technology for a consistent, controlled squeeze. Start on the lowest intensity and increase gradually to find what feels comfortable for you."
         },
         {
           "q": "Which plug do I need?",
@@ -5528,7 +5544,7 @@
       },
       "colours": {
         "title": "Pick your coverage",
-        "intro": "Both use the same air compression technology and remote control.",
+        "intro": "Both use the same air compression technology and built-in control panel.",
         "items": [
           {
             "label": "Short (knee-length)",
@@ -5549,7 +5565,11 @@
         ],
         [
           "Coverage",
-          "Short: feet & calves (up to ~45cm). Long: full leg to thigh (up to ~80cm)"
+          "Short: foot, ankle & calf (up to ~45cm), no height limit. Long: foot to thigh (up to ~80cm), recommended height ~155–185cm"
+        ],
+        [
+          "Massage zones",
+          "Foot & ankle, lower calf, upper calf & knee, thigh (zone coverage depends on Short/Long)"
         ],
         [
           "Intensity levels",
@@ -5557,11 +5577,15 @@
         ],
         [
           "Controls",
-          "Smart display, one-button mode control, handheld remote"
+          "Built-in smart display with icon button panel on the unit — no separate remote"
         ],
         [
-          "Auto timer",
-          "15 minutes, automatic shut-off"
+          "Safety",
+          "Smart pressure-sensor technology plus 15-minute automatic shut-off timer"
+        ],
+        [
+          "Heat function",
+          "None — air compression only"
         ],
         [
           "Input voltage",
@@ -5573,15 +5597,15 @@
         ],
         [
           "Material",
-          "Breathable fabric wrap with zip closure"
+          "Breathable, wear-resistant fabric wrap with zip closure"
         ],
         [
           "Plug options",
-          "AU, US, UK, EU"
+          "AU, US, UK, EU — choose the plug that matches your country"
         ],
         [
           "In the box",
-          "Leg massager wraps, remote control, power adapter, user manual"
+          "Pair of leg massager wraps, control unit, power adapter, user manual"
         ]
       ],
       "closingTitle": "Give your legs the relief they've been asking for",

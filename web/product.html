@@ -110,7 +110,9 @@
   .gallery .badge.sale { background: var(--price); color: #fff; font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 999px; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
   .gallery .badge.bundle { background: var(--green); color: #fff; font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 999px; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
   .buybox .compare-price { font-size: 15px; color: var(--muted); text-decoration: line-through; }
-  .gallery .main-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gallery .main-img img, .gallery .main-img video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gallery .thumbs button.video-thumb { position: relative; }
+  .gallery .thumbs button.video-thumb::after { content: "▶"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; background: rgba(0,0,0,0.28); }
 
   /* Small multi-photo grid, used instead of one big hero photo whenever a
      product has more than one image (e.g. a 6-item bundle) — sized to stay
@@ -495,7 +497,7 @@
     <div class="pdp-top">
       <div class="gallery">
         <div class="badges" id="badges"></div>
-        <div class="main-img" id="mainImgWrap"><img id="mainImg" src="" alt="" /></div>
+        <div class="main-img" id="mainImgWrap"><img id="mainImg" src="" alt="" /><video id="mainVideo" style="display:none" controls playsinline></video></div>
         <div class="thumbs" id="thumbs" style="display:none;"></div>
         <div class="photo-grid" id="photoGrid" style="display:none;"></div>
       </div>
@@ -1249,20 +1251,49 @@ function renderProduct() {
   const mainImgWrap = document.getElementById("mainImgWrap");
   const photoGrid = document.getElementById("photoGrid");
   const thumbs = document.getElementById("thumbs");
+  const mainVideoEl = document.getElementById("mainVideo");
+  const videoSrc = product.video || detail.video;
   if (images.length > 1 && detail.galleryStyle !== "grid") {
     const mainImg = document.getElementById("mainImg");
+    // Media list: an optional product video goes first (matching the
+    // source listing's gallery order), then every photo. showProductImage
+    // (called by the colour-swatch picker below, indexing into `images`)
+    // stays mapped to the plain images array via the +1 offset.
+    const media = videoSrc
+      ? [{ type: "video", src: videoSrc, poster: images[0] }, ...images.map((src) => ({ type: "image", src }))]
+      : images.map((src) => ({ type: "image", src }));
     const showImage = (i) => {
-      mainImg.src = images[i];
-      mainImg.alt = `${product.title} photo ${i + 1}`;
+      const item = media[i];
+      if (item.type === "video") {
+        mainImg.style.display = "none";
+        mainVideoEl.style.display = "";
+        mainVideoEl.src = item.src;
+        mainVideoEl.poster = item.poster || "";
+      } else {
+        mainVideoEl.pause();
+        mainVideoEl.style.display = "none";
+        mainImg.style.display = "";
+        mainImg.src = item.src;
+        mainImg.alt = `${product.title} photo ${i + 1}`;
+      }
       thumbs.querySelectorAll("button").forEach((b, j) => b.classList.toggle("selected", j === i));
     };
     mainImgWrap.style.display = "";
     photoGrid.style.display = "none";
     thumbs.style.display = "";
-    thumbs.innerHTML = images.map((src, i) => `<button type="button" aria-label="Show photo ${i + 1}"><img src="${src}" alt="" loading="lazy" /></button>`).join("");
+    thumbs.innerHTML = media
+      .map((item, i) =>
+        item.type === "video"
+          ? `<button type="button" class="video-thumb" aria-label="Play product video"><img src="${item.poster || ""}" alt="" loading="lazy" /></button>`
+          : `<button type="button" aria-label="Show photo ${i + 1}"><img src="${item.src}" alt="" loading="lazy" /></button>`,
+      )
+      .join("");
     thumbs.querySelectorAll("button").forEach((b, i) => b.addEventListener("click", () => showImage(i)));
-    mainImgWrap.addEventListener("click", () => openLightbox(mainImg.src, mainImg.alt));
-    showProductImage = showImage;
+    mainImgWrap.addEventListener("click", () => {
+      if (mainVideoEl.style.display !== "none") return; // native video controls handle their own clicks
+      openLightbox(mainImg.src, mainImg.alt);
+    });
+    showProductImage = (i) => showImage(videoSrc ? i + 1 : i);
     showImage(0);
   } else if (images.length > 1) {
     mainImgWrap.style.display = "none";
