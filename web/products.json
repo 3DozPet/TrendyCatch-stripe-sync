@@ -4995,5 +4995,155 @@
       "closingTitle": "Give your back ten quiet minutes",
       "closingSub": "Mat and pillow set, five colours, delivered free."
     }
+  },
+  {
+    "id": "pea-shooter-battle-game",
+    "title": "Pea Shooter 2-Player Tabletop Battle Game",
+    "hook": "A fast, giggle-inducing 2-player shooting battle game — flick the pea shooters, knock down your opponent's row of garden characters, and see who clears the board first.",
+    "images": [
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sbc500a2ff71e43b6a0fd9e5959c4f634g.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sa35a09fa281447c5b2d2f722c54ad3b7e.png",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S2b4c0ace85974979b8b66a48f234f46c2.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S7f0f1f15d1444f928e08f1de2d7b28c9X.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S61c8c435208b41838037e8820b8a7fd79.jpg"
+    ],
+    "variant": "Green",
+    "variants": [],
+    "prices": {
+      "AU": 47.95,
+      "CA": 47.95,
+      "NZ": 55.95,
+      "US": 39.95,
+      "EU": 47.95
+    },
+    "compareAt": {
+      "AU": 99.95,
+      "CA": 99.95,
+      "NZ": 115.95,
+      "US": 83.95,
+      "EU": 99.95
+    },
+    "detail": {
+      "eyebrow": "2-PLAYER · SCREEN-FREE FUN",
+      "bullets": [
+        "Interactive 2-player tabletop shooting battle — perfect for family game night or a party",
+        "Builds focus, hand-eye coordination and friendly competition",
+        "Durable ABS plastic, no high-concern chemicals — safe for kids and adults",
+        "Compact 41.8 x 24 x 8.3 cm board, easy to store and take with you",
+        "Great for ages 6-12, and plenty of teens and adults enjoy it too",
+        "Fully assembled, no batteries required — ready to play out of the box"
+      ],
+      "features": [
+        {
+          "icon": "🎯",
+          "title": "Quick-fire pea shooters",
+          "text": "One spring-loaded pea shooter on each side of the board — line up your shot and fire."
+        },
+        {
+          "icon": "🌱",
+          "title": "Knock-down battle cards",
+          "text": "Each side has a row of character cards standing in the garden. Land a hit and down they go."
+        },
+        {
+          "icon": "👪",
+          "title": "Built for 2 players",
+          "text": "Face off against a sibling, parent or friend — first to clear the board wins."
+        },
+        {
+          "icon": "🧠",
+          "title": "More than just fun",
+          "text": "Encourages focus, hand-eye coordination and a bit of friendly rivalry."
+        },
+        {
+          "icon": "♻️",
+          "title": "Safe, durable build",
+          "text": "ABS plastic construction with no high-concern chemicals, built for repeat family play."
+        },
+        {
+          "icon": "🎁",
+          "title": "A gift that gets opened first",
+          "text": "A fun, screen-free gift for birthdays, holidays or family game night."
+        }
+      ],
+      "howItWorks": [
+        {
+          "title": "Set up",
+          "text": "Stand each side's battle cards up in their rows."
+        },
+        {
+          "title": "Take aim",
+          "text": "Load your pea shooter and line up a shot at the opposing row."
+        },
+        {
+          "title": "Fire away",
+          "text": "Take turns firing — knock down all of your opponent's cards first to win."
+        }
+      ],
+      "faq": [
+        {
+          "q": "What ages is this suitable for?",
+          "a": "It's designed for ages 6-12, and plenty of teens and adults enjoy it too as a quick party game."
+        },
+        {
+          "q": "Is it safe for kids?",
+          "a": "Yes. It's made from ABS plastic with no high-concern chemicals, and the pea-shooter pieces are soft and lightweight."
+        },
+        {
+          "q": "Does it need batteries?",
+          "a": "No. It's completely manual — no batteries or charging required."
+        },
+        {
+          "q": "How many players is it for?",
+          "a": "It's built for 2 players, head-to-head."
+        },
+        {
+          "q": "What's in the box?",
+          "a": "The tabletop battle board, two pea shooters, and the plant battle cards — ready to play."
+        },
+        {
+          "q": "How long does delivery take?",
+          "a": "Orders are dispatched within 2 to 3 business days and usually arrive in 8 to 15 business days, with tracking. Delivery is free."
+        },
+        {
+          "q": "What if I don't love it?",
+          "a": "Try it risk-free with our 30-day money-back guarantee. Email orders@trendycatch.us and we'll help you with a return."
+        }
+      ],
+      "featuresTitle": "Why kids (and parents) keep coming back for a rematch",
+      "featuresIntro": "Simple rules, fast rounds, and just enough rivalry to make every match count.",
+      "specs": [
+        [
+          "Dimensions",
+          "41.8 x 24 x 8.3 cm"
+        ],
+        [
+          "Material",
+          "ABS plastic, no high-concern chemicals"
+        ],
+        [
+          "Players",
+          "2"
+        ],
+        [
+          "Power",
+          "Manual — no batteries required"
+        ],
+        [
+          "Recommended age",
+          "6-12 (fun for teens & adults too)"
+        ],
+        [
+          "Colour",
+          "Green"
+        ],
+        [
+          "In the box",
+          "Battle board, 2 pea shooters, plant battle cards"
+        ]
+      ],
+      "closingTitle": "Game night just got more competitive",
+      "closingSub": "A fast, screen-free 2-player battle game the whole family will fight over."
+    },
+    "saleTimerHours": 72
   }
 ]
