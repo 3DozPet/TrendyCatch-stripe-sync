@@ -5145,5 +5145,178 @@
       "closingSub": "A fast, screen-free 2-player battle game the whole family will fight over."
     },
     "saleTimerHours": 72
+  },
+  {
+    "id": "pulse-neck-massager",
+    "title": "Electric Pulse Neck & Shoulder Massager",
+    "hook": "A soft, handheld electric massager that pulses like real finger pressure — glide it over tight neck and shoulder muscles for on-demand relief, no cords, no appointment.",
+    "images": [
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sf9384708180d47cfb35de37c956aa420Q.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S9739e6ff6b4c4c6c83a0c29a0e708109K.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S08c9a5d0f6c2475698bed82f0092564e4.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S08d439d0cd8f4e338644339da26d1862h.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S13888f131730448f8e503a35928cc967U.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S5537ae3f99fe463f8a010cb7e04528051.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sc3ebab15495a44d894ff7de0b699b35cE.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sc05c624422fb4aed99eface905f75c31O.jpg"
+    ],
+    "variant": "White",
+    "variants": [
+      {
+        "label": "White",
+        "sku": "WHITE",
+        "prices": { "AU": 34.95, "CA": 34.95, "NZ": 39.95, "US": 29.95, "EU": 35.95 },
+        "compareAt": { "AU": 74.95, "CA": 74.95, "NZ": 84.95, "US": 64.95, "EU": 76.95 }
+      },
+      {
+        "label": "F30",
+        "sku": "F30",
+        "prices": { "AU": 49.95, "CA": 49.95, "NZ": 54.95, "US": 39.95, "EU": 50.95 },
+        "compareAt": { "AU": 99.95, "CA": 99.95, "NZ": 109.95, "US": 84.95, "EU": 104.95 }
+      }
+    ],
+    "prices": { "AU": 34.95, "CA": 34.95, "NZ": 39.95, "US": 29.95, "EU": 35.95 },
+    "compareAt": { "AU": 74.95, "CA": 74.95, "NZ": 84.95, "US": 64.95, "EU": 76.95 },
+    "detail": {
+      "eyebrow": "ELECTRIC PULSE · NECK & SHOULDER RELIEF",
+      "bullets": [
+        "Electric pulse technology mimics real finger-pressure massage, right where tension builds",
+        "Adjustable intensity levels and multiple massage modes — start gentle, work up to deep relief",
+        "Cordless and rechargeable, so it's ready whenever your neck needs it",
+        "Compact and lightweight enough for the desk drawer, gym bag or glovebox",
+        "Glides over the neck, shoulders, upper back and forearms — anywhere tension builds",
+        "Low-voltage (under 50V), durable ABS design built for safe, everyday use"
+      ],
+      "features": [
+        {
+          "icon": "⚡",
+          "title": "Pulse massage technology",
+          "text": "Micro-electric pulses contract and release the muscle like a real hands-on massage, instead of just buzzing against the skin."
+        },
+        {
+          "icon": "🎚️",
+          "title": "Adjustable intensity",
+          "text": "Simple + and − controls let you dial the strength up or down, so the massage always matches how tense you're feeling."
+        },
+        {
+          "icon": "🔋",
+          "title": "Cordless & rechargeable",
+          "text": "Charge it once and take it anywhere — no batteries to replace, no cord tying you to a wall outlet."
+        },
+        {
+          "icon": "🖐️",
+          "title": "Relief wherever tension builds",
+          "text": "Glide it over the neck, shoulders, upper back or forearms — anywhere tight muscles need attention."
+        },
+        {
+          "icon": "🎒",
+          "title": "Small enough to take anywhere",
+          "text": "Slips into a bag, desk drawer or glovebox for relief after a long day at a screen, in the car or at the gym."
+        },
+        {
+          "icon": "🛡️",
+          "title": "Everyday-safe design",
+          "text": "Runs on a safe low-voltage current (under 50V) with a durable ABS housing built for daily use."
+        }
+      ],
+      "howItWorks": [
+        {
+          "title": "Charge",
+          "text": "Plug in and fully charge the device before first use."
+        },
+        {
+          "title": "Place & moisten",
+          "text": "Lightly dampen the skin or pads with water, then place the device against your neck or shoulder."
+        },
+        {
+          "title": "Pulse & relax",
+          "text": "Choose your intensity and mode on the control panel, then let the pulses work out the tension."
+        }
+      ],
+      "faq": [
+        {
+          "q": "How does the pulse massage feel?",
+          "a": "It feels like a gentle pulsing or tapping sensation rather than a vibration. Most people find it most comfortable when the skin or pads are lightly dampened first."
+        },
+        {
+          "q": "What's the difference between White and F30?",
+          "a": "Both use the same pulse-massage technology and controls. F30 is our newer design — pick whichever look suits you (or your gift recipient) best."
+        },
+        {
+          "q": "Do I need to buy gel pads or refills?",
+          "a": "No. There are no consumables, gels or refills to buy — just charge it and use it again and again."
+        },
+        {
+          "q": "Where can I use it besides my neck?",
+          "a": "It's also popular for shoulders, upper back, calves and forearms — anywhere a muscle feels tight."
+        },
+        {
+          "q": "How long does a charge last?",
+          "a": "Battery life depends on the intensity and mode you use. Recharge any time via the included USB cable."
+        },
+        {
+          "q": "Is it safe to use every day?",
+          "a": "Yes, it's designed for everyday use at a safe low voltage. Start on the lowest intensity and increase gradually to find what's comfortable for you."
+        },
+        {
+          "q": "How long does delivery take?",
+          "a": "Orders are dispatched within 2 to 3 business days and usually arrive in 8 to 15 business days, with tracking. Delivery is free."
+        },
+        {
+          "q": "What if I don't love it?",
+          "a": "Try it risk-free with our 30-day money-back guarantee. Email orders@trendycatch.us and we'll help you with a return."
+        },
+        {
+          "q": "Is it safe for everyone?",
+          "a": "Don't use it on broken or irritated skin, near the eyes, or if you have a pacemaker or other implanted medical device. If you're pregnant or have a medical condition, check with your doctor first."
+        }
+      ],
+      "featuresTitle": "Relief that goes wherever tension builds",
+      "featuresIntro": "No appointment, no cord, no waiting — just targeted pulse massage whenever your neck and shoulders need it.",
+      "howTitle": "Easy as 1, 2, 3",
+      "compare": {
+        "title": "Pulse massager vs. the old ways to ease neck tension",
+        "intro": "Why people are reaching for pulse massage over the usual fixes.",
+        "columns": ["Pulse neck massager", "Manual self-massage", "Hot towel / heat pack"],
+        "rows": [
+          ["Targeted pulse-massage action", "✓", "✗ hands tire fast", "✗ heat only"],
+          ["Adjustable intensity levels", "✓ dial it in", "✗ hard to control", "✗"],
+          ["Cordless & reusable, no refills", "✓", "✓", "Sometimes"],
+          ["Works on neck, shoulders, back & forearms", "✓", "✓ if you can reach it", "✓"],
+          ["Ready in seconds, no setup", "✓", "✓", "✗ needs heating first"]
+        ]
+      },
+      "colours": {
+        "title": "Pick your design",
+        "intro": "Two sleek designs, same soothing pulse-massage relief.",
+        "items": [
+          {
+            "label": "White",
+            "sku": "WHITE",
+            "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sc3ebab15495a44d894ff7de0b699b35cE.jpg"
+          },
+          {
+            "label": "F30",
+            "sku": "F30",
+            "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sc05c624422fb4aed99eface905f75c31O.jpg"
+          }
+        ]
+      },
+      "specs": [
+        ["Type", "Electric pulse neck & shoulder massager"],
+        ["Massage action", "Electric pulse (not plain vibration)"],
+        ["Controls", "+ / − intensity, multiple modes"],
+        ["Power", "Rechargeable, direct current"],
+        ["Voltage", "Under 50V AC (low-voltage, everyday-safe)"],
+        ["Material", "ABS"],
+        ["Charging", "USB (cable included)"],
+        ["Best for", "Neck, shoulders, upper back, forearms"],
+        ["Design options", "White, F30"],
+        ["In the box", "Massager, USB charging cable, user manual"]
+      ],
+      "closingTitle": "Give your neck the relief it's been asking for",
+      "closingSub": "Cordless pulse massage in two designs, delivered free."
+    },
+    "saleTimerHours": 72
   }
 ]
