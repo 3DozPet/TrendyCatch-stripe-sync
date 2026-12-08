@@ -5318,5 +5318,275 @@
       "closingSub": "Cordless pulse massage in two designs, delivered free."
     },
     "saleTimerHours": 72
+  },
+  {
+    "id": "pneumatic-leg-massager",
+    "title": "Air Compression Leg & Foot Massager",
+    "hook": "Cordless-feel air compression boots that knead and squeeze tired feet, calves and thighs — three massage modes with adjustable intensity, for relief at home after a long day on your feet.",
+    "images": [
+      "https://ae-pic-a1.aliexpress-media.com/kf/Ae49539f6bce64a3abaa288ac9389671dE.png",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S172d7f70806047609af8ff4e62b97810A.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S5bc27930af2c41f18a22dbae0284a1e1V.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S867a8a34503c417eb4ed13f45e5bf5b58.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S9cd86d7e0200410e9434acaa2d28e061b.png",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S9f4dd84aab1c4fd5a0f3d626c5746039f.jpg"
+    ],
+    "variant": "Short (knee-length)",
+    "variants": [
+      {
+        "label": "Short (knee-length)",
+        "sku": "LEG-MASSAGER-SHORT",
+        "prices": {
+          "AU": 149.95,
+          "CA": 149.95,
+          "NZ": 174.95,
+          "US": 149.95,
+          "EU": 159.95
+        },
+        "compareAt": {
+          "AU": 399.95,
+          "CA": 399.95,
+          "NZ": 449.95,
+          "US": 349.95,
+          "EU": 379.95
+        }
+      },
+      {
+        "label": "Long (full-leg)",
+        "sku": "LEG-MASSAGER-LONG",
+        "prices": {
+          "AU": 149.95,
+          "CA": 149.95,
+          "NZ": 174.95,
+          "US": 149.95,
+          "EU": 159.95
+        },
+        "compareAt": {
+          "AU": 399.95,
+          "CA": 399.95,
+          "NZ": 449.95,
+          "US": 349.95,
+          "EU": 379.95
+        }
+      }
+    ],
+    "prices": {
+      "AU": 149.95,
+      "CA": 149.95,
+      "NZ": 174.95,
+      "US": 149.95,
+      "EU": 159.95
+    },
+    "compareAt": {
+      "AU": 399.95,
+      "CA": 399.95,
+      "NZ": 449.95,
+      "US": 349.95,
+      "EU": 379.95
+    },
+    "detail": {
+      "eyebrow": "AIR COMPRESSION · FEET, CALVES & THIGHS",
+      "bullets": [
+        "3-in-1 air compression massage: kneading, squeezing and full-leg care, like real hands working out tension",
+        "3 intensity levels and 3 massage modes, switched with one button",
+        "Clear smart display with simple one-button control — easy for anyone, including parents and grandparents",
+        "Breathable, durable zip-up wraps that are easy to put on and take off, for extended comfortable wear",
+        "Automatic 15-minute shut-off timer built in for safe, worry-free use",
+        "Universal 100–240V voltage, so it works worldwide — just pick the right plug for your country"
+      ],
+      "features": [
+        {
+          "icon": "🦵",
+          "title": "Full-leg air compression",
+          "text": "Multi-chamber airbags inflate and release in sequence across the feet, calves and thighs, simulating a real hands-on massage from the ground up."
+        },
+        {
+          "icon": "🎛️",
+          "title": "3 modes, 3 intensity levels",
+          "text": "Choose kneading, squeezing or full-leg care, then dial the pressure up or down to exactly how firm you like it."
+        },
+        {
+          "icon": "🖥️",
+          "title": "Smart display, one-button control",
+          "text": "A clear indicator panel shows your mode and intensity at a glance — simple enough for the whole family to use."
+        },
+        {
+          "icon": "🧵",
+          "title": "Breathable, comfortable wraps",
+          "text": "Soft, durable fabric with an easy zip design, built to fit a wide range of leg shapes for longer, more comfortable sessions."
+        },
+        {
+          "icon": "⏱️",
+          "title": "Auto shut-off timer",
+          "text": "Each session runs for 15 minutes and switches off automatically, so you can relax without watching the clock."
+        },
+        {
+          "icon": "🌍",
+          "title": "Works anywhere",
+          "text": "Universal 100–240V input accepts power worldwide — just pick the AU, US, UK or EU plug that matches where you live."
+        }
+      ],
+      "howItWorks": [
+        {
+          "title": "Step in & zip up",
+          "text": "Slide your legs into the wraps and zip them up — the flexible fit works for a wide range of leg shapes."
+        },
+        {
+          "title": "Pick your mode",
+          "text": "Use the one-button remote to choose kneading, squeezing or full-leg care, then set your intensity level."
+        },
+        {
+          "title": "Relax for 15 minutes",
+          "text": "Sit back while the air chambers massage your feet, calves and thighs. The timer switches off automatically when your session ends."
+        }
+      ],
+      "faq": [
+        {
+          "q": "What's the difference between Short and Long?",
+          "a": "Short covers the foot and calf (up to about 45cm) and suits any height. Long covers the full leg to the thigh (up to about 80cm) and is recommended for most adult heights. Pick whichever fits the coverage you want."
+        },
+        {
+          "q": "Does it come with a remote?",
+          "a": "Yes — a simple handheld remote controls the massage mode and intensity, so you don't have to reach for the unit itself."
+        },
+        {
+          "q": "How long does each session last?",
+          "a": "Sessions run for 15 minutes with an automatic shut-off, so you never have to remember to switch it off yourself. You can start another session right after if you'd like more time."
+        },
+        {
+          "q": "Is it adjustable for different leg sizes?",
+          "a": "Yes. The wraps use an easy zip design and are built to comfortably fit a wide range of leg shapes and sizes."
+        },
+        {
+          "q": "Is it safe to use every day?",
+          "a": "Yes, it's designed for regular home use. Start on the lowest intensity and increase gradually to find what feels comfortable for you."
+        },
+        {
+          "q": "Which plug do I need?",
+          "a": "Choose AU, US, UK or EU at checkout to match your country's power outlets. The unit itself runs on universal 100–240V, so it works safely in every region."
+        },
+        {
+          "q": "How long does delivery take?",
+          "a": "Orders are dispatched within 2 to 3 business days and usually arrive in 8 to 15 business days, with tracking. Delivery is free."
+        },
+        {
+          "q": "What if I don't love it?",
+          "a": "Try it risk-free with our 30-day money-back guarantee. Email orders@trendycatch.us and we'll help you with a return."
+        },
+        {
+          "q": "Is it safe for everyone?",
+          "a": "Start on the lowest intensity and don't fall asleep while wearing it. Don't use it over broken or irritated skin. If you're pregnant, have a circulatory condition (such as varicose veins or a history of blood clots), or any other medical condition, check with your doctor before use."
+        },
+        {
+          "q": "How do I clean it?",
+          "a": "Switch off and unplug first. Wipe the wraps gently with a slightly damp cloth. Don't submerge them in water or put them in the washing machine."
+        }
+      ],
+      "featuresTitle": "Why your legs will thank you",
+      "featuresIntro": "No salon booking, no sore hands from self-massage — just sit back and let the air compression do the work.",
+      "howTitle": "Easy as 1, 2, 3",
+      "compare": {
+        "title": "Air compression massager vs. the old ways to ease tired legs",
+        "intro": "Why people are switching to air compression over the usual fixes.",
+        "columns": [
+          "Air compression massager",
+          "Manual self-massage",
+          "Salon leg massage"
+        ],
+        "rows": [
+          [
+            "Full-leg coverage: feet, calves & thighs",
+            "✓",
+            "✗ hard to reach",
+            "✓"
+          ],
+          [
+            "3 modes & 3 intensity levels, one button",
+            "✓",
+            "✗ hard to control",
+            "Depends on therapist"
+          ],
+          [
+            "Use at home, any time",
+            "✓",
+            "✓",
+            "✗ needs a booking"
+          ],
+          [
+            "No ongoing cost after purchase",
+            "✓",
+            "✓",
+            "✗ pay per visit"
+          ],
+          [
+            "Automatic safety shut-off",
+            "✓",
+            "—",
+            "—"
+          ]
+        ]
+      },
+      "colours": {
+        "title": "Pick your coverage",
+        "intro": "Both use the same air compression technology and remote control.",
+        "items": [
+          {
+            "label": "Short (knee-length)",
+            "sku": "LEG-MASSAGER-SHORT",
+            "image": "https://ae-pic-a1.aliexpress-media.com/kf/A19c0c2607ce3472482db43c13aab2ff0W.png"
+          },
+          {
+            "label": "Long (full-leg)",
+            "sku": "LEG-MASSAGER-LONG",
+            "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sb374f306811b4de9981e32a6970af127E.jpg"
+          }
+        ]
+      },
+      "specs": [
+        [
+          "Massage type",
+          "Air compression (pneumatic), 3-in-1: kneading, squeezing, full-leg"
+        ],
+        [
+          "Coverage",
+          "Short: feet & calves (up to ~45cm). Long: full leg to thigh (up to ~80cm)"
+        ],
+        [
+          "Intensity levels",
+          "3 levels, adjustable"
+        ],
+        [
+          "Controls",
+          "Smart display, one-button mode control, handheld remote"
+        ],
+        [
+          "Auto timer",
+          "15 minutes, automatic shut-off"
+        ],
+        [
+          "Input voltage",
+          "100–240V, 50–60Hz (universal, works worldwide)"
+        ],
+        [
+          "Output",
+          "DC12V, 2A"
+        ],
+        [
+          "Material",
+          "Breathable fabric wrap with zip closure"
+        ],
+        [
+          "Plug options",
+          "AU, US, UK, EU"
+        ],
+        [
+          "In the box",
+          "Leg massager wraps, remote control, power adapter, user manual"
+        ]
+      ],
+      "closingTitle": "Give your legs the relief they've been asking for",
+      "closingSub": "Air compression massage for feet, calves and thighs, delivered free."
+    },
+    "saleTimerHours": 72
   }
 ]
