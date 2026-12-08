@@ -4995,5 +4995,137 @@
       "closingTitle": "Give your back ten quiet minutes",
       "closingSub": "Mat and pillow set, five colours, delivered free."
     }
+  },
+  {
+    "id": "rc-electric-paper-airplane-kit",
+    "title": "Remote Control Paper Airplane Electric Power Kit — Foldable DIY Flyer",
+    "hook": "Clip this motor onto any folded paper plane and it takes off — remote-controlled, dual-propeller flight from a sheet of paper.",
+    "images": [
+      "/images/rc-paper-airplane-1.jpg",
+      "/images/rc-paper-airplane-2.jpg",
+      "/images/rc-paper-airplane-3.jpg",
+      "/images/rc-paper-airplane-4.jpg",
+      "/images/rc-paper-airplane-5.jpg",
+      "/images/rc-paper-airplane-6.jpg",
+      "/images/rc-paper-airplane-7.jpg"
+    ],
+    "variant": "Aircraft skeleton frame kit",
+    "variants": [],
+    "prices": {
+      "AU": 39.95,
+      "CA": 39.95,
+      "NZ": 44.95,
+      "US": 29.95
+    },
+    "detail": {
+      "eyebrow": "DIY ELECTRIC FLYER · FOLDABLE KIT",
+      "bullets": [
+        "Turns any folded paper plane into a powered, remote-controlled flyer",
+        "Foldable, reusable motor frame clips onto countless paper plane shapes",
+        "2.4GHz remote control for long-range, stable steering",
+        "Ultra-lightweight build (around 20g) with rechargeable battery and USB cable included"
+      ],
+      "features": [
+        {
+          "icon": "✈️",
+          "title": "One frame, endless planes",
+          "text": "Fold a plane out of ordinary paper, clip on the lightweight motor-and-propeller frame, and it's ready to fly — swap in a new fold any time you want a different shape or style."
+        },
+        {
+          "icon": "🎮",
+          "title": "2.4GHz remote control",
+          "text": "Steer, power on and fly from a handheld 2.4GHz remote, built for long-range, stable flight outdoors."
+        },
+        {
+          "icon": "🔋",
+          "title": "Rechargeable & ready",
+          "text": "A rechargeable lithium battery and USB charging cable are included, so it's ready to go again between flights."
+        },
+        {
+          "icon": "🪽",
+          "title": "Dual propeller power",
+          "text": "Twin propellers balance thrust across the frame for a steadier, more controlled flight than a plain paper plane."
+        },
+        {
+          "icon": "🪶",
+          "title": "Ultra-light build",
+          "text": "At around 20g, the frame keeps the whole plane light enough for easy outdoor flying."
+        }
+      ],
+      "faq": [
+        {
+          "q": "What's included in the kit?",
+          "a": "The motor-and-propeller frame, a 2.4GHz remote control, USB charging cable, rechargeable battery, a small screwdriver and tape, plus a landing-gear stand."
+        },
+        {
+          "q": "Do I need to fold my own paper plane?",
+          "a": "Yes — any standard sheet of paper works. The kit's frame is designed to clip onto a folded paper plane, so you can experiment with different folds and shapes."
+        },
+        {
+          "q": "Is it easy to put together?",
+          "a": "The frame comes mostly pre-built — you'll fold the paper plane, clip the frame on with the included screwdriver and tape, and charge the battery before your first flight."
+        },
+        {
+          "q": "Who is this suitable for?",
+          "a": "It's best suited to ages 8+ flying outdoors with adult supervision, given the spinning propellers and lithium battery."
+        },
+        {
+          "q": "Where should I fly it?",
+          "a": "An open outdoor space away from roads, power lines and crowds, as with any remote-control flyer."
+        },
+        {
+          "q": "How long does delivery take?",
+          "a": "Orders are usually dispatched within 1 to 3 business days and arrive in roughly 8 to 18 business days depending on your country, with tracking. Shipping is free."
+        },
+        {
+          "q": "What if I don't love it?",
+          "a": "You can request a return within 30 days of receiving it if it's unused and in its original packaging. Email orders@trendycatch.us with your order number."
+        }
+      ],
+      "featuresTitle": "A motor that turns paper into a real flyer",
+      "featuresIntro": "Clip it onto any folded paper plane, charge it up, and take off — powered and remote-controlled.",
+      "howItWorks": [
+        {
+          "title": "Fold your plane",
+          "text": "Fold a paper airplane from any standard sheet of paper — the included guide shows a few shapes to try."
+        },
+        {
+          "title": "Clip on the frame",
+          "text": "Attach the lightweight motor-and-propeller frame to the body of your folded plane using the included screwdriver and tape."
+        },
+        {
+          "title": "Charge and fly",
+          "text": "Charge the battery via USB, power on, and take off outdoors with the 2.4GHz remote control."
+        }
+      ],
+      "specs": [
+        [
+          "Power",
+          "Electric motor, rechargeable lithium battery"
+        ],
+        [
+          "Control",
+          "2.4GHz remote control"
+        ],
+        [
+          "Frame weight",
+          "~20g"
+        ],
+        [
+          "Takeoff weight",
+          "~250g"
+        ],
+        [
+          "In the box",
+          "Motor-and-propeller frame, remote control, USB charging cable, battery, screwdriver, tape, landing-gear stand"
+        ],
+        [
+          "Recommended use",
+          "Outdoor, ages 8+ with adult supervision"
+        ]
+      ],
+      "closingTitle": "Turn paper into flight",
+      "closingSub": "Foldable DIY electric paper airplane kit, delivered free."
+    }
   }
 ]
