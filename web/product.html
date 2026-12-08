@@ -495,7 +495,7 @@
     <div class="pdp-top">
       <div class="gallery">
         <div class="badges" id="badges"></div>
-        <div class="main-img" id="mainImgWrap"><img id="mainImg" src="" alt="" /></div>
+        <div class="main-img" id="mainImgWrap"><img id="mainImg" src="" alt="" /><video id="mainVideo" style="display:none;width:100%;height:100%;object-fit:cover;" controls playsinline></video></div>
         <div class="thumbs" id="thumbs" style="display:none;"></div>
         <div class="photo-grid" id="photoGrid" style="display:none;"></div>
       </div>
@@ -1249,21 +1249,44 @@ function renderProduct() {
   const mainImgWrap = document.getElementById("mainImgWrap");
   const photoGrid = document.getElementById("photoGrid");
   const thumbs = document.getElementById("thumbs");
+  const mainVideo = document.getElementById("mainVideo");
+  const hasVideo = !!product.video;
   if (images.length > 1 && detail.galleryStyle !== "grid") {
     const mainImg = document.getElementById("mainImg");
+    // Video, when present, is item 0 in the thumbnail row; image indices in
+    // showImage/showProductImage are offset by 1 so existing callers (the
+    // lightbox "next/prev" arrows) keep working against the images array.
     const showImage = (i) => {
+      mainVideo.pause();
+      mainVideo.style.display = "none";
+      mainImg.style.display = "";
       mainImg.src = images[i];
       mainImg.alt = `${product.title} photo ${i + 1}`;
-      thumbs.querySelectorAll("button").forEach((b, j) => b.classList.toggle("selected", j === i));
+      thumbs.querySelectorAll("button").forEach((b, j) => b.classList.toggle("selected", j === (hasVideo ? i + 1 : i)));
+    };
+    const showVideo = () => {
+      mainImg.style.display = "none";
+      mainVideo.style.display = "";
+      if (mainVideo.src !== product.video) mainVideo.src = product.video;
+      mainVideo.play().catch(() => {});
+      thumbs.querySelectorAll("button").forEach((b, j) => b.classList.toggle("selected", j === 0));
     };
     mainImgWrap.style.display = "";
     photoGrid.style.display = "none";
     thumbs.style.display = "";
-    thumbs.innerHTML = images.map((src, i) => `<button type="button" aria-label="Show photo ${i + 1}"><img src="${src}" alt="" loading="lazy" /></button>`).join("");
-    thumbs.querySelectorAll("button").forEach((b, i) => b.addEventListener("click", () => showImage(i)));
-    mainImgWrap.addEventListener("click", () => openLightbox(mainImg.src, mainImg.alt));
+    const videoThumb = hasVideo
+      ? `<button type="button" aria-label="Play product video" class="video-thumb" style="position:relative;"><img src="${images[0]}" alt="" loading="lazy" /><span aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.4em;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);">▶</span></button>`
+      : "";
+    thumbs.innerHTML = videoThumb + images.map((src, i) => `<button type="button" aria-label="Show photo ${i + 1}"><img src="${src}" alt="" loading="lazy" /></button>`).join("");
+    const thumbButtons = thumbs.querySelectorAll("button");
+    thumbButtons.forEach((b, j) => {
+      if (hasVideo && j === 0) { b.addEventListener("click", showVideo); return; }
+      const i = hasVideo ? j - 1 : j;
+      b.addEventListener("click", () => showImage(i));
+    });
+    mainImgWrap.addEventListener("click", () => { if (mainVideo.style.display === "none") openLightbox(mainImg.src, mainImg.alt); });
     showProductImage = showImage;
-    showImage(0);
+    if (hasVideo) showVideo(); else showImage(0);
   } else if (images.length > 1) {
     mainImgWrap.style.display = "none";
     photoGrid.style.display = "";
