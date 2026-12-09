@@ -2207,43 +2207,12 @@ async function copyTrackingLinkFor(number, statusEl) {
   try { await navigator.clipboard.writeText(link); if (statusEl) statusEl.textContent = 'Link copied'; }
   catch { if (statusEl) statusEl.textContent = link; }
 }
-// ---- "You might also like" cross-sell — a few random products dropped
-// into the auto-filled shipped-notice email (plain text: admin-inbox-reply
-// only sends text, so this is names + prices + links, not images). Loaded
-// once and cached; falls back to an empty list (block just doesn't appear)
-// if products.json is slow or unreachable.
-let crossSellProductsCache = null;
-async function loadCrossSellProducts() {
-  if (crossSellProductsCache) return crossSellProductsCache;
-  try {
-    const res = await fetch('/products.json', { cache: 'no-store' });
-    const data = res.ok ? await res.json() : [];
-    crossSellProductsCache = Array.isArray(data) ? data.filter((p) => p && p.id && p.title && p.prices) : [];
-  } catch { crossSellProductsCache = []; }
-  return crossSellProductsCache;
-}
-const CURRENCY_TO_COUNTRY = { AUD: 'AU', CAD: 'CA', NZD: 'NZ', USD: 'US', EUR: 'EU' };
-function crossSellPrice(product, currency) {
-  const country = CURRENCY_TO_COUNTRY[(currency || '').toUpperCase()] || 'AU';
-  const price = product.prices[country] ?? product.prices.AU;
-  return typeof price === 'number' ? `${country} ${price.toFixed(2)}` : '';
-}
-// Picks 3 random products (excluding anything already in the order) and
-// renders a short text block to tack onto the end of a customer email.
-function crossSellBlock(products, order) {
-  const excludeIds = new Set((order.items || []).map((it) => it.product_id || it.id).filter(Boolean));
-  const pool = products.filter((p) => !excludeIds.has(p.id));
-  const picks = [];
-  const used = new Set();
-  while (picks.length < 3 && picks.length < pool.length) {
-    const p = pool[Math.floor(Math.random() * pool.length)];
-    if (used.has(p.id)) continue;
-    used.add(p.id); picks.push(p);
-  }
-  if (!picks.length) return '';
-  const lines = picks.map((p) => `• ${p.title} — ${crossSellPrice(p, order.currency)}\n  https://trendycatch.us/product.html?id=${encodeURIComponent(p.id)}`);
-  return `\n\nWhile you wait, a few things other customers have loved:\n${lines.join('\n')}`;
-}
+// Note: the real "you might also like" cross-sell (with product photos and
+// a Shop now button) lives in the automatic shipped-notice email that goes
+// out on its own when a tracking number is saved (web/functions/_lib/
+// order-email.ts) — that one's real HTML, so it can show images. This
+// manual compose box only ever sends plain text (admin-inbox-reply.ts), so
+// it stays a short personal note rather than duplicating that block here.
 // Shared "Shipment tracking" box — same visual stepper customers see on the
 // public tracker, fed from the order's own tracking_number. Used by both the
 // inline order card and the order detail modal so every view matches.
@@ -2392,8 +2361,6 @@ function odSection(parent, title) {
 
 function openOrderDetailModal(order, items) {
   const modal = document.getElementById('orderDetailModal');
-  let crossSellProducts = [];
-  loadCrossSellProducts().then((p) => { crossSellProducts = p; });
   const total = Number(order.total_minor || 0) / 100;
   document.getElementById('odTitle').textContent = `${orderNumberLabel(order.order_number) || 'Order'} · ${order.customer_name || 'Customer'}`;
   document.getElementById('odSubtitle').textContent = `${order.currency} ${total.toFixed(2)} · ${timeAgo(order.created_at)}`;
@@ -2606,7 +2573,7 @@ function openOrderDetailModal(order, items) {
     if (subjInput && bodyText && !composeEdited && number.value.trim()) {
       const firstName = (order.customer_name || '').trim().split(/\s+/)[0] || 'there';
       subjInput.value = 'Your TrendyCatch order has shipped!';
-      bodyText.value = `Hi ${firstName},\n\nGreat news — your order is on its way! You can track its progress here:\n${customerTrackingLink(number.value)}\n\nThanks for shopping with TrendyCatch!${crossSellBlock(crossSellProducts, order)}`;
+      bodyText.value = `Hi ${firstName},\n\nGreat news — your order is on its way! You can track its progress here:\n${customerTrackingLink(number.value)}\n\nThanks for shopping with TrendyCatch!`;
     }
   });
   const copyLinkBtn = orderElement('button', 'Copy tracking link for customer'); copyLinkBtn.type = 'button'; copyLinkBtn.className = 'header-btn'; copyLinkBtn.style.marginLeft = '8px';
