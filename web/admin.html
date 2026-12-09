@@ -95,6 +95,8 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .header-btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
 .header-btn:active { transform:translateY(1px); }
 .header-btn:disabled { opacity:.55; cursor:default; }
+.header-btn.danger-btn { color:var(--danger); border-color:rgba(211,58,58,.3); }
+.header-btn.danger-btn:hover { background:var(--danger); border-color:var(--danger); color:#fff; }
 
 /* ---- Stat cards / breakdown cards ---- */
 .summary, main { max-width:1200px; padding:0; margin:0 auto; }
@@ -2492,6 +2494,29 @@ function buildItemsRow(items) {
   return wrap;
 }
 
+// Permanently deletes an order (and its items/events) via /admin-delete-order,
+// after a confirm() dialog — there's no undo. Shared by the inline order card
+// (Order history + Customers nested list) and the order detail modal's own
+// delete button. Every inline card showing this order id is removed from the
+// DOM on success, not just the one that was clicked; `statusEl`, if given,
+// shows errors inline instead of alert(); `onSuccess`, if given, runs after
+// the DOM cleanup (e.g. closing the modal the delete was triggered from).
+async function deleteOrder(order, statusEl, onSuccess) {
+  const label = `${order.customer_name || 'this customer'}'s ${order.currency || ''} ${(Number(order.total_minor || 0) / 100).toFixed(2)} order`;
+  if (!confirm(`Permanently delete ${label}?\n\nThis removes it from Order history and Customers entirely — there's no restore button. The underlying Stripe payment is untouched.`)) return;
+  try {
+    const r = await fetch('/admin-delete-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id }) });
+    const d = await r.json().catch(() => ({}));
+    if (reloadIfUnauthorized(r.status)) return;
+    if (!r.ok) throw new Error(d.error || 'Unable to delete order');
+    document.querySelectorAll(`.history-order[data-order-id="${CSS.escape(order.id)}"]`).forEach((el) => el.remove());
+    if (onSuccess) onSuccess();
+  } catch (err) {
+    if (statusEl) statusEl.textContent = err.message || 'Unable to delete order';
+    else alert(err.message || 'Unable to delete order');
+  }
+}
+
 // Builds one order's expandable detail block: full customer/address detail, a
 // "Send order confirmation" action, and the fulfilment form (tracking number
 // and a tracking link auto-filled from 17TRACK). Shared by the Order history
@@ -2529,7 +2554,9 @@ function buildOrderEntry(order, items, opts) {
     } catch(err) { confirmStatus.textContent=err.message || 'Unable to send confirmation email'; }
     finally { confirmBtn.disabled=false; }
   });
-  confirmRow.append(confirmBtn, confirmStatus); entry.append(confirmRow);
+  const deleteBtn=orderElement('button','Delete order'); deleteBtn.type='button'; deleteBtn.className='header-btn danger-btn'; deleteBtn.style.marginLeft='8px';
+  deleteBtn.addEventListener('click', () => deleteOrder(order, confirmStatus));
+  confirmRow.append(confirmBtn, confirmStatus, deleteBtn); entry.append(confirmRow);
 
   const form=orderElement('form',null,'history-form'); const label=orderElement('label','Fulfilment'); const select=document.createElement('select'); select.name='status';
   for (const value of ['unfulfilled','fulfilled']) { const opt=orderElement('option',value==='fulfilled' ? 'Fulfilled' : 'Unfulfilled'); opt.value=value; opt.selected=value===order.fulfillment_status; select.append(opt); } label.append(select); form.append(label);
@@ -2577,6 +2604,10 @@ function openOrderDetailModal(order, items) {
   // Badges
   const badges = orderElement('div', null, 'od-badges');
   badges.append(statusBadgeEl(paymentBadgeInfo(order)), statusBadgeEl(lifecycleBadgeInfo(order)));
+  const odDeleteBtn = orderElement('button', 'Delete order'); odDeleteBtn.type = 'button'; odDeleteBtn.className = 'header-btn danger-btn'; odDeleteBtn.style.marginLeft = 'auto';
+  odDeleteBtn.addEventListener('click', () => deleteOrder(order, null, closeOrderDetailModal));
+  badges.append(odDeleteBtn);
+  badges.style.display = 'flex'; badges.style.alignItems = 'center';
   body.append(badges);
 
   // Customer & shipping
