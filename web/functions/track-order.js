@@ -13,7 +13,7 @@ export async function onRequestPost({ request, env }) {
     if(data.code!==0) return json({error:"Tracking is temporarily unavailable. Please try again later."},503);
     const shipments=Array.isArray(data.data?.accepted)?data.data.accepted:[];
     if(!shipments.length) return json({message:"No tracking updates found. Check your number or contact us for help.",updates:[]});
-    const labels={Arrival:"Arrived in destination country",AvailableForPickup:"Available for pickup",OutForDelivery:"Out for delivery",Delivered:"Delivered"};
+    const labels={Arrival:"Received by courier",AvailableForPickup:"Available for pickup",OutForDelivery:"Out for delivery",Delivered:"Delivered"};
     const updates=[];
     for(const s of shipments){
       const milestones=s?.track_info?.time_metrics?.milestone;

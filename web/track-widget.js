@@ -13,7 +13,7 @@
   var STAGES = [
     { key: "Placed", label: "Order placed" },
     { key: "Shipped", label: "Shipped" },
-    { key: "Arrival", label: "Arrived in your country" },
+    { key: "Arrival", label: "Received by courier" },
     { key: "OutForDelivery", label: "Out for delivery" },
     { key: "Delivered", label: "Delivered" },
   ];
@@ -42,6 +42,7 @@
       ".tcw-line.tcw-done{background:#16a34a}" +
       ".tcw-label{font-size:11px;line-height:1.3;color:#6e6480;max-width:78px;margin:0 auto}" +
       ".tcw-step:first-child .tcw-label,.tcw-step:last-child .tcw-label{max-width:none}" +
+      ".tcw-label.tcw-done{color:#16a34a}" +
       ".tcw-label.tcw-current{color:#16a34a;font-weight:700}" +
       ".tcw-note{font-size:13px;color:#2b2230;background:#f1eaff;border-radius:10px;padding:10px 12px;margin-top:14px}" +
       ".tcw-history{margin-top:14px;font-size:12.5px;color:#6e6480}" +
@@ -98,7 +99,7 @@
       step.appendChild(dot);
 
       var label = document.createElement("div");
-      label.className = "tcw-label" + (i === reached ? " tcw-current" : "");
+      label.className = "tcw-label" + (i < reached ? " tcw-done" : i === reached ? " tcw-current" : "");
       label.textContent = stage.label;
       step.appendChild(label);
 
@@ -110,7 +111,7 @@
     note.className = "tcw-note";
     note.textContent =
       reached === 1
-        ? "Your order is on its way. We'll show more detail here as soon as it reaches your country."
+        ? "Your order is on its way. We'll show more detail here as soon as it's with the local courier."
         : reached === STAGES.length - 1
           ? "Delivered — thanks for shopping with us!"
           : result.message || "Latest delivery update";
