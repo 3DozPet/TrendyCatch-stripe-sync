@@ -31,7 +31,63 @@ function orderDisplayId(order: Record<string, unknown>): string {
   return Number.isFinite(n) && n > 0 ? 'TC-' + String(n).padStart(6, '0') : String(order.id)
 }
 
-function buildEmailHtml(order: Record<string, unknown>, items: Array<Record<string, unknown>>, kind: OrderEmailKind): string {
+// Country key products.json prices are keyed by, per order currency.
+const CURRENCY_TO_COUNTRY: Record<string, string> = { AUD: 'AU', CAD: 'CA', NZD: 'NZ', USD: 'US', EUR: 'EU' }
+
+interface CrossSellProduct {
+  id: string
+  title: string
+  images?: string[]
+  prices?: Record<string, number>
+}
+
+// "You might also like" block for the shipped-notice email: 3 random
+// products (excluding anything already in this order), each with a real
+// photo, its price in the order's own currency, and a "Shop now" link to
+// the product page. Best-effort — if products.json can't be fetched this
+// just returns '' and the email goes out without the block.
+async function buildCrossSellHtml(order: Record<string, unknown>, excludeIds: Set<string>): Promise<string> {
+  let products: CrossSellProduct[]
+  try {
+    const res = await fetch('https://trendycatch.us/products.json')
+    if (!res.ok) return ''
+    const data = await res.json()
+    products = Array.isArray(data) ? data : []
+  } catch {
+    return ''
+  }
+  const pool = products.filter((p) => p && p.id && p.title && p.images?.[0] && p.prices && !excludeIds.has(p.id))
+  if (!pool.length) return ''
+  const picks: CrossSellProduct[] = []
+  const used = new Set<string>()
+  while (picks.length < 3 && picks.length < pool.length) {
+    const p = pool[Math.floor(Math.random() * pool.length)]
+    if (used.has(p.id)) continue
+    used.add(p.id); picks.push(p)
+  }
+  const country = CURRENCY_TO_COUNTRY[String(order.currency || 'AUD').toUpperCase()] || 'AU'
+  const rows = picks.map((p) => {
+    const price = typeof p.prices![country] === 'number' ? p.prices![country] : p.prices!.AU
+    const priceLabel = typeof price === 'number' ? `${country} $${price.toFixed(2)}` : ''
+    const link = `https://trendycatch.us/product.html?id=${encodeURIComponent(p.id)}`
+    return `<tr>
+      <td style="padding:10px 0;border-top:1px solid #eee;" width="76">
+        <a href="${link}"><img src="${escapeHtml(p.images![0])}" width="72" height="72" alt="${escapeHtml(p.title)}" style="display:block;border-radius:8px;object-fit:cover;width:72px;height:72px;"></a>
+      </td>
+      <td style="padding:10px 0 10px 12px;border-top:1px solid #eee;vertical-align:middle;">
+        <div style="font-size:14px;color:#222;line-height:1.3;">${escapeHtml(p.title)}</div>
+        ${priceLabel ? `<div style="font-size:13px;color:#666;margin:2px 0 6px;">${escapeHtml(priceLabel)}</div>` : ''}
+        <a href="${link}" style="display:inline-block;font-size:13px;font-weight:bold;color:#fff;background:#5a3ec8;padding:6px 14px;border-radius:6px;text-decoration:none;">Shop now &rarr;</a>
+      </td>
+    </tr>`
+  }).join('')
+  return `<div style="margin-top:28px;">
+    <p style="font-weight:bold;margin-bottom:4px;">While you wait, you might also like:</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${rows}</table>
+  </div>`
+}
+
+async function buildEmailHtml(order: Record<string, unknown>, items: Array<Record<string, unknown>>, kind: OrderEmailKind): Promise<string> {
   const currency = String(order.currency || 'USD').toUpperCase()
   const total = (Number(order.total_minor || 0) / 100).toFixed(2)
   const itemRows = items.length
@@ -65,6 +121,16 @@ function buildEmailHtml(order: Record<string, unknown>, items: Array<Record<stri
     ? `Your order${order.customer_name ? ', ' + escapeHtml(String(order.customer_name)) : ''} is on its way!`
     : `Thanks for your order${order.customer_name ? ', ' + escapeHtml(String(order.customer_name)) : ''}!`
 
+  // Cross-sell only on the shipped email, not the order confirmation — a
+  // customer who's just paid doesn't need upsell copy in the same breath as
+  // their receipt, but one whose order is already on its way is in a good
+  // spot to be shown something else while they wait.
+  let crossSellHtml = ''
+  if (kind === 'shipped') {
+    const excludeIds = new Set(items.map((i) => String(i.product_id || '')).filter(Boolean))
+    crossSellHtml = await buildCrossSellHtml(order, excludeIds)
+  }
+
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#222;">
     <h2 style="margin-bottom:4px;">${heading}</h2>
     <p style="color:#666;margin-top:0;">Order ${escapeHtml(orderDisplayId(order))}${order.created_at ? ' · ' + escapeHtml(String(order.created_at)) : ''}</p>
@@ -73,6 +139,7 @@ function buildEmailHtml(order: Record<string, unknown>, items: Array<Record<stri
     ${addressHtml ? `<p><strong>Shipping to:</strong><br>${addressHtml}</p>` : ''}
     ${trackingHtml}
     <p style="margin-top:20px;"><a href="https://trendycatch.us/my-orders.html" style="color:#5a3ec8;font-weight:bold;text-decoration:none;">View all my orders &rarr;</a></p>
+    ${crossSellHtml}
     <p style="color:#666;font-size:13px;margin-top:24px;">Questions about your order? Just reply to this email — we're at support@trendycatch.us.</p>
   </div>`
 }
@@ -101,10 +168,10 @@ export async function sendOrderEmail(env: OrderEmailEnv, orderId: string, kind: 
   const customerEmail = order.customer_email
   if (!customerEmail || typeof customerEmail !== 'string') return { ok: false, skipped: true, error: 'This order has no customer email on file' }
 
-  const itemsResult = await env.ORDERS_DB.prepare('SELECT title, variant, quantity, unit_amount_minor FROM order_items WHERE order_id = ? ORDER BY id').bind(orderId).all()
+  const itemsResult = await env.ORDERS_DB.prepare('SELECT product_id, title, variant, quantity, unit_amount_minor FROM order_items WHERE order_id = ? ORDER BY id').bind(orderId).all()
   const items = (itemsResult.results || []) as Array<Record<string, unknown>>
 
-  const html = buildEmailHtml(order as Record<string, unknown>, items, kind)
+  const html = await buildEmailHtml(order as Record<string, unknown>, items, kind)
   const displayId = orderDisplayId(order as Record<string, unknown>)
   const subject = kind === 'shipped'
     ? `Your TrendyCatch order ${displayId} has shipped`
