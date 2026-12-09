@@ -2281,9 +2281,9 @@ function buildItemsRow(items) {
 }
 
 // Builds one order's expandable detail block: full customer/address detail, a
-// "Send order confirmation" action, and the fulfilment form (tracking number,
-// carrier, and a tracking link auto-filled from 17TRACK). Shared by the Order
-// history panel and by the Customers panel's per-customer order list.
+// "Send order confirmation" action, and the fulfilment form (tracking number
+// and a tracking link auto-filled from 17TRACK). Shared by the Order history
+// panel and by the Customers panel's per-customer order list.
 function buildOrderEntry(order, items, opts) {
   opts = opts || {};
   const entry=orderElement('details',null,'history-order');
@@ -2321,7 +2321,7 @@ function buildOrderEntry(order, items, opts) {
 
   const form=orderElement('form',null,'history-form'); const label=orderElement('label','Fulfilment'); const select=document.createElement('select'); select.name='status';
   for (const value of ['unfulfilled','fulfilled']) { const opt=orderElement('option',value==='fulfilled' ? 'Fulfilled' : 'Unfulfilled'); opt.value=value; opt.selected=value===order.fulfillment_status; select.append(opt); } label.append(select); form.append(label);
-  const number=formInput(form,'Tracking number','number',order.tracking_number); const carrier=formInput(form,'Carrier','carrier',order.tracking_carrier);
+  const number=formInput(form,'Tracking number','number',order.tracking_number);
   const url=formInput(form,'Tracking link (auto-filled from 17TRACK)','url',order.tracking_url,'url');
   let urlEdited = Boolean(order.tracking_url);
   url.addEventListener('input', () => { urlEdited = true; });
@@ -2333,9 +2333,9 @@ function buildOrderEntry(order, items, opts) {
   const button=orderElement('button','Save fulfilment'); button.type='submit'; form.append(button); const result=orderElement('span'); result.setAttribute('role','status'); form.append(result);
   form.addEventListener('submit',async e=>{e.preventDefault(); button.disabled=true; result.textContent='Saving…'; try {
       if (select.value==='fulfilled' && number.value.trim() && !url.value.trim()) url.value = trackLink17(number.value);
-      const r=await fetch('/admin-order-history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:order.id,status:select.value,trackingNumber:number.value,carrier:carrier.value,trackingUrl:url.value})}); const d=await r.json(); if(!r.ok) throw Error(d.error || 'Unable to save');
+      const r=await fetch('/admin-order-history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:order.id,status:select.value,trackingNumber:number.value,trackingUrl:url.value})}); const d=await r.json(); if(!r.ok) throw Error(d.error || 'Unable to save');
       result.textContent = d.email && d.email.sent ? 'Saved · shipping email sent' : (d.email && d.email.error ? `Saved (email not sent: ${d.email.error})` : 'Saved');
-      order.fulfillment_status=select.value; order.tracking_number=number.value; order.tracking_carrier=carrier.value; order.tracking_url=url.value;
+      order.fulfillment_status=select.value; order.tracking_number=number.value; order.tracking_url=url.value;
       const freshBadge = statusBadgeEl(lifecycleBadgeInfo(order)); summary.querySelector('.od-badge')?.replaceWith(freshBadge);
       refreshInlineTrackBox();
     } catch(err) { result.textContent=err.message || 'Unable to save'; } finally {button.disabled=false;} });
@@ -2379,7 +2379,6 @@ function openOrderDetailModal(order, items) {
   orderField(custSection, 'Shipping name', order.shipping_name);
   orderField(custSection, 'Shipping address', printableAddress(order.shipping_address_json));
   orderField(custSection, 'Billing address', printableAddress(order.billing_address_json));
-  if (order.tracking_number) orderField(custSection, 'Tracking number', order.tracking_number + (order.tracking_carrier ? ` (${order.tracking_carrier})` : ''));
   if (order.delivered_at) orderField(custSection, 'Delivered', timeAgo(order.delivered_at));
   if (order.return_status) orderField(custSection, 'Return', `${order.return_status.replace('_',' ')} · ${timeAgo(order.return_updated_at)}`);
 
@@ -2568,7 +2567,6 @@ function openOrderDetailModal(order, items) {
   for (const value of ['unfulfilled', 'fulfilled']) { const opt = orderElement('option', value === 'fulfilled' ? 'Fulfilled' : 'Unfulfilled'); opt.value = value; opt.selected = value === order.fulfillment_status; select.append(opt); }
   fLabel.append(select); form.append(fLabel);
   const number = formInput(form, 'Tracking number', 'number', order.tracking_number);
-  const carrier = formInput(form, 'Carrier', 'carrier', order.tracking_carrier);
   const url = formInput(form, 'Tracking link (auto-filled from 17TRACK)', 'url', order.tracking_url, 'url');
   let urlEdited = Boolean(order.tracking_url);
   url.addEventListener('input', () => { urlEdited = true; });
@@ -2591,10 +2589,10 @@ function openOrderDetailModal(order, items) {
     e.preventDefault(); saveBtn.disabled = true; fulfilResult.textContent = 'Saving…';
     try {
       if (select.value === 'fulfilled' && number.value.trim() && !url.value.trim()) url.value = trackLink17(number.value);
-      const r = await fetch('/admin-order-history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id, status: select.value, trackingNumber: number.value, carrier: carrier.value, trackingUrl: url.value }) });
+      const r = await fetch('/admin-order-history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id, status: select.value, trackingNumber: number.value, trackingUrl: url.value }) });
       const d = await r.json(); if (!r.ok) throw Error(d.error || 'Unable to save');
       fulfilResult.textContent = d.email && d.email.sent ? 'Saved · shipping email sent' : (d.email && d.email.error ? `Saved (email not sent: ${d.email.error})` : 'Saved');
-      order.fulfillment_status = select.value; order.tracking_number = number.value; order.tracking_carrier = carrier.value; order.tracking_url = url.value;
+      order.fulfillment_status = select.value; order.tracking_number = number.value; order.tracking_url = url.value;
       badgesRefresh(); refreshTrackBox();
     } catch (err) { fulfilResult.textContent = err.message || 'Unable to save'; } finally { saveBtn.disabled = false; }
   });
@@ -3402,7 +3400,6 @@ async function dismissOrderFromQueue(orderId, reason) {
 function renderTqFulfilForm(order) {
   return `<div class="tq-fulfil-form" data-order-id="${order.id}">
     <label class="edit-field">Tracking number<input type="text" class="tq-fulfil-number" /></label>
-    <label class="edit-field">Carrier<input type="text" class="tq-fulfil-carrier" /></label>
     <label class="edit-field url">Tracking link<input type="url" class="tq-fulfil-url" /></label>
     <button type="button" class="header-btn tq-fulfil-save-btn" data-order-id="${order.id}">Save &amp; mark fulfilled</button>
     <button type="button" class="cancel-btn tq-fulfil-cancel-btn" data-order-id="${order.id}">Cancel</button>
@@ -3416,7 +3413,6 @@ async function saveTqFulfil(btn, container) {
   if (!form) return;
   const statusEl = form.querySelector('.edit-status');
   const numberEl = form.querySelector('.tq-fulfil-number');
-  const carrierEl = form.querySelector('.tq-fulfil-carrier');
   const urlEl = form.querySelector('.tq-fulfil-url');
   if (numberEl.value.trim() && !urlEl.value.trim()) urlEl.value = trackLink17(numberEl.value);
   form.querySelectorAll('button').forEach((b) => (b.disabled = true));
@@ -3425,7 +3421,7 @@ async function saveTqFulfil(btn, container) {
     const res = await fetch('/admin-order-history', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: orderId, status: 'fulfilled', trackingNumber: numberEl.value, carrier: carrierEl.value, trackingUrl: urlEl.value }),
+      body: JSON.stringify({ id: orderId, status: 'fulfilled', trackingNumber: numberEl.value, trackingUrl: urlEl.value }),
     });
     const data = await res.json();
     if (!res.ok) {
