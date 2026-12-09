@@ -729,6 +729,34 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 .history-order summary { gap:10px; }
 .history-order summary .summary-text { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
+/* ---- Add order manually modal ---- */
+#manualOrderModal .modal-box { max-width:640px; }
+#manualOrderModal .modal-body { padding:18px 20px 22px; background:var(--surface); }
+.mo-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 12px; margin-bottom:14px; }
+.mo-grid.mo-grid-3 { grid-template-columns:1fr 1fr 1fr; }
+.mo-field { display:flex; flex-direction:column; gap:4px; }
+.mo-field.span-2 { grid-column:span 2; }
+.mo-field label { font-size:12px; color:var(--muted); }
+.mo-field input, .mo-field select { font:inherit; font-size:13.5px; padding:8px 10px; border:1px solid var(--border-strong); border-radius:8px; background:var(--surface); color:var(--ink); }
+.mo-field input:focus, .mo-field select:focus { outline:2px solid var(--accent-soft); border-color:var(--accent); }
+.mo-items h4 { margin:0 0 8px; font-size:12px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); }
+.mo-item-row { display:grid; grid-template-columns:2fr 1fr 70px 100px 32px; gap:8px; margin-bottom:8px; align-items:center; }
+.mo-item-row input { font:inherit; font-size:13.5px; padding:8px 10px; border:1px solid var(--border-strong); border-radius:8px; background:var(--surface); color:var(--ink); }
+.mo-item-remove { background:none; border:none; color:var(--muted); font-size:18px; line-height:1; cursor:pointer; padding:4px; }
+.mo-item-remove:hover { color:#c0392b; }
+.mo-add-item { background:var(--surface-2); border:1px solid var(--border-strong); color:var(--ink); font-weight:700; font-size:12.5px; padding:7px 12px; border-radius:8px; cursor:pointer; margin-bottom:14px; }
+.mo-add-item:hover { background:var(--surface); }
+.mo-actions { display:flex; align-items:center; gap:10px; }
+.mo-actions button[type="submit"] { background:var(--accent); color:#06281f; font-weight:800; font-size:13.5px; padding:9px 16px; border:none; border-radius:8px; cursor:pointer; }
+.mo-actions button[type="submit"]:hover { background:var(--accent-strong); }
+.mo-actions button[type="submit"]:disabled { opacity:.6; cursor:default; }
+.mo-actions span[role="status"] { font-size:12.5px; color:var(--muted); }
+@media (max-width:620px) {
+  .mo-grid, .mo-grid.mo-grid-3 { grid-template-columns:1fr; }
+  .mo-field.span-2 { grid-column:span 1; }
+  .mo-item-row { grid-template-columns:1fr 1fr; }
+}
+
 @media (max-width:760px) {
   .shell { display:block; }
   .side { display:flex; gap:4px; overflow:auto; padding:8px; position:sticky; top:60px; z-index:10; }
@@ -949,7 +977,9 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
         <h4 id="mailWinMessageLabel">Message</h4>
         <div class="mail-win-text" id="mailWinText"></div>
         <textarea id="mailWinReply" placeholder="Write your reply…"></textarea>
-        <div class="mail-win-actions"><button type="button" class="header-btn" id="mailWinSend">Send reply</button><span id="mailWinStatus" role="status"></span></div>
+        <input type="file" id="mailWinFileInput" accept="image/*" multiple style="display:none;">
+        <div class="mail-attachments" id="mailWinAttachRow"></div>
+        <div class="mail-win-actions"><button type="button" class="header-btn" id="mailWinAttachBtn">📎 Attach photo</button><button type="button" class="header-btn" id="mailWinSend">Send reply</button><span id="mailWinStatus" role="status"></span></div>
       </div>
       <div class="mail-win-col" id="mailWinCustomerCol">
         <h4>Customer</h4>
@@ -961,7 +991,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   </div>
 </div>
 
-<section class="panel history-panel" id="history"><div class="history-head"><div><h2>Order history</h2><p>View customer details and update fulfilment</p></div><button id="historySyncStripe" type="button" class="header-btn" title="Pull in any Stripe orders missing from this list (e.g. ones placed before this dashboard existed)">Sync from Stripe</button><button id="historyRefresh" type="button">Refresh</button></div><p id="historyStatus" role="status">Loading orders…</p><div id="historyList"></div></section>
+<section class="panel history-panel" id="history"><div class="history-head"><div><h2>Order history</h2><p>View customer details and update fulfilment</p></div><button id="historyAddManual" type="button" class="header-btn" title="Add an order by hand — e.g. a payment from a Stripe account that isn't connected to Sync from Stripe">Add order manually</button><button id="historySyncStripe" type="button" class="header-btn" title="Pull in any Stripe orders missing from this list (e.g. ones placed before this dashboard existed)">Sync from Stripe</button><button id="historyRefresh" type="button">Refresh</button></div><p id="historyStatus" role="status">Loading orders…</p><div id="historyList"></div></section>
 
 <section class="panel" id="trendler" aria-label="Trendler supplier fulfilment">
 <header>
@@ -1093,6 +1123,43 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
       <button class="modal-close" type="button" id="odClose" aria-label="Close order details">×</button>
     </div>
     <div class="modal-body" id="odBody"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="manualOrderModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><h3>Add order manually</h3><p>For a payment that never came through a connected Stripe account — e.g. one made on a different Stripe account than the one wired into Sync from Stripe.</p></div>
+      <button class="modal-close" type="button" id="moClose" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="manualOrderForm">
+        <div class="mo-grid">
+          <div class="mo-field"><label for="moCustomerName">Customer name</label><input id="moCustomerName" type="text" required maxlength="200"></div>
+          <div class="mo-field"><label for="moCustomerEmail">Customer email</label><input id="moCustomerEmail" type="email" required maxlength="254"></div>
+          <div class="mo-field"><label for="moCustomerPhone">Phone (optional)</label><input id="moCustomerPhone" type="tel" maxlength="50"></div>
+          <div class="mo-field"><label for="moOrderDate">Order date</label><input id="moOrderDate" type="datetime-local"></div>
+          <div class="mo-field span-2"><label for="moShippingName">Shipping name</label><input id="moShippingName" type="text" maxlength="200" placeholder="Defaults to customer name"></div>
+          <div class="mo-field span-2"><label for="moAddress1">Address line 1</label><input id="moAddress1" type="text" required maxlength="200"></div>
+          <div class="mo-field span-2"><label for="moAddress2">Address line 2 (optional)</label><input id="moAddress2" type="text" maxlength="200"></div>
+          <div class="mo-field"><label for="moCity">City</label><input id="moCity" type="text" required maxlength="150"></div>
+          <div class="mo-field"><label for="moRegion">State/Region (optional)</label><input id="moRegion" type="text" maxlength="150"></div>
+          <div class="mo-field"><label for="moPostalCode">Postal code (optional)</label><input id="moPostalCode" type="text" maxlength="30"></div>
+          <div class="mo-field"><label for="moCountry">Country code (2-letter, e.g. CA)</label><input id="moCountry" type="text" required maxlength="2" style="text-transform:uppercase;"></div>
+          <div class="mo-field"><label for="moCurrency">Currency (3-letter, e.g. CAD)</label><input id="moCurrency" type="text" required maxlength="3" style="text-transform:uppercase;"></div>
+          <div class="mo-field span-2"><label for="moNote">Internal note (optional)</label><input id="moNote" type="text" maxlength="300" placeholder="e.g. paid via the TrendyCatch (Account 2) Stripe account"></div>
+        </div>
+        <div class="mo-items">
+          <h4>Items</h4>
+          <div id="moItemRows"></div>
+          <button type="button" class="mo-add-item" id="moAddItem">+ Add item</button>
+        </div>
+        <div class="mo-actions">
+          <button type="submit" id="moSubmit">Add order</button>
+          <span id="moStatus" role="status"></span>
+        </div>
+      </form>
+    </div>
   </div>
 </div>
 
@@ -1855,7 +1922,58 @@ function renderThread(items) {
 }
 
 let mailWinCurrent = null;
-function closeMailWin() { document.getElementById("mailWin").classList.remove("open"); mailWinCurrent = null; }
+// Photos picked via "Attach photo" for the reply currently being composed —
+// cleared whenever a new mail window is opened (openCompose/openMail) or
+// closed, read as base64 client-side and sent as-is to /admin-inbox-reply,
+// which forwards them to Resend's attachments field.
+let mailWinAttachments = [];
+const MAIL_ATTACH_MAX_COUNT = 5;
+const MAIL_ATTACH_MAX_BYTES = 5 * 1024 * 1024;
+function renderMailAttachments() {
+  const row = document.getElementById("mailWinAttachRow");
+  row.replaceChildren();
+  mailWinAttachments.forEach((a, i) => {
+    const chip = orderElement("span", null, "mail-attachment");
+    chip.textContent = `📎 ${a.filename} (${formatBytes(a.size)}) `;
+    const rm = orderElement("button", "×");
+    rm.type = "button";
+    rm.style.cssText = "border:none;background:none;cursor:pointer;color:inherit;font-size:14px;padding:0 2px;";
+    rm.addEventListener("click", () => { mailWinAttachments.splice(i, 1); renderMailAttachments(); });
+    chip.append(rm);
+    row.append(chip);
+  });
+}
+function resetMailAttachments() {
+  mailWinAttachments = [];
+  document.getElementById("mailWinFileInput").value = "";
+  renderMailAttachments();
+}
+document.getElementById("mailWinAttachBtn").addEventListener("click", () => {
+  document.getElementById("mailWinFileInput").click();
+});
+document.getElementById("mailWinFileInput").addEventListener("change", async (ev) => {
+  const status = document.getElementById("mailWinStatus");
+  const files = Array.from(ev.target.files || []);
+  ev.target.value = ""; // allow re-picking the same file name later
+  for (const file of files) {
+    if (mailWinAttachments.length >= MAIL_ATTACH_MAX_COUNT) { status.textContent = `You can attach up to ${MAIL_ATTACH_MAX_COUNT} photos.`; break; }
+    if (file.size > MAIL_ATTACH_MAX_BYTES) { status.textContent = `"${file.name}" is over 5MB — pick a smaller photo.`; continue; }
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error || new Error("Couldn't read that file"));
+        reader.readAsDataURL(file);
+      });
+      const content = String(dataUrl).replace(/^data:[^;]+;base64,/, "");
+      mailWinAttachments.push({ filename: file.name, content, size: file.size });
+    } catch (e) {
+      status.textContent = `Couldn't read "${file.name}".`;
+    }
+  }
+  renderMailAttachments();
+});
+function closeMailWin() { document.getElementById("mailWin").classList.remove("open"); mailWinCurrent = null; resetMailAttachments(); }
 document.getElementById("mailWinClose").addEventListener("click", closeMailWin);
 document.getElementById("mailWin").addEventListener("click", (ev) => { if (ev.target.id === "mailWin") closeMailWin(); });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeMailWin(); });
@@ -1982,6 +2100,7 @@ function makeInboxController(cfg) {
     document.getElementById("mailWinReply").placeholder = "Write your message…";
     document.getElementById("mailWinSend").textContent = "Send";
     document.getElementById("mailWinStatus").textContent = "";
+    resetMailAttachments();
     document.getElementById("mailWin").classList.add("open");
   }
   async function openMail(id) {
@@ -2004,6 +2123,7 @@ function makeInboxController(cfg) {
     document.getElementById("mailWinReply").placeholder = "Write your reply…";
     document.getElementById("mailWinSend").textContent = "Send reply";
     document.getElementById("mailWinStatus").textContent = "";
+    resetMailAttachments();
     document.getElementById("mailWin").classList.add("open");
     markSeen(id); render();
 
@@ -2088,12 +2208,14 @@ document.getElementById("mailWinSend").addEventListener("click", async () => {
     messageId = mailWinCurrent.messageId || "";
   }
   const sentText = box.value;
+  const sentAttachments = mailWinAttachments.map((a) => ({ filename: a.filename, content: a.content }));
+  const sentAttachmentMeta = mailWinAttachments.map((a) => ({ filename: a.filename, size: a.size }));
   btn.disabled = true; status.textContent = "Sending…";
   try {
     const res = await fetch("/admin-inbox-reply", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...(mailWinCurrent.authHeaders || {}) },
-      body: JSON.stringify({ to, subject, text: sentText, messageId, from }),
+      body: JSON.stringify({ to, subject, text: sentText, messageId, from, ...(sentAttachments.length ? { attachments: sentAttachments } : {}) }),
     });
     const data = await res.json();
     if (res.status === 403 && data.error === "wrong_password") {
@@ -2105,6 +2227,7 @@ document.getElementById("mailWinSend").addEventListener("click", async () => {
     }
     if (!res.ok) throw Error(data.error || "Unable to send");
     status.textContent = `Sent to ${to} from ${from}`; box.value = "";
+    resetMailAttachments();
     if (mailWinCurrent.compose) {
       document.getElementById("mailWinTo").value = ""; document.getElementById("mailWinSubjectInput").value = "";
     } else {
@@ -2112,7 +2235,7 @@ document.getElementById("mailWinSend").addEventListener("click", async () => {
       // so it'll be there on reopen too — but append it here right away so
       // it doesn't look like it vanished into the status line.
       mailWinCurrent.thread = mailWinCurrent.thread || [];
-      mailWinCurrent.thread.push({ direction: "out", from, to, text: sentText, createdAt: new Date().toISOString() });
+      mailWinCurrent.thread.push({ direction: "out", from, to, text: sentText, createdAt: new Date().toISOString(), ...(sentAttachmentMeta.length ? { attachments: sentAttachmentMeta } : {}) });
       renderThread(mailWinCurrent.thread);
     }
   } catch (e) {
@@ -2765,6 +2888,80 @@ document.getElementById('historySyncStripe').addEventListener('click', async () 
     status.textContent = error.message || 'Sync failed';
   } finally {
     btn.disabled = false; btn.textContent = originalLabel;
+  }
+});
+
+// ---- Add order manually modal ----
+function moItemRow(values) {
+  const row = orderElement('div', null, 'mo-item-row');
+  const title = document.createElement('input'); title.type = 'text'; title.placeholder = 'Item title'; title.required = true; title.maxLength = 200; title.className = 'mo-item-title';
+  const variant = document.createElement('input'); variant.type = 'text'; variant.placeholder = 'Variant (optional)'; variant.maxLength = 150; variant.className = 'mo-item-variant';
+  const qty = document.createElement('input'); qty.type = 'number'; qty.min = '1'; qty.step = '1'; qty.value = '1'; qty.required = true; qty.className = 'mo-item-qty'; qty.placeholder = 'Qty';
+  const price = document.createElement('input'); price.type = 'number'; price.min = '0'; price.step = '0.01'; price.required = true; price.className = 'mo-item-price'; price.placeholder = 'Unit price';
+  const remove = orderElement('button', '×', 'mo-item-remove'); remove.type = 'button'; remove.setAttribute('aria-label', 'Remove item');
+  remove.addEventListener('click', () => { if (document.querySelectorAll('.mo-item-row').length > 1) row.remove(); });
+  if (values) { title.value = values.title || ''; variant.value = values.variant || ''; qty.value = values.quantity || '1'; price.value = values.unitAmount ?? ''; }
+  row.append(title, variant, qty, price, remove);
+  return row;
+}
+function moResetForm() {
+  document.getElementById('manualOrderForm').reset();
+  const rows = document.getElementById('moItemRows');
+  rows.replaceChildren(moItemRow());
+  // Local date/time, trimmed to minutes, as a sensible default — editable.
+  const now = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  document.getElementById('moOrderDate').value = now;
+  document.getElementById('moStatus').textContent = '';
+}
+document.getElementById('historyAddManual').addEventListener('click', () => {
+  moResetForm();
+  document.getElementById('manualOrderModal').hidden = false;
+});
+document.getElementById('moClose').addEventListener('click', () => { document.getElementById('manualOrderModal').hidden = true; });
+document.getElementById('manualOrderModal').addEventListener('click', (e) => { if (e.target.id === 'manualOrderModal') document.getElementById('manualOrderModal').hidden = true; });
+document.getElementById('moAddItem').addEventListener('click', () => { document.getElementById('moItemRows').append(moItemRow()); });
+document.getElementById('manualOrderForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const status = document.getElementById('moStatus');
+  const submitBtn = document.getElementById('moSubmit');
+  const items = Array.from(document.querySelectorAll('.mo-item-row')).map((row) => ({
+    title: row.querySelector('.mo-item-title').value.trim(),
+    variant: row.querySelector('.mo-item-variant').value.trim() || null,
+    quantity: Number(row.querySelector('.mo-item-qty').value),
+    unitAmount: Number(row.querySelector('.mo-item-price').value),
+  }));
+  if (!items.length || items.some((it) => !it.title)) { status.textContent = 'Every item needs a title.'; return; }
+  const orderDate = document.getElementById('moOrderDate').value;
+  const payload = {
+    customerName: document.getElementById('moCustomerName').value.trim(),
+    customerEmail: document.getElementById('moCustomerEmail').value.trim(),
+    customerPhone: document.getElementById('moCustomerPhone').value.trim(),
+    shippingName: document.getElementById('moShippingName').value.trim(),
+    addressLine1: document.getElementById('moAddress1').value.trim(),
+    addressLine2: document.getElementById('moAddress2').value.trim(),
+    city: document.getElementById('moCity').value.trim(),
+    region: document.getElementById('moRegion').value.trim(),
+    postalCode: document.getElementById('moPostalCode').value.trim(),
+    country: document.getElementById('moCountry').value.trim().toUpperCase(),
+    currency: document.getElementById('moCurrency').value.trim().toUpperCase(),
+    note: document.getElementById('moNote').value.trim(),
+    createdAt: orderDate ? new Date(orderDate).toISOString() : undefined,
+    items,
+  };
+  submitBtn.disabled = true; status.textContent = 'Saving…';
+  try {
+    const res = await fetch('/admin-manual-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not add this order.');
+    document.getElementById('manualOrderModal').hidden = true;
+    document.getElementById('historyStatus').textContent = 'Order added.';
+    await refreshHistory();
+    await refreshCustomers();
+  } catch (error) {
+    status.textContent = error.message || 'Could not add this order.';
+  } finally {
+    submitBtn.disabled = false;
   }
 });
 
