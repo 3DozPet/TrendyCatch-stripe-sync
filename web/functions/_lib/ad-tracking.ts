@@ -64,6 +64,11 @@ export async function fireMetaCapiEvent(opts: {
   url: string
   email?: string
   phone?: string
+  // Meta's own match-quality panel flags ViewContent/AddToCart/InitiateCheckout
+  // as "update recommended" specifically for missing this — it was already
+  // being collected client-side and forwarded to TikTok's external_id, just
+  // never threaded through to Meta. Hashed like email/phone (Meta requires it).
+  externalId?: string
   ip?: string
   userAgent?: string
   // Meta's Click ID and Browser ID — read from the _fbc/_fbp cookies (or
@@ -87,6 +92,7 @@ export async function fireMetaCapiEvent(opts: {
         user_data: {
           em: opts.email ? [await hashForMeta(opts.email)] : undefined,
           ph: opts.phone ? [await hashForMeta(opts.phone)] : undefined,
+          external_id: opts.externalId ? [await hashForMeta(opts.externalId)] : undefined,
           client_ip_address: opts.ip,
           client_user_agent: opts.userAgent,
           fbc: opts.fbc,
