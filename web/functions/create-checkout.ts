@@ -208,6 +208,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const metaFbp = typeof body.metaFbp === "string" && body.metaFbp.trim() ? body.metaFbp.trim().slice(0, 500) : undefined
   const clientIp = request.headers.get("x-forwarded-for") ?? undefined
   const clientUserAgent = request.headers.get("user-agent") ?? undefined
+  // Hoisted above the InitiateCheckout block below (it used to be declared
+  // further down, next to addToCartEventId) so both the InitiateCheckout and
+  // AddToCart Meta calls can send it — previously only TikTok got it, which
+  // is exactly what Meta's event-match-quality panel flags as missing.
+  const externalId = typeof body.externalId === "string" && body.externalId.trim() ? body.externalId.trim().slice(0, 200) : undefined
   const orderContents = [
     {
       content_id: product.id,
@@ -230,6 +235,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         userAgent: clientUserAgent,
         fbc: metaFbc,
         fbp: metaFbp,
+        externalId,
         value: chargeAmount,
         currency,
         contents: orderContents,
@@ -245,7 +251,6 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // outright, for either platform (TikTok had no server-side event here at
   // all before this).
   const addToCartEventId = typeof body.addToCartEventId === "string" && body.addToCartEventId.trim() ? body.addToCartEventId.trim().slice(0, 100) : undefined
-  const externalId = typeof body.externalId === "string" && body.externalId.trim() ? body.externalId.trim().slice(0, 200) : undefined
   if (addToCartEventId) {
     if (env.META_CAPI_ACCESS_TOKEN && env.META_PIXEL_ID) {
       context.waitUntil(
@@ -259,6 +264,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           userAgent: clientUserAgent,
           fbc: metaFbc,
           fbp: metaFbp,
+          externalId,
           value: chargeAmount,
           currency,
           contents: orderContents,

@@ -99,6 +99,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         userAgent: clientUserAgent,
         fbc: metaFbc,
         fbp: metaFbp,
+        externalId,
         value: unitPrice,
         currency,
         contents,
