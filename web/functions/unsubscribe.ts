@@ -19,7 +19,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const email = (url.searchParams.get("email") || "").trim().toLowerCase()
 
   if (!env.ORDERS_KV || !email) {
-    return html("That unsubscribe link looks incomplete. Email orders@trendycatch.us and we'll take care of it.", 400)
+    return html("That unsubscribe link looks incomplete. Email support@trendycatch.us and we'll take care of it.", 400)
   }
 
   const key = `subscriber:${await sha256Hex(email)}`

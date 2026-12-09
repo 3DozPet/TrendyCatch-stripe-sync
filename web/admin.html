@@ -899,7 +899,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 </section>
 
 <section class="panel" id="inbox">
-  <div class="section-heading" style="margin-top:0;"><div><h2>Inbox</h2><p>Customer emails sent to orders@trendycatch.us — tap one to read and reply</p></div><button id="inboxCompose" type="button" class="header-btn">New message</button></div>
+  <div class="section-heading" style="margin-top:0;"><div><h2>Inbox</h2><p>Customer emails sent to support@trendycatch.us — tap one to read and reply</p></div><button id="inboxCompose" type="button" class="header-btn">New message</button></div>
   <div class="breakdown subscribers-panel inbox-panel" style="max-width:1160px;margin:0 auto;">
     <div id="inboxList"></div>
   </div>
@@ -2020,7 +2020,7 @@ function makeInboxController(cfg) {
   return { poll, openMail, relock: cfg.requiresKey ? showLocked : null };
 }
 
-const customerInbox = makeInboxController({ mailbox: "customer", listId: "inboxList", badgeId: "inboxBadge", seenKey: "tcInboxSeen", composeBtnId: "inboxCompose", fromAddress: "orders@trendycatch.us" });
+const customerInbox = makeInboxController({ mailbox: "customer", listId: "inboxList", badgeId: "inboxBadge", seenKey: "tcInboxSeen", composeBtnId: "inboxCompose", fromAddress: "support@trendycatch.us" });
 const adminInbox = makeInboxController({
   mailbox: "admin", listId: "adminInboxList", badgeId: "adminInboxBadge", seenKey: "tcAdminInboxSeen",
   composeBtnId: "adminInboxCompose", fromAddress: "robbie@trendycatch.us",
@@ -2043,7 +2043,7 @@ document.getElementById("mailWinSend").addEventListener("click", async () => {
   const box = document.getElementById("mailWinReply");
   const btn = document.getElementById("mailWinSend");
   if (!box.value.trim()) { status.textContent = mailWinCurrent.compose ? "Write a message first." : "Write a reply first."; return; }
-  const from = mailWinCurrent.fromAddress || "orders@trendycatch.us";
+  const from = mailWinCurrent.fromAddress || "support@trendycatch.us";
   let to, subject, messageId;
   if (mailWinCurrent.compose) {
     to = document.getElementById("mailWinTo").value.trim();
@@ -2307,13 +2307,13 @@ function buildOrderEntry(order, items, opts) {
   const confirmBtn=orderElement('button','Send order confirmation'); confirmBtn.type='button'; confirmBtn.className='header-btn';
   const confirmStatus=orderElement('span'); confirmStatus.setAttribute('role','status'); confirmStatus.style.marginLeft='10px'; confirmStatus.style.fontSize='13px'; confirmStatus.style.color='#666';
   confirmBtn.addEventListener('click', async () => {
-    confirmBtn.disabled=true; confirmStatus.textContent='Sending from orders@trendycatch.us…';
+    confirmBtn.disabled=true; confirmStatus.textContent='Sending from support@trendycatch.us…';
     try {
       const r=await fetch('/admin-send-confirmation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:order.id})});
       const d=await r.json().catch(()=>({}));
       if (reloadIfUnauthorized(r.status)) return;
       if (!r.ok) throw new Error(d.error || 'Unable to send confirmation email');
-      confirmStatus.textContent='Sent from orders@trendycatch.us';
+      confirmStatus.textContent='Sent from support@trendycatch.us';
     } catch(err) { confirmStatus.textContent=err.message || 'Unable to send confirmation email'; }
     finally { confirmBtn.disabled=false; }
   });
@@ -2326,9 +2326,6 @@ function buildOrderEntry(order, items, opts) {
   let urlEdited = Boolean(order.tracking_url);
   url.addEventListener('input', () => { urlEdited = true; });
   number.addEventListener('input', () => { if (!urlEdited) url.value = trackLink17(number.value); });
-  const track17Btn = orderElement('button','Use 17TRACK link'); track17Btn.type='button'; track17Btn.className='header-btn'; track17Btn.style.marginLeft='8px';
-  track17Btn.addEventListener('click', () => { url.value = trackLink17(number.value); urlEdited = true; });
-  form.append(track17Btn);
   const copyLinkBtn = orderElement('button','Copy tracking link for customer'); copyLinkBtn.type='button'; copyLinkBtn.className='header-btn'; copyLinkBtn.style.marginLeft='8px';
   const copyLinkStatus = orderElement('span'); copyLinkStatus.setAttribute('role','status'); copyLinkStatus.style.marginLeft='8px'; copyLinkStatus.style.fontSize='13px'; copyLinkStatus.style.color='#666';
   copyLinkBtn.addEventListener('click', () => copyTrackingLinkFor(number.value, copyLinkStatus));
@@ -2507,13 +2504,13 @@ function openOrderDetailModal(order, items) {
   const confirmBtn = orderElement('button', 'Send order confirmation'); confirmBtn.type = 'button'; confirmBtn.className = 'header-btn';
   const confirmStatus = orderElement('span'); confirmStatus.setAttribute('role', 'status'); confirmStatus.style.marginLeft = '10px'; confirmStatus.style.fontSize = '13px'; confirmStatus.style.color = 'var(--muted)';
   confirmBtn.addEventListener('click', async () => {
-    confirmBtn.disabled = true; confirmStatus.textContent = 'Sending from orders@trendycatch.us…';
+    confirmBtn.disabled = true; confirmStatus.textContent = 'Sending from support@trendycatch.us…';
     try {
       const r = await fetch('/admin-send-confirmation', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id }) });
       const d = await r.json().catch(() => ({}));
       if (reloadIfUnauthorized(r.status)) return;
       if (!r.ok) throw new Error(d.error || 'Unable to send confirmation email');
-      confirmStatus.textContent = 'Sent from orders@trendycatch.us';
+      confirmStatus.textContent = 'Sent from support@trendycatch.us';
     } catch (err) { confirmStatus.textContent = err.message || 'Unable to send confirmation email'; }
     finally { confirmBtn.disabled = false; }
   });
@@ -2524,15 +2521,24 @@ function openOrderDetailModal(order, items) {
   // /admin-inbox-reply (it only needs to/subject/text; it doesn't require a
   // real inbox thread), so this is the same send path as Inbox replies, just
   // reachable without the customer having emailed first.
+  //
+  // Subject/message auto-fill: once a tracking number is entered below (in
+  // the Fulfilment form), this compose box is pre-filled with a shipped
+  // notice carrying the customer's own tracking link — so entering the
+  // number is the only manual step; staff just review and hit Send email.
+  // It never overwrites text staff already typed themselves.
+  let subjInput, bodyText, composeEdited = false;
   if (order.customer_email) {
     const composeForm = orderElement('form', null, 'history-form od-compose-form');
     const subjLabel = orderElement('label', 'Subject');
-    const subjInput = document.createElement('input'); subjInput.type = 'text'; subjInput.maxLength = 200;
+    subjInput = document.createElement('input'); subjInput.type = 'text'; subjInput.maxLength = 200;
     subjInput.placeholder = 'A note about your TrendyCatch order';
     subjLabel.append(subjInput); composeForm.append(subjLabel);
     const bodyLabel = orderElement('label', `Message to ${order.customer_email}`);
-    const bodyText = document.createElement('textarea'); bodyText.rows = 4; bodyText.maxLength = 10000;
+    bodyText = document.createElement('textarea'); bodyText.rows = 4; bodyText.maxLength = 10000;
     bodyLabel.append(bodyText); composeForm.append(bodyLabel);
+    subjInput.addEventListener('input', () => { composeEdited = true; });
+    bodyText.addEventListener('input', () => { composeEdited = true; });
     const sendRow = orderElement('div', null, 'od-compose-send-row');
     const composeSendBtn = orderElement('button', 'Send email'); composeSendBtn.type = 'submit';
     const composeStatus = orderElement('span'); composeStatus.setAttribute('role', 'status');
@@ -2540,14 +2546,14 @@ function openOrderDetailModal(order, items) {
     composeForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!bodyText.value.trim()) { composeStatus.textContent = 'Write a message first.'; return; }
-      composeSendBtn.disabled = true; composeStatus.textContent = 'Sending from orders@trendycatch.us…';
+      composeSendBtn.disabled = true; composeStatus.textContent = 'Sending from support@trendycatch.us…';
       try {
         const r = await fetch('/admin-inbox-reply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: order.customer_email, subject: subjInput.value.trim() || `A note about your TrendyCatch order`, text: bodyText.value }) });
         const d = await r.json().catch(() => ({}));
         if (reloadIfUnauthorized(r.status)) return;
         if (!r.ok) throw new Error(d.error || 'Unable to send');
         composeStatus.textContent = `Sent to ${order.customer_email}`;
-        subjInput.value = ''; bodyText.value = '';
+        subjInput.value = ''; bodyText.value = ''; composeEdited = false;
       } catch (err) { composeStatus.textContent = err.message || 'Unable to send'; }
       finally { composeSendBtn.disabled = false; }
     });
@@ -2566,10 +2572,14 @@ function openOrderDetailModal(order, items) {
   const url = formInput(form, 'Tracking link (auto-filled from 17TRACK)', 'url', order.tracking_url, 'url');
   let urlEdited = Boolean(order.tracking_url);
   url.addEventListener('input', () => { urlEdited = true; });
-  number.addEventListener('input', () => { if (!urlEdited) url.value = trackLink17(number.value); });
-  const track17Btn = orderElement('button', 'Use 17TRACK link'); track17Btn.type = 'button'; track17Btn.className = 'header-btn'; track17Btn.style.marginLeft = '8px';
-  track17Btn.addEventListener('click', () => { url.value = trackLink17(number.value); urlEdited = true; });
-  form.append(track17Btn);
+  number.addEventListener('input', () => {
+    if (!urlEdited) url.value = trackLink17(number.value);
+    if (subjInput && bodyText && !composeEdited && number.value.trim()) {
+      const firstName = (order.customer_name || '').trim().split(/\s+/)[0] || 'there';
+      subjInput.value = 'Your TrendyCatch order has shipped!';
+      bodyText.value = `Hi ${firstName},\n\nGreat news — your order is on its way! You can track its progress here:\n${customerTrackingLink(number.value)}\n\nThanks for shopping with TrendyCatch!`;
+    }
+  });
   const copyLinkBtn = orderElement('button', 'Copy tracking link for customer'); copyLinkBtn.type = 'button'; copyLinkBtn.className = 'header-btn'; copyLinkBtn.style.marginLeft = '8px';
   const copyLinkStatus = orderElement('span'); copyLinkStatus.setAttribute('role', 'status'); copyLinkStatus.style.marginLeft = '8px'; copyLinkStatus.style.fontSize = '13px'; copyLinkStatus.style.color = '#666';
   copyLinkBtn.addEventListener('click', () => copyTrackingLinkFor(number.value, copyLinkStatus));

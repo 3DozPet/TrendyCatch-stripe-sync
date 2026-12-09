@@ -1,6 +1,6 @@
 // POST /admin-inbox-reply — send a plain-text reply (or a brand-new message)
 // from the dashboard's inbox window. Same gate as every other admin write:
-// valid session + same-origin request. Defaults to orders@trendycatch.us;
+// valid session + same-origin request. Defaults to support@trendycatch.us;
 // pass `from: "robbie@trendycatch.us"` to reply as Robbie's own address
 // instead (e.g. when replying to a thread that came in on robbie@) — that
 // address additionally requires the X-Admin-Key header (ADMIN_INBOX_KEY, a
@@ -23,7 +23,7 @@ interface Env {
   ADMIN_INBOX_KEY?: string
 }
 
-const ALLOWED_FROM = new Set(["orders@trendycatch.us", "robbie@trendycatch.us"])
+const ALLOWED_FROM = new Set(["support@trendycatch.us", "robbie@trendycatch.us"])
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.ORDERS_KV || !(await hasValidSession(request, env.ORDERS_KV))) return json({ error: "Unauthorized" }, 401)
@@ -39,7 +39,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const messageId = typeof input.messageId === "string" ? input.messageId.trim().slice(0, 300) : ""
   const fromAddress = typeof input.from === "string" && ALLOWED_FROM.has(input.from.trim().toLowerCase())
     ? input.from.trim().toLowerCase()
-    : "orders@trendycatch.us"
+    : "support@trendycatch.us"
   if (fromAddress === "robbie@trendycatch.us" && env.ADMIN_INBOX_KEY) {
     const given = request.headers.get("X-Admin-Key") || ""
     if (given !== env.ADMIN_INBOX_KEY) return json({ error: "wrong_password" }, 403)

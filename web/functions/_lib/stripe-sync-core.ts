@@ -272,7 +272,7 @@ export async function handleStripeOrderSync(
   })
 
   const orderCurrency = (session.currency ?? "aud").toUpperCase()
-  const orderEmail = env.ORDER_EMAIL ?? "orders@trendycatch.us"
+  const orderEmail = env.ORDER_EMAIL ?? "support@trendycatch.us"
 
   let createdOrder: { id?: string; name?: string } | undefined
 

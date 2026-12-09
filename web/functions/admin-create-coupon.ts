@@ -116,12 +116,12 @@ async function sendCustomCouponEmail(apiKey: string, to: string, code: string, d
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey.trim()}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: "TrendyCatch <orders@trendycatch.us>",
+        from: "TrendyCatch <support@trendycatch.us>",
         to: [to],
         subject: "A discount code from TrendyCatch",
         html,
         headers: {
-          "List-Unsubscribe": `<${unsubscribeUrl}>, <mailto:orders@trendycatch.us?subject=unsubscribe>`,
+          "List-Unsubscribe": `<${unsubscribeUrl}>, <mailto:support@trendycatch.us?subject=unsubscribe>`,
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         },
       }),

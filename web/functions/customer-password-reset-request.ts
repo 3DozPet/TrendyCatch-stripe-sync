@@ -58,7 +58,7 @@ async function sendResetEmail(apiKey: string, to: string, token: string): Promis
   await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey.trim()}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: "TrendyCatch <orders@trendycatch.us>", to: [to], subject: "Reset your TrendyCatch password", html }),
+    body: JSON.stringify({ from: "TrendyCatch <support@trendycatch.us>", to: [to], subject: "Reset your TrendyCatch password", html }),
   })
 }
 

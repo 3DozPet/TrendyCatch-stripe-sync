@@ -9,7 +9,7 @@
 // the store owner's eyes only (valid dashboard session required) — not
 // visible to anyone else, e.g. Robbie himself has no separate login here.
 // Two separate mailboxes, kept apart on the dashboard: the customer-facing
-// one (orders@trendycatch.us) and Robbie's own (robbie@trendycatch.us) —
+// one (support@trendycatch.us) and Robbie's own (robbie@trendycatch.us) —
 // never merged into one list.
 //
 // Opening a single email (?id=...) builds a `thread` array (oldest first)
@@ -51,7 +51,7 @@ const SENT_API = "https://api.resend.com/emails"
 const SENT_BODY_LIMIT = 6
 
 const MAILBOXES: Record<string, string> = {
-  customer: "orders@trendycatch.us",
+  customer: "support@trendycatch.us",
   admin: "robbie@trendycatch.us",
 }
 function addressFor(mailbox: string): string {
