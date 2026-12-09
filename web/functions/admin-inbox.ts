@@ -89,6 +89,28 @@ async function listSent(headers: Record<string, string>, mailboxAddress: string)
     .sort((a: any, b: any) => Date.parse(b.createdAt || "") - Date.parse(a.createdAt || ""))
 }
 
+// Attachment metadata + a fresh download_url (valid ~1 hour) for one
+// received email. Resend never hands back attachment bytes directly — the
+// dashboard just links out to this signed URL rather than proxying the
+// file itself. Returns [] on any problem so a slow/failed attachments call
+// never blocks the rest of the email from loading.
+async function fetchAttachments(headers: Record<string, string>, emailId: string): Promise<any[]> {
+  try {
+    const res = await fetch(`${API}/${emailId}/attachments`, { headers })
+    if (!res.ok) return []
+    const data: any = await res.json()
+    return (Array.isArray(data?.data) ? data.data : []).map((a: any) => ({
+      id: String(a?.id || ""),
+      filename: String(a?.filename || "attachment"),
+      contentType: String(a?.content_type || ""),
+      size: typeof a?.size === "number" ? a.size : null,
+      downloadUrl: String(a?.download_url || ""),
+    }))
+  } catch {
+    return []
+  }
+}
+
 async function fetchSentBody(headers: Record<string, string>, id: string): Promise<any> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -223,8 +245,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       const e: any = await res.json()
       if (!matchesMailbox(e, address)) return json({ error: "Not found" }, 404)
       const inboundText = bodyText(e)
+      const attachments = Array.isArray(e?.attachments) && e.attachments.length
+        ? await fetchAttachments(headers, id)
+        : []
       const thread: any[] = [
-        { direction: "in", from: String(e?.from || ""), to: address, text: inboundText, createdAt: isoTime(e?.created_at) },
+        { direction: "in", from: String(e?.from || ""), to: address, text: inboundText, createdAt: isoTime(e?.created_at), attachments },
       ]
       const correspondent = extractAddress(e?.from)
       if (correspondent) {
@@ -238,7 +263,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
         thread.push(...mergeSent(fromResend, await sentFromKv(env, mailbox, correspondent)))
       }
       thread.sort((a, b) => Date.parse(a.createdAt || "") - Date.parse(b.createdAt || ""))
-      return json({ email: { ...summary(e), text: inboundText, thread } })
+      return json({ email: { ...summary(e), text: inboundText, attachments, thread } })
     }
 
     // ?thread=<address> — a conversation that exists only outbound: someone
