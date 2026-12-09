@@ -2207,6 +2207,43 @@ async function copyTrackingLinkFor(number, statusEl) {
   try { await navigator.clipboard.writeText(link); if (statusEl) statusEl.textContent = 'Link copied'; }
   catch { if (statusEl) statusEl.textContent = link; }
 }
+// ---- "You might also like" cross-sell — a few random products dropped
+// into the auto-filled shipped-notice email (plain text: admin-inbox-reply
+// only sends text, so this is names + prices + links, not images). Loaded
+// once and cached; falls back to an empty list (block just doesn't appear)
+// if products.json is slow or unreachable.
+let crossSellProductsCache = null;
+async function loadCrossSellProducts() {
+  if (crossSellProductsCache) return crossSellProductsCache;
+  try {
+    const res = await fetch('/products.json', { cache: 'no-store' });
+    const data = res.ok ? await res.json() : [];
+    crossSellProductsCache = Array.isArray(data) ? data.filter((p) => p && p.id && p.title && p.prices) : [];
+  } catch { crossSellProductsCache = []; }
+  return crossSellProductsCache;
+}
+const CURRENCY_TO_COUNTRY = { AUD: 'AU', CAD: 'CA', NZD: 'NZ', USD: 'US', EUR: 'EU' };
+function crossSellPrice(product, currency) {
+  const country = CURRENCY_TO_COUNTRY[(currency || '').toUpperCase()] || 'AU';
+  const price = product.prices[country] ?? product.prices.AU;
+  return typeof price === 'number' ? `${country} ${price.toFixed(2)}` : '';
+}
+// Picks 3 random products (excluding anything already in the order) and
+// renders a short text block to tack onto the end of a customer email.
+function crossSellBlock(products, order) {
+  const excludeIds = new Set((order.items || []).map((it) => it.product_id || it.id).filter(Boolean));
+  const pool = products.filter((p) => !excludeIds.has(p.id));
+  const picks = [];
+  const used = new Set();
+  while (picks.length < 3 && picks.length < pool.length) {
+    const p = pool[Math.floor(Math.random() * pool.length)];
+    if (used.has(p.id)) continue;
+    used.add(p.id); picks.push(p);
+  }
+  if (!picks.length) return '';
+  const lines = picks.map((p) => `• ${p.title} — ${crossSellPrice(p, order.currency)}\n  https://trendycatch.us/product.html?id=${encodeURIComponent(p.id)}`);
+  return `\n\nWhile you wait, a few things other customers have loved:\n${lines.join('\n')}`;
+}
 // Shared "Shipment tracking" box — same visual stepper customers see on the
 // public tracker, fed from the order's own tracking_number. Used by both the
 // inline order card and the order detail modal so every view matches.
@@ -2322,20 +2359,16 @@ function buildOrderEntry(order, items, opts) {
   const form=orderElement('form',null,'history-form'); const label=orderElement('label','Fulfilment'); const select=document.createElement('select'); select.name='status';
   for (const value of ['unfulfilled','fulfilled']) { const opt=orderElement('option',value==='fulfilled' ? 'Fulfilled' : 'Unfulfilled'); opt.value=value; opt.selected=value===order.fulfillment_status; select.append(opt); } label.append(select); form.append(label);
   const number=formInput(form,'Tracking number','number',order.tracking_number);
-  const url=formInput(form,'Tracking link (auto-filled from 17TRACK)','url',order.tracking_url,'url');
-  let urlEdited = Boolean(order.tracking_url);
-  url.addEventListener('input', () => { urlEdited = true; });
-  number.addEventListener('input', () => { if (!urlEdited) url.value = trackLink17(number.value); });
   const copyLinkBtn = orderElement('button','Copy tracking link for customer'); copyLinkBtn.type='button'; copyLinkBtn.className='header-btn'; copyLinkBtn.style.marginLeft='8px';
   const copyLinkStatus = orderElement('span'); copyLinkStatus.setAttribute('role','status'); copyLinkStatus.style.marginLeft='8px'; copyLinkStatus.style.fontSize='13px'; copyLinkStatus.style.color='#666';
   copyLinkBtn.addEventListener('click', () => copyTrackingLinkFor(number.value, copyLinkStatus));
   form.append(copyLinkBtn, copyLinkStatus);
   const button=orderElement('button','Save fulfilment'); button.type='submit'; form.append(button); const result=orderElement('span'); result.setAttribute('role','status'); form.append(result);
   form.addEventListener('submit',async e=>{e.preventDefault(); button.disabled=true; result.textContent='Saving…'; try {
-      if (select.value==='fulfilled' && number.value.trim() && !url.value.trim()) url.value = trackLink17(number.value);
-      const r=await fetch('/admin-order-history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:order.id,status:select.value,trackingNumber:number.value,trackingUrl:url.value})}); const d=await r.json(); if(!r.ok) throw Error(d.error || 'Unable to save');
+      const trackingUrl = trackLink17(number.value);
+      const r=await fetch('/admin-order-history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:order.id,status:select.value,trackingNumber:number.value,trackingUrl})}); const d=await r.json(); if(!r.ok) throw Error(d.error || 'Unable to save');
       result.textContent = d.email && d.email.sent ? 'Saved · shipping email sent' : (d.email && d.email.error ? `Saved (email not sent: ${d.email.error})` : 'Saved');
-      order.fulfillment_status=select.value; order.tracking_number=number.value; order.tracking_url=url.value;
+      order.fulfillment_status=select.value; order.tracking_number=number.value; order.tracking_url=trackingUrl;
       const freshBadge = statusBadgeEl(lifecycleBadgeInfo(order)); summary.querySelector('.od-badge')?.replaceWith(freshBadge);
       refreshInlineTrackBox();
     } catch(err) { result.textContent=err.message || 'Unable to save'; } finally {button.disabled=false;} });
@@ -2359,6 +2392,8 @@ function odSection(parent, title) {
 
 function openOrderDetailModal(order, items) {
   const modal = document.getElementById('orderDetailModal');
+  let crossSellProducts = [];
+  loadCrossSellProducts().then((p) => { crossSellProducts = p; });
   const total = Number(order.total_minor || 0) / 100;
   document.getElementById('odTitle').textContent = `${orderNumberLabel(order.order_number) || 'Order'} · ${order.customer_name || 'Customer'}`;
   document.getElementById('odSubtitle').textContent = `${order.currency} ${total.toFixed(2)} · ${timeAgo(order.created_at)}`;
@@ -2534,7 +2569,7 @@ function openOrderDetailModal(order, items) {
     subjInput.placeholder = 'A note about your TrendyCatch order';
     subjLabel.append(subjInput); composeForm.append(subjLabel);
     const bodyLabel = orderElement('label', `Message to ${order.customer_email}`);
-    bodyText = document.createElement('textarea'); bodyText.rows = 4; bodyText.maxLength = 10000;
+    bodyText = document.createElement('textarea'); bodyText.rows = 10; bodyText.maxLength = 10000;
     bodyLabel.append(bodyText); composeForm.append(bodyLabel);
     subjInput.addEventListener('input', () => { composeEdited = true; });
     bodyText.addEventListener('input', () => { composeEdited = true; });
@@ -2567,15 +2602,11 @@ function openOrderDetailModal(order, items) {
   for (const value of ['unfulfilled', 'fulfilled']) { const opt = orderElement('option', value === 'fulfilled' ? 'Fulfilled' : 'Unfulfilled'); opt.value = value; opt.selected = value === order.fulfillment_status; select.append(opt); }
   fLabel.append(select); form.append(fLabel);
   const number = formInput(form, 'Tracking number', 'number', order.tracking_number);
-  const url = formInput(form, 'Tracking link (auto-filled from 17TRACK)', 'url', order.tracking_url, 'url');
-  let urlEdited = Boolean(order.tracking_url);
-  url.addEventListener('input', () => { urlEdited = true; });
   number.addEventListener('input', () => {
-    if (!urlEdited) url.value = trackLink17(number.value);
     if (subjInput && bodyText && !composeEdited && number.value.trim()) {
       const firstName = (order.customer_name || '').trim().split(/\s+/)[0] || 'there';
       subjInput.value = 'Your TrendyCatch order has shipped!';
-      bodyText.value = `Hi ${firstName},\n\nGreat news — your order is on its way! You can track its progress here:\n${customerTrackingLink(number.value)}\n\nThanks for shopping with TrendyCatch!`;
+      bodyText.value = `Hi ${firstName},\n\nGreat news — your order is on its way! You can track its progress here:\n${customerTrackingLink(number.value)}\n\nThanks for shopping with TrendyCatch!${crossSellBlock(crossSellProducts, order)}`;
     }
   });
   const copyLinkBtn = orderElement('button', 'Copy tracking link for customer'); copyLinkBtn.type = 'button'; copyLinkBtn.className = 'header-btn'; copyLinkBtn.style.marginLeft = '8px';
@@ -2588,11 +2619,11 @@ function openOrderDetailModal(order, items) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault(); saveBtn.disabled = true; fulfilResult.textContent = 'Saving…';
     try {
-      if (select.value === 'fulfilled' && number.value.trim() && !url.value.trim()) url.value = trackLink17(number.value);
-      const r = await fetch('/admin-order-history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id, status: select.value, trackingNumber: number.value, trackingUrl: url.value }) });
+      const trackingUrl = trackLink17(number.value);
+      const r = await fetch('/admin-order-history', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id, status: select.value, trackingNumber: number.value, trackingUrl }) });
       const d = await r.json(); if (!r.ok) throw Error(d.error || 'Unable to save');
       fulfilResult.textContent = d.email && d.email.sent ? 'Saved · shipping email sent' : (d.email && d.email.error ? `Saved (email not sent: ${d.email.error})` : 'Saved');
-      order.fulfillment_status = select.value; order.tracking_number = number.value; order.tracking_url = url.value;
+      order.fulfillment_status = select.value; order.tracking_number = number.value; order.tracking_url = trackingUrl;
       badgesRefresh(); refreshTrackBox();
     } catch (err) { fulfilResult.textContent = err.message || 'Unable to save'; } finally { saveBtn.disabled = false; }
   });
@@ -3400,7 +3431,6 @@ async function dismissOrderFromQueue(orderId, reason) {
 function renderTqFulfilForm(order) {
   return `<div class="tq-fulfil-form" data-order-id="${order.id}">
     <label class="edit-field">Tracking number<input type="text" class="tq-fulfil-number" /></label>
-    <label class="edit-field url">Tracking link<input type="url" class="tq-fulfil-url" /></label>
     <button type="button" class="header-btn tq-fulfil-save-btn" data-order-id="${order.id}">Save &amp; mark fulfilled</button>
     <button type="button" class="cancel-btn tq-fulfil-cancel-btn" data-order-id="${order.id}">Cancel</button>
     <span class="edit-status" role="status"></span>
@@ -3413,15 +3443,13 @@ async function saveTqFulfil(btn, container) {
   if (!form) return;
   const statusEl = form.querySelector('.edit-status');
   const numberEl = form.querySelector('.tq-fulfil-number');
-  const urlEl = form.querySelector('.tq-fulfil-url');
-  if (numberEl.value.trim() && !urlEl.value.trim()) urlEl.value = trackLink17(numberEl.value);
   form.querySelectorAll('button').forEach((b) => (b.disabled = true));
   statusEl.textContent = 'Saving…';
   try {
     const res = await fetch('/admin-order-history', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: orderId, status: 'fulfilled', trackingNumber: numberEl.value, trackingUrl: urlEl.value }),
+      body: JSON.stringify({ id: orderId, status: 'fulfilled', trackingNumber: numberEl.value, trackingUrl: trackLink17(numberEl.value) }),
     });
     const data = await res.json();
     if (!res.ok) {
