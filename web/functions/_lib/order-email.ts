@@ -49,14 +49,16 @@ function buildEmailHtml(order: Record<string, unknown>, items: Array<Record<stri
     // Malformed/legacy address JSON — leave the address block out rather than fail the send.
   }
 
-  // Deliberately plain text, no link and no carrier name: the 17TRACK page
-  // (or the carrier's own tracking page) shows the full checkpoint history,
-  // which for a dropshipped order includes the overseas origin — exactly
-  // what this email must not expose to the customer. Just the number itself,
-  // so a customer who wants to track it has to go look it up themselves.
+  // No carrier name and no link to 17TRACK's own site or the carrier's
+  // tracking page: either of those shows the full checkpoint history, which
+  // for a dropshipped order includes the overseas origin leg — exactly what
+  // this email must not expose to the customer. The link below instead goes
+  // to our own /apps/17TRACK page, which only ever renders the stripped
+  // destination-side milestones (see track-order.js) and never the origin.
   let trackingHtml = ''
   if (order.fulfillment_status === 'fulfilled' && order.tracking_number) {
-    trackingHtml = `<p>Tracking number: <strong>${escapeHtml(String(order.tracking_number))}</strong></p>`
+    const trackLink = `https://trendycatch.us/apps/17TRACK/?number=${encodeURIComponent(String(order.tracking_number))}`
+    trackingHtml = `<p>Tracking number: <strong>${escapeHtml(String(order.tracking_number))}</strong><br><a href="${trackLink}" style="color:#5a3ec8;font-weight:bold;">Track your order &rarr;</a></p>`
   }
 
   const heading = kind === 'shipped'

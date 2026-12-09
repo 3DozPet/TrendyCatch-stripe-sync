@@ -2196,6 +2196,32 @@ function formInput(form, label, name, value, type='text') {
   const wrap=orderElement('label',label); const input=document.createElement('input'); input.type=type; input.name=name; input.value=value || ''; wrap.append(input); form.append(wrap); return input;
 }
 function trackLink17(number) { const n=(number || '').trim(); return n ? `https://t.17track.net/en#nums=${encodeURIComponent(n)}` : ''; }
+// Customer-facing equivalent: the same stripped-down /apps/17TRACK page
+// customers already use, prefilled and auto-run via its ?number= param, so
+// a link shared with a customer never points at 17TRACK's own site (which
+// would show the overseas origin leg this dashboard deliberately hides).
+function customerTrackingLink(number) { const n=(number || '').trim(); return n ? `https://trendycatch.us/apps/17TRACK/?number=${encodeURIComponent(n)}` : ''; }
+async function copyTrackingLinkFor(number, statusEl) {
+  const link = customerTrackingLink(number);
+  if (!link) { if (statusEl) statusEl.textContent = 'Add a tracking number first.'; return; }
+  try { await navigator.clipboard.writeText(link); if (statusEl) statusEl.textContent = 'Link copied'; }
+  catch { if (statusEl) statusEl.textContent = link; }
+}
+// Shared "Shipment tracking" box — same visual stepper customers see on the
+// public tracker, fed from the order's own tracking_number. Used by both the
+// inline order card and the order detail modal so every view matches.
+function appendShipmentTracking(parent, order, headingTag) {
+  const box = orderElement('div', null, 'od-track-box');
+  if (headingTag) parent.append(orderElement(headingTag, 'Shipment tracking'));
+  parent.append(box);
+  const refresh = () => {
+    if (!order.tracking_number) { box.textContent = 'No tracking number saved yet.'; return; }
+    if (!window.TCTrackWidget) { box.textContent = 'Tracking widget unavailable.'; return; }
+    window.TCTrackWidget.fetchAndRender(box, order.tracking_number);
+  };
+  refresh();
+  return refresh;
+}
 
 // Payment status comes straight from Stripe (paid / unpaid / no_payment_required)
 // and never changes after checkout. Lifecycle status is TrendyCatch's own —
@@ -2303,6 +2329,10 @@ function buildOrderEntry(order, items, opts) {
   const track17Btn = orderElement('button','Use 17TRACK link'); track17Btn.type='button'; track17Btn.className='header-btn'; track17Btn.style.marginLeft='8px';
   track17Btn.addEventListener('click', () => { url.value = trackLink17(number.value); urlEdited = true; });
   form.append(track17Btn);
+  const copyLinkBtn = orderElement('button','Copy tracking link for customer'); copyLinkBtn.type='button'; copyLinkBtn.className='header-btn'; copyLinkBtn.style.marginLeft='8px';
+  const copyLinkStatus = orderElement('span'); copyLinkStatus.setAttribute('role','status'); copyLinkStatus.style.marginLeft='8px'; copyLinkStatus.style.fontSize='13px'; copyLinkStatus.style.color='#666';
+  copyLinkBtn.addEventListener('click', () => copyTrackingLinkFor(number.value, copyLinkStatus));
+  form.append(copyLinkBtn, copyLinkStatus);
   const button=orderElement('button','Save fulfilment'); button.type='submit'; form.append(button); const result=orderElement('span'); result.setAttribute('role','status'); form.append(result);
   form.addEventListener('submit',async e=>{e.preventDefault(); button.disabled=true; result.textContent='Saving…'; try {
       if (select.value==='fulfilled' && number.value.trim() && !url.value.trim()) url.value = trackLink17(number.value);
@@ -2310,8 +2340,10 @@ function buildOrderEntry(order, items, opts) {
       result.textContent = d.email && d.email.sent ? 'Saved · shipping email sent' : (d.email && d.email.error ? `Saved (email not sent: ${d.email.error})` : 'Saved');
       order.fulfillment_status=select.value; order.tracking_number=number.value; order.tracking_carrier=carrier.value; order.tracking_url=url.value;
       const freshBadge = statusBadgeEl(lifecycleBadgeInfo(order)); summary.querySelector('.od-badge')?.replaceWith(freshBadge);
+      refreshInlineTrackBox();
     } catch(err) { result.textContent=err.message || 'Unable to save'; } finally {button.disabled=false;} });
   entry.append(form);
+  var refreshInlineTrackBox = appendShipmentTracking(entry, order, 'h4');
   return entry;
 }
 
@@ -2538,6 +2570,10 @@ function openOrderDetailModal(order, items) {
   const track17Btn = orderElement('button', 'Use 17TRACK link'); track17Btn.type = 'button'; track17Btn.className = 'header-btn'; track17Btn.style.marginLeft = '8px';
   track17Btn.addEventListener('click', () => { url.value = trackLink17(number.value); urlEdited = true; });
   form.append(track17Btn);
+  const copyLinkBtn = orderElement('button', 'Copy tracking link for customer'); copyLinkBtn.type = 'button'; copyLinkBtn.className = 'header-btn'; copyLinkBtn.style.marginLeft = '8px';
+  const copyLinkStatus = orderElement('span'); copyLinkStatus.setAttribute('role', 'status'); copyLinkStatus.style.marginLeft = '8px'; copyLinkStatus.style.fontSize = '13px'; copyLinkStatus.style.color = '#666';
+  copyLinkBtn.addEventListener('click', () => copyTrackingLinkFor(number.value, copyLinkStatus));
+  form.append(copyLinkBtn, copyLinkStatus);
   const saveBtn = orderElement('button', 'Save fulfilment'); saveBtn.type = 'submit'; form.append(saveBtn);
   const fulfilResult = orderElement('span'); fulfilResult.setAttribute('role', 'status'); form.append(fulfilResult);
   const badgesRefresh = () => { badges.replaceChildren(statusBadgeEl(paymentBadgeInfo(order)), statusBadgeEl(lifecycleBadgeInfo(order))); };
@@ -2557,15 +2593,7 @@ function openOrderDetailModal(order, items) {
   // Shipment tracking — the same visual stepper customers see on the public
   // trendycatch.us tracker (track-widget.js), so staff and customers look at
   // an identical view instead of the admin side showing a raw 17TRACK link.
-  const trackSection = odSection(body, 'Shipment tracking');
-  const trackBox = orderElement('div', null, 'od-track-box');
-  trackSection.append(trackBox);
-  function refreshTrackBox() {
-    if (!order.tracking_number) { trackBox.textContent = 'No tracking number saved yet.'; return; }
-    if (!window.TCTrackWidget) { trackBox.textContent = 'Tracking widget unavailable.'; return; }
-    window.TCTrackWidget.fetchAndRender(trackBox, order.tracking_number);
-  }
-  refreshTrackBox();
+  const refreshTrackBox = appendShipmentTracking(odSection(body, 'Shipment tracking'), order);
 
   // Delivered toggle + return status — both hit /admin-order-status, the
   // additive-columns endpoint from migration 0004.
