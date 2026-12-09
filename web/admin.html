@@ -353,6 +353,10 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .mail-win-text .mail-msg:last-child { margin-bottom:0; }
 .mail-win-text .mail-msg.out { background:var(--surface); border:1px solid var(--border-strong); }
 .mail-win-text .mail-msg-meta { display:block; font-size:11.5px; color:var(--muted); margin-bottom:4px; }
+.mail-attachments { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; white-space:normal; }
+.mail-attachment { display:inline-flex; align-items:center; gap:4px; font-size:12.5px; background:var(--surface); border:1px solid var(--border-strong); border-radius:8px; padding:4px 9px; text-decoration:none; color:var(--ink); }
+.mail-attachment:hover { border-color:var(--accent); }
+.mail-attachment-unavailable { opacity:.6; cursor:default; }
 .mail-win textarea { width:100%; min-height:110px; margin-top:12px; padding:10px; border:1px solid var(--surface-2); border-radius:10px; font:inherit; font-size:14px; resize:vertical; box-sizing:border-box; }
 .mail-win-actions { display:flex; align-items:center; gap:10px; margin-top:8px; }
 .mail-win-actions span { font-size:13px; color:var(--muted); }
@@ -1818,13 +1822,33 @@ function senderName(from) {
 // merges in what admin-inbox-reply.ts persisted) or appended locally right
 // after a successful send, so a reply shows up in its thread immediately
 // instead of only existing as a status line that then vanishes on reopen.
+function formatBytes(n) {
+  if (typeof n !== "number" || !Number.isFinite(n)) return "";
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / (1024 * 1024)).toFixed(1) + " MB";
+}
+// Attachments come with a download_url Resend signs for ~1 hour — plain
+// links straight to that URL, opened in a new tab, rather than anything
+// this dashboard proxies or stores itself.
+function renderAttachments(list) {
+  if (!Array.isArray(list) || !list.length) return "";
+  const items = list.map((a) => {
+    const size = formatBytes(a.size);
+    const label = escapeHtml(a.filename || "attachment") + (size ? ` (${size})` : "");
+    return a.downloadUrl
+      ? `<a href="${escapeHtml(a.downloadUrl)}" target="_blank" rel="noopener" class="mail-attachment">📎 ${label}</a>`
+      : `<span class="mail-attachment mail-attachment-unavailable">📎 ${label}</span>`;
+  }).join("");
+  return `<div class="mail-attachments">${items}</div>`;
+}
 function renderThread(items) {
   const text = document.getElementById("mailWinText");
   text.innerHTML = (items && items.length
     ? items.map((m) => {
         const who = m.direction === "out" ? "You" : senderName(m.from) || senderAddress(m.from);
         const subject = m.direction === "out" && m.subject ? " · " + m.subject : "";
-        return `<div class="mail-msg ${m.direction === "out" ? "out" : "in"}"><span class="mail-msg-meta">${escapeHtml(who)} · ${timeAgo(m.createdAt)}${escapeHtml(subject)}</span>${escapeHtml(m.text || "(no text)")}</div>`;
+        return `<div class="mail-msg ${m.direction === "out" ? "out" : "in"}"><span class="mail-msg-meta">${escapeHtml(who)} · ${timeAgo(m.createdAt)}${escapeHtml(subject)}</span>${escapeHtml(m.text || "(no text)")}${renderAttachments(m.attachments)}</div>`;
       }).join("")
     : `<div class="mail-msg in">(no text in this email)</div>`);
   text.scrollTop = text.scrollHeight;
@@ -1969,7 +1993,7 @@ function makeInboxController(cfg) {
     document.getElementById("mailWinSubject").textContent = summary.subject;
     document.getElementById("mailWinMeta").textContent = summary.outgoing
       ? `To ${senderAddress(summary.from)} · from ${summary.to} · ${timeAgo(summary.createdAt)}`
-      : `From ${summary.from} · to ${summary.to} · ${timeAgo(summary.createdAt)}${summary.attachments ? " · " + summary.attachments + " attachment(s) — open in Resend to view" : ""}`;
+      : `From ${summary.from} · to ${summary.to} · ${timeAgo(summary.createdAt)}${summary.attachments ? " · " + summary.attachments + " attachment(s) below" : ""}`;
     document.getElementById("mailWinComposeFields").style.display = "none";
     document.getElementById("mailWinMessageLabel").textContent = "Message";
     const text = document.getElementById("mailWinText"); text.style.display = ""; text.textContent = "Loading…";
