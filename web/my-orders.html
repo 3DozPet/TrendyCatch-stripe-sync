@@ -6,6 +6,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <title>My Orders — TrendyCatch</title>
 <meta name="robots" content="noindex" />
+<script src="/track-widget.js" defer></script>
 <style>
   :root {
     --ink: #2b2230; --muted: #6e6480; --bg: #f7f3ff;
@@ -329,10 +330,13 @@ function renderOrders(data) {
       <div class="order-head"><strong>${escapeHtml(orderRef(o.orderNumber))}</strong><span>${escapeHtml(fmtDate(o.createdAt))}</span></div>
       <span class="status-pill ${statusClass}">${statusLabel}</span>
       <ul>${items || "<li>Order details unavailable</li>"}</ul>
-      ${o.trackingNumber ? `<p class="tracking">Tracking number: <strong>${escapeHtml(o.trackingNumber)}</strong></p>` : ""}
+      ${o.trackingNumber ? `<p class="tracking">Tracking number: <strong>${escapeHtml(o.trackingNumber)}</strong></p><div class="tracking-visual" data-tracking="${escapeHtml(o.trackingNumber)}"></div>` : ""}
       <p class="total">Total: ${escapeHtml(money(o.totalMinor, o.currency))}</p>
     </div>`;
   }).join("");
+  document.querySelectorAll(".tracking-visual[data-tracking]").forEach((el) => {
+    if (window.TCTrackWidget) TCTrackWidget.fetchAndRender(el, el.dataset.tracking);
+  });
 }
 
 // ---- Saved shipping addresses ----

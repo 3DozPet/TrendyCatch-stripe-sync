@@ -1142,15 +1142,12 @@ document.getElementById("signupForm").addEventListener("submit", async (e) => {
 });
 </script>
 
+<script src="/track-widget.js"></script>
 <script>
-document.getElementById('homeTracking').addEventListener('submit',async function(e){
+document.getElementById('homeTracking').addEventListener('submit',function(e){
   e.preventDefault(); var result=document.getElementById('homeTrackingResult'); var button=this.querySelector('button'); var number=document.getElementById('homeTrackingNumber').value.trim();
-  if(!number) return; button.disabled=true; result.textContent='Checking tracking…';
-  try { var response=await fetch('/track-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({number:number})}); var data=await response.json();
-    if(!response.ok){result.textContent=data.error||'Tracking is temporarily unavailable.';return}
-    result.textContent=data.message;
-    if(Array.isArray(data.updates)&&data.updates.length){var list=document.createElement('div');data.updates.forEach(function(u){var item=document.createElement('div');item.textContent=u.label+' — '+new Date(u.time).toLocaleDateString();list.appendChild(item)});result.appendChild(list)}
-  } catch(err){result.textContent='Tracking is temporarily unavailable. Please try again later.'} finally{button.disabled=false}
+  if(!number) return; button.disabled=true;
+  TCTrackWidget.fetchAndRender(result,number).finally(function(){button.disabled=false});
 });
 </script>
 </body>
