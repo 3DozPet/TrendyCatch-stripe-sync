@@ -431,6 +431,13 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .od-compose-form { flex-direction:column; align-items:stretch; }
 .od-compose-form label { flex:1 1 auto; }
 .od-compose-form .od-compose-send-row { display:flex; align-items:center; gap:10px; }
+.od-crosssell-preview { margin-top:14px; padding-top:12px; border-top:1px dashed var(--border, #ddd); }
+.od-crosssell-preview > p { font-size:12.5px; color:#666; margin:0 0 8px; }
+.od-crosssell-row { display:flex; gap:10px; flex-wrap:wrap; }
+.od-crosssell-card { width:96px; font-size:12px; }
+.od-crosssell-card img { width:96px; height:96px; object-fit:cover; border-radius:8px; display:block; }
+.od-crosssell-title { margin-top:4px; line-height:1.25; color:var(--ink); max-height:2.5em; overflow:hidden; }
+.od-crosssell-price { color:#666; margin-top:2px; }
 .history-form button[type="submit"] {
   background:var(--accent); color:var(--accent-ink); border:1px solid var(--accent); font-weight:700;
   font-size:13.5px; padding:9px 16px; border-radius:9px; cursor:pointer; transition:background .12s;
@@ -2207,12 +2214,64 @@ async function copyTrackingLinkFor(number, statusEl) {
   try { await navigator.clipboard.writeText(link); if (statusEl) statusEl.textContent = 'Link copied'; }
   catch { if (statusEl) statusEl.textContent = link; }
 }
-// Note: the real "you might also like" cross-sell (with product photos and
-// a Shop now button) lives in the automatic shipped-notice email that goes
-// out on its own when a tracking number is saved (web/functions/_lib/
+// The real "you might also like" cross-sell (with product photos and a Shop
+// now button) lives in the automatic shipped-notice email that goes out on
+// its own when a tracking number is saved (web/functions/_lib/
 // order-email.ts) — that one's real HTML, so it can show images. This
 // manual compose box only ever sends plain text (admin-inbox-reply.ts), so
 // it stays a short personal note rather than duplicating that block here.
+//
+// What follows is just a read-only PREVIEW of that — shown in the order
+// detail modal's Fulfilment section so it's visible, on any order, that the
+// feature is working, without making it look like part of the editable
+// note above. The actual email picks its own 3 at send time (and excludes
+// different ones depending on what's in that order), so this is an example,
+// not a guarantee of the exact same picks.
+let crossSellPreviewCache = null;
+async function loadCrossSellPreviewProducts() {
+  if (crossSellPreviewCache) return crossSellPreviewCache;
+  try {
+    const res = await fetch('/products.json', { cache: 'no-store' });
+    const data = res.ok ? await res.json() : [];
+    crossSellPreviewCache = Array.isArray(data) ? data.filter((p) => p && p.id && p.title && p.images?.[0] && p.prices) : [];
+  } catch { crossSellPreviewCache = []; }
+  return crossSellPreviewCache;
+}
+const CURRENCY_TO_COUNTRY = { AUD: 'AU', CAD: 'CA', NZD: 'NZ', USD: 'US', EUR: 'EU' };
+function crossSellPreviewPrice(product, currency) {
+  const country = CURRENCY_TO_COUNTRY[(currency || '').toUpperCase()] || 'AU';
+  const price = product.prices[country] ?? product.prices.AU;
+  return typeof price === 'number' ? `${country} $${price.toFixed(2)}` : '';
+}
+// Renders a small read-only "will be included automatically" preview box
+// into `parent`, picking 3 random products excluding whatever's in this
+// order. Safe to call even before products.json has loaded — it just shows
+// nothing until the fetch resolves.
+async function renderCrossSellPreview(parent, order, items) {
+  const products = await loadCrossSellPreviewProducts();
+  const excludeIds = new Set((items || []).map((it) => it.product_id).filter(Boolean));
+  const pool = products.filter((p) => !excludeIds.has(p.id));
+  if (!pool.length) return;
+  const picks = []; const used = new Set();
+  while (picks.length < 3 && picks.length < pool.length) {
+    const p = pool[Math.floor(Math.random() * pool.length)];
+    if (used.has(p.id)) continue;
+    used.add(p.id); picks.push(p);
+  }
+  const box = orderElement('div', null, 'od-crosssell-preview');
+  box.append(orderElement('p', 'Automatically included in the shipped email (example — picked fresh each send):'));
+  const row = orderElement('div', null, 'od-crosssell-row');
+  for (const p of picks) {
+    const card = orderElement('div', null, 'od-crosssell-card');
+    const img = document.createElement('img'); img.src = p.images[0]; img.alt = p.title; img.loading = 'lazy';
+    card.append(img);
+    card.append(orderElement('div', p.title, 'od-crosssell-title'));
+    card.append(orderElement('div', crossSellPreviewPrice(p, order.currency), 'od-crosssell-price'));
+    row.append(card);
+  }
+  box.append(row);
+  parent.append(box);
+}
 // Shared "Shipment tracking" box — same visual stepper customers see on the
 // public tracker, fed from the order's own tracking_number. Used by both the
 // inline order card and the order detail modal so every view matches.
@@ -2595,6 +2654,7 @@ function openOrderDetailModal(order, items) {
     } catch (err) { fulfilResult.textContent = err.message || 'Unable to save'; } finally { saveBtn.disabled = false; }
   });
   fulfilSection.append(form);
+  renderCrossSellPreview(fulfilSection, order, items);
 
   // Shipment tracking — the same visual stepper customers see on the public
   // trendycatch.us tracker (track-widget.js), so staff and customers look at
