@@ -2746,21 +2746,63 @@ function openOrderDetailModal(order, items) {
     bodyLabel.append(bodyText); composeForm.append(bodyLabel);
     subjInput.addEventListener('input', () => { composeEdited = true; });
     bodyText.addEventListener('input', () => { composeEdited = true; });
+
+    // Attach photo(s) — same client-side approach as the Inbox reply window
+    // (read as base64, sent via /admin-inbox-reply's `attachments` field).
+    // Scoped to this one order-detail compose box, not shared globally.
+    let odAttachments = [];
+    const odFileInput = document.createElement('input');
+    odFileInput.type = 'file'; odFileInput.accept = 'image/*'; odFileInput.multiple = true; odFileInput.style.display = 'none';
+    const odAttachRow = orderElement('div', null, 'mail-attachments');
+    function renderOdAttachments() {
+      odAttachRow.replaceChildren();
+      odAttachments.forEach((a, i) => {
+        const chip = orderElement('span', null, 'mail-attachment');
+        chip.textContent = `📎 ${a.filename} (${formatBytes(a.size)}) `;
+        const rm = orderElement('button', '×');
+        rm.type = 'button'; rm.style.cssText = 'border:none;background:none;cursor:pointer;color:inherit;font-size:14px;padding:0 2px;';
+        rm.addEventListener('click', () => { odAttachments.splice(i, 1); renderOdAttachments(); });
+        chip.append(rm); odAttachRow.append(chip);
+      });
+    }
+    odFileInput.addEventListener('change', async (ev) => {
+      const files = Array.from(ev.target.files || []); ev.target.value = '';
+      for (const file of files) {
+        if (odAttachments.length >= MAIL_ATTACH_MAX_COUNT) { composeStatus.textContent = `You can attach up to ${MAIL_ATTACH_MAX_COUNT} photos.`; break; }
+        if (file.size > MAIL_ATTACH_MAX_BYTES) { composeStatus.textContent = `"${file.name}" is over 5MB — pick a smaller photo.`; continue; }
+        try {
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error || new Error("Couldn't read that file"));
+            reader.readAsDataURL(file);
+          });
+          odAttachments.push({ filename: file.name, content: String(dataUrl).replace(/^data:[^;]+;base64,/, ''), size: file.size });
+        } catch (e) { composeStatus.textContent = `Couldn't read "${file.name}".`; }
+      }
+      renderOdAttachments();
+    });
+    composeForm.append(odFileInput, odAttachRow);
+
     const sendRow = orderElement('div', null, 'od-compose-send-row');
+    const attachBtn = orderElement('button', '📎 Attach photo', 'header-btn'); attachBtn.type = 'button';
+    attachBtn.addEventListener('click', () => odFileInput.click());
     const composeSendBtn = orderElement('button', 'Send email'); composeSendBtn.type = 'submit';
     const composeStatus = orderElement('span'); composeStatus.setAttribute('role', 'status');
-    sendRow.append(composeSendBtn, composeStatus); composeForm.append(sendRow);
+    sendRow.append(attachBtn, composeSendBtn, composeStatus); composeForm.append(sendRow);
     composeForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!bodyText.value.trim()) { composeStatus.textContent = 'Write a message first.'; return; }
+      const attachmentsPayload = odAttachments.map((a) => ({ filename: a.filename, content: a.content }));
       composeSendBtn.disabled = true; composeStatus.textContent = 'Sending from support@trendycatch.us…';
       try {
-        const r = await fetch('/admin-inbox-reply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: order.customer_email, subject: subjInput.value.trim() || `A note about your TrendyCatch order`, text: bodyText.value }) });
+        const r = await fetch('/admin-inbox-reply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: order.customer_email, subject: subjInput.value.trim() || `A note about your TrendyCatch order`, text: bodyText.value, ...(attachmentsPayload.length ? { attachments: attachmentsPayload } : {}) }) });
         const d = await r.json().catch(() => ({}));
         if (reloadIfUnauthorized(r.status)) return;
         if (!r.ok) throw new Error(d.error || 'Unable to send');
         composeStatus.textContent = `Sent to ${order.customer_email}`;
         subjInput.value = ''; bodyText.value = ''; composeEdited = false;
+        odAttachments = []; renderOdAttachments();
       } catch (err) { composeStatus.textContent = err.message || 'Unable to send'; }
       finally { composeSendBtn.disabled = false; }
     });
