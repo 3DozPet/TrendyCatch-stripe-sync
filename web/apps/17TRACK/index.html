@@ -1,8 +1,74 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Track Your Order | TrendyCatch</title><meta name="description" content="Track your TrendyCatch order with your tracking number.">
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Track Your Order | TrendyCatch</title>
+<meta name="description" content="Track your TrendyCatch order with your tracking number." />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <style>
-*{box-sizing:border-box}body{margin:0;background:#fff8e7;color:#1a1a1a;font-family:Montserrat,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{background:#1b5e20;color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}header a{color:#fff;text-decoration:none;font-size:14px;font-weight:600}.brand{font-size:19px;font-weight:800}.brand span{color:#ffb703}main{max-width:760px;margin:0 auto;padding:42px 18px}h1{font-size:clamp(25px,6vw,34px);margin:0 0 12px}p{color:#59616b;line-height:1.6}section{background:white;border:1px solid #e7e7e7;border-radius:16px;padding:24px;box-shadow:0 8px 28px rgba(0,0,0,.05)}label{display:block;font-size:14px;font-weight:700;margin:22px 0 8px}.row{display:flex;gap:10px}input{min-width:0;flex:1;border:1px solid #aeb7b1;border-radius:8px;padding:13px;font-size:16px}button{border:0;border-radius:8px;background:#1b5e20;color:#fff;padding:13px 22px;font-size:16px;font-weight:700;cursor:pointer}button:hover{background:#0f3d14}input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #ffb703;outline-offset:2px}.help{font-size:13px;margin:12px 0 0}.help a{color:#1b5e20}#YQContainer{margin-top:20px}.error{color:#a01b1b;font-size:14px}.fallback{font-size:14px} @media(max-width:520px){main{padding:28px 14px}section{padding:20px}.row{flex-direction:column}button{width:100%;min-height:48px}input{min-height:48px}}
-</style></head><body><header><a class="brand" href="/">Trendy<span>Catch</span></a><a href="/">Continue shopping</a></header><main><section><h1>Track your order</h1><p>Enter the tracking number from your shipping confirmation to see the latest updates.</p><form id="trackingForm"><label for="trackingNumber">Tracking number</label><div class="row"><input id="trackingNumber" name="trackingNumber" type="text" autocomplete="off" required maxlength="100" placeholder="Enter your tracking number"><button type="submit">Track order</button></div></form><p class="help">Need help? Email <a href="mailto:orders@trendycatch.us">orders@trendycatch.us</a>.</p><p id="error" class="error" role="status"></p><div id="YQContainer" aria-live="polite"></div></section></main>
-<script src="https://www.17track.net/externalcall.js"></script><script>
-document.getElementById('trackingForm').addEventListener('submit',function(event){event.preventDefault();var number=document.getElementById('trackingNumber').value.trim();if(!number)return;var error=document.getElementById('error');error.textContent='';if(typeof YQV5==='undefined'){error.textContent='Tracking is temporarily unavailable. Please try again later.';return}YQV5.trackSingle({YQ_ContainerId:'YQContainer',YQ_Height:560,YQ_Fc:'0',YQ_Lang:'en',YQ_Num:number});});
-</script></body></html>
+  :root {
+    --ink: #2b2230; --muted: #6e6480; --bg: #f7f3ff; --card: #ffffff;
+    --green: #5a3ec8; --green-dark: #43299e;
+    --accent: #ff8fb8; --accent-dark: #f56fa3;
+    --border: #e8e0f5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { background: linear-gradient(180deg, var(--green) 0%, var(--green-dark) 100%); color: #fff; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  header a { color: #fff; text-decoration: none; font-size: 14px; font-weight: 700; }
+  .brand { font-size: 19px; font-weight: 800; }
+  .brand span { color: #ffd6e8; }
+  main { max-width: 600px; margin: 0 auto; padding: 42px 18px 80px; }
+  h1 { font-size: clamp(24px, 5vw, 30px); margin: 0 0 10px; }
+  p.lead { color: var(--muted); line-height: 1.6; margin: 0 0 24px; }
+  section.card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 24px; box-shadow: 0 8px 28px rgba(43, 34, 48, 0.06); }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+  .row { display: flex; gap: 10px; }
+  input { min-width: 0; flex: 1; border: 1.5px solid var(--border); border-radius: 10px; padding: 13px 14px; font-size: 16px; font: inherit; }
+  input:focus-visible { outline: 2px solid var(--green); border-color: var(--green); }
+  button { border: 0; border-radius: 10px; background: var(--green); color: #fff; padding: 13px 22px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  button:hover { background: var(--green-dark); }
+  button:disabled { opacity: .6; cursor: default; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .help { font-size: 13px; margin: 16px 0 0; color: var(--muted); }
+  .help a { color: var(--green-dark); font-weight: 700; }
+  #result { margin-top: 20px; }
+  @media (max-width: 480px) { main { padding: 28px 14px 60px; } section.card { padding: 20px; } .row { flex-direction: column; } button { width: 100%; min-height: 48px; } input { min-height: 48px; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/">Trendy<span>Catch</span></a>
+  <a href="/">Continue shopping</a>
+</header>
+<main>
+  <section class="card">
+    <h1>Track your order</h1>
+    <p class="lead">Enter the tracking number from your shipping confirmation to see its journey to you.</p>
+    <form id="trackingForm">
+      <label for="trackingNumber">Tracking number</label>
+      <div class="row">
+        <input id="trackingNumber" name="trackingNumber" type="text" autocomplete="off" required maxlength="100" placeholder="Enter your tracking number" />
+        <button type="submit">Track order</button>
+      </div>
+    </form>
+    <p class="help">Need help? Email <a href="mailto:orders@trendycatch.us">orders@trendycatch.us</a>.</p>
+    <div id="result" aria-live="polite"></div>
+  </section>
+</main>
+<script src="/track-widget.js"></script>
+<script>
+document.getElementById("trackingForm").addEventListener("submit", function (event) {
+  event.preventDefault();
+  var number = document.getElementById("trackingNumber").value.trim();
+  if (!number) return;
+  var btn = this.querySelector("button");
+  btn.disabled = true;
+  TCTrackWidget.fetchAndRender(document.getElementById("result"), number).finally(function () {
+    btn.disabled = false;
+  });
+});
+</script>
+</body>
+</html>
