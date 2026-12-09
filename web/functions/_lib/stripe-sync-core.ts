@@ -92,12 +92,33 @@ export async function handleStripeOrderSync(
     return new Response("Invalid signature", { status: 400 })
   }
 
-  if (event.type !== "checkout.session.completed") {
+  // A card payment confirms synchronously and arrives as
+  // checkout.session.completed with payment_status "paid" straight away.
+  // Some payment methods (bank debits, vouchers, etc.) settle later: Stripe
+  // sends checkout.session.completed first with payment_status "unpaid",
+  // then confirms with a SEPARATE event, checkout.session.async_payment_succeeded,
+  // once the funds actually clear — same session object, payment_status now
+  // "paid". This endpoint used to only listen for checkout.session.completed,
+  // so any order paid this way was charged in Stripe but silently never
+  // created a Shopify order or fired a Purchase event anywhere (Meta, TikTok,
+  // GA4) — nothing ever followed up on it. Listening for both event types,
+  // and letting the existing payment_status gate below decide whether to
+  // proceed, closes that gap. (checkout.session.async_payment_failed is
+  // intentionally not handled here: a failed async payment needs no order
+  // sync or ad-platform event, same as any other unpaid session.)
+  if (event.type !== "checkout.session.completed" && event.type !== "checkout.session.async_payment_succeeded") {
     return new Response("ignored", { status: 200 })
   }
 
   const sessionSummary = event.data.object
   if (sessionSummary.payment_status !== "paid") {
+    // Expected for a fresh checkout.session.completed on an async payment
+    // method — the async_payment_succeeded event above will re-deliver this
+    // same session once it's actually paid. Logged (rather than silent)
+    // so a persistent "not paid yet" for the same session id is visible in
+    // the function logs instead of looking identical to a normal abandoned
+    // checkout.
+    console.log(`[${account.accountLabel}] ${sessionSummary.id} not paid yet (status: ${sessionSummary.payment_status}, event: ${event.type})`)
     return new Response("not paid yet", { status: 200 })
   }
 
