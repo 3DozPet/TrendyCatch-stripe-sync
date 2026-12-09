@@ -69,6 +69,19 @@ document.getElementById("trackingForm").addEventListener("submit", function (eve
     btn.disabled = false;
   });
 });
+
+// Prebuilt link support — /apps/17TRACK/?number=XXXX prefills the field and
+// tracks automatically, so a link shared with a customer (e.g. from the
+// admin dashboard) opens straight to their shipment instead of making them
+// retype the number.
+(function () {
+  var number = new URLSearchParams(location.search).get("number");
+  if (!number) return;
+  number = number.trim().slice(0, 100);
+  if (!number) return;
+  document.getElementById("trackingNumber").value = number;
+  TCTrackWidget.fetchAndRender(document.getElementById("result"), number);
+})();
 </script>
 </body>
 </html>
