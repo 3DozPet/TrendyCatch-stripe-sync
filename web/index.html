@@ -474,7 +474,7 @@
   <a href="/my-orders.html">My Orders</a> ·
   <a href="/privacy-policy.html">Privacy Policy</a> · <a href="/terms-of-service.html">Terms of Service</a> ·
   <a href="/refund-policy.html">Refund Policy</a> · <a href="/shipping-policy.html">Shipping Policy</a><br/><br/>
-  © <span id="year"></span> TrendyCatch. Questions? <a href="mailto:orders@trendycatch.us">orders@trendycatch.us</a>
+  © <span id="year"></span> TrendyCatch. Questions? <a href="mailto:support@trendycatch.us">support@trendycatch.us</a>
 </footer>
 
 <div class="toast" id="toast"></div>
@@ -1128,10 +1128,10 @@ document.getElementById("signupForm").addEventListener("submit", async (e) => {
         : data.alreadySubscribed
           ? (data.emailed
               ? "You're already on the list — we've re-sent your welcome code, check your inbox (and spam folder)."
-              : "You're already on the list — your welcome code was already emailed to this address. Check your spam folder, or email orders@trendycatch.us.")
+              : "You're already on the list — your welcome code was already emailed to this address. Check your spam folder, or email support@trendycatch.us.")
           : data.emailed
             ? "You're on the list — check your inbox (and spam folder) for your welcome code."
-            : "You're on the list, but we couldn't email your code just now. Email orders@trendycatch.us and we'll send it.";
+            : "You're on the list, but we couldn't email your code just now. Email support@trendycatch.us and we'll send it.";
       emailInput.value = "";
     } else {
       msg.textContent = data.error || "Something went wrong — please try again.";

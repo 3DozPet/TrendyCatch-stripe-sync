@@ -73,7 +73,7 @@ function buildEmailHtml(order: Record<string, unknown>, items: Array<Record<stri
     ${addressHtml ? `<p><strong>Shipping to:</strong><br>${addressHtml}</p>` : ''}
     ${trackingHtml}
     <p style="margin-top:20px;"><a href="https://trendycatch.us/my-orders.html" style="color:#5a3ec8;font-weight:bold;text-decoration:none;">View all my orders &rarr;</a></p>
-    <p style="color:#666;font-size:13px;margin-top:24px;">Questions about your order? Just reply to this email — we're at orders@trendycatch.us.</p>
+    <p style="color:#666;font-size:13px;margin-top:24px;">Questions about your order? Just reply to this email — we're at support@trendycatch.us.</p>
   </div>`
 }
 
@@ -115,7 +115,7 @@ export async function sendOrderEmail(env: OrderEmailEnv, orderId: string, kind: 
     resendResponse = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: 'TrendyCatch <orders@trendycatch.us>', to: [customerEmail], subject, html }),
+      body: JSON.stringify({ from: 'TrendyCatch <support@trendycatch.us>', to: [customerEmail], subject, html }),
     })
   } catch {
     return { ok: false, error: 'Could not reach the email provider. Try again shortly.' }

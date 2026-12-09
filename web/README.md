@@ -75,7 +75,7 @@ the consumer-guarantee and privacy-rights sections.
 | `STRIPE_WEBHOOK_SECRET` | stripe-order-sync | Yes |
 | `SHOPIFY_STORE_DOMAIN` | stripe-order-sync | Yes (e.g. `3doz.myshopify.com`) |
 | `SHOPIFY_ADMIN_TOKEN` | stripe-order-sync | Yes |
-| `ORDER_EMAIL` | stripe-order-sync | No (defaults to `orders@trendycatch.us`) |
+| `ORDER_EMAIL` | stripe-order-sync | No (defaults to `support@trendycatch.us`) |
 | `SITE_URL` | create-checkout, stripe-order-sync | No (defaults to the deployment's own origin) |
 | `META_PIXEL_ID` | config, stripe-order-sync | No — Meta tracking skipped if unset |
 | `META_CAPI_ACCESS_TOKEN` | stripe-order-sync | No |
@@ -186,9 +186,9 @@ so it can't be deployed directly from here. To connect it:
    `checkout.session.completed`, and copy its signing secret into
    `STRIPE_WEBHOOK_SECRET`.
 
-## Setting up orders@trendycatch.us
+## Setting up support@trendycatch.us
 
-`orders@trendycatch.us` is now the contact address shown on every policy
+`support@trendycatch.us` is now the contact address shown on every policy
 page, the site footer, the thank-you page, and the order record created in
 Shopify (`ORDER_EMAIL`). Since trendycatch.us is already on Cloudflare, the
 easiest way to make it a real, working inbox — forwarding to wherever you
@@ -198,7 +198,7 @@ Cloudflare's free Email Routing, no mail server required:
 1. Cloudflare dashboard → the `trendycatch.us` zone → **Email** → **Email Routing**.
 2. Enable Email Routing (it adds the necessary MX/SPF/DKIM DNS records for
    you automatically).
-3. Under **Routing rules → Custom address**, add `orders@trendycatch.us` →
+3. Under **Routing rules → Custom address**, add `support@trendycatch.us` →
    **Destination**: the real inbox you want it forwarded to (verify that
    destination address when prompted).
 4. Add a second custom address the same way for **`robbie@trendycatch.us`**
