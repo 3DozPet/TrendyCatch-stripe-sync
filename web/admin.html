@@ -706,6 +706,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 .od-badge.st-cancelled { background:#fdeceb; color:#c0392b; border-color:rgba(192,57,43,.25); }
 .od-section { margin-bottom:18px; }
 .od-section h4 { margin:0 0 8px; font-size:12px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); }
+.od-track-box { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; font-size:13.5px; color:var(--muted); }
 .od-coupon-row { display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--ink-2); flex-wrap:wrap; }
 .od-coupon-row code { background:var(--surface-2); border:1px solid var(--border); border-radius:6px; padding:2px 7px; font-size:12.5px; }
 .od-actions-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
@@ -1087,6 +1088,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 <button class="enable-sound" id="soundBtn">🔇 Enable order sound</button>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/track-widget.js"></script>
 <script>
 let soundEnabled = false;
 let since = Date.now() - 1000 * 60 * 60 * 6; // show orders from the last 6h on first load
@@ -2547,10 +2549,23 @@ function openOrderDetailModal(order, items) {
       const d = await r.json(); if (!r.ok) throw Error(d.error || 'Unable to save');
       fulfilResult.textContent = d.email && d.email.sent ? 'Saved · shipping email sent' : (d.email && d.email.error ? `Saved (email not sent: ${d.email.error})` : 'Saved');
       order.fulfillment_status = select.value; order.tracking_number = number.value; order.tracking_carrier = carrier.value; order.tracking_url = url.value;
-      badgesRefresh();
+      badgesRefresh(); refreshTrackBox();
     } catch (err) { fulfilResult.textContent = err.message || 'Unable to save'; } finally { saveBtn.disabled = false; }
   });
   fulfilSection.append(form);
+
+  // Shipment tracking — the same visual stepper customers see on the public
+  // trendycatch.us tracker (track-widget.js), so staff and customers look at
+  // an identical view instead of the admin side showing a raw 17TRACK link.
+  const trackSection = odSection(body, 'Shipment tracking');
+  const trackBox = orderElement('div', null, 'od-track-box');
+  trackSection.append(trackBox);
+  function refreshTrackBox() {
+    if (!order.tracking_number) { trackBox.textContent = 'No tracking number saved yet.'; return; }
+    if (!window.TCTrackWidget) { trackBox.textContent = 'Tracking widget unavailable.'; return; }
+    window.TCTrackWidget.fetchAndRender(trackBox, order.tracking_number);
+  }
+  refreshTrackBox();
 
   // Delivered toggle + return status — both hit /admin-order-status, the
   // additive-columns endpoint from migration 0004.
