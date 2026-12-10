@@ -5166,18 +5166,54 @@
       {
         "label": "White",
         "sku": "WHITE",
-        "prices": { "AU": 29.95, "CA": 29.95, "NZ": 39.95, "US": 24.95, "EU": 35.95 },
-        "compareAt": { "AU": 74.95, "CA": 74.95, "NZ": 84.95, "US": 64.95, "EU": 76.95 }
+        "prices": {
+          "AU": 29.95,
+          "CA": 29.95,
+          "NZ": 39.95,
+          "US": 24.95,
+          "EU": 35.95
+        },
+        "compareAt": {
+          "AU": 74.95,
+          "CA": 74.95,
+          "NZ": 84.95,
+          "US": 64.95,
+          "EU": 76.95
+        }
       },
       {
         "label": "F30",
         "sku": "F30",
-        "prices": { "AU": 39.95, "CA": 39.95, "NZ": 54.95, "US": 34.95, "EU": 50.95 },
-        "compareAt": { "AU": 99.95, "CA": 99.95, "NZ": 109.95, "US": 84.95, "EU": 104.95 }
+        "prices": {
+          "AU": 39.95,
+          "CA": 39.95,
+          "NZ": 54.95,
+          "US": 34.95,
+          "EU": 50.95
+        },
+        "compareAt": {
+          "AU": 99.95,
+          "CA": 99.95,
+          "NZ": 109.95,
+          "US": 84.95,
+          "EU": 104.95
+        }
       }
     ],
-    "prices": { "AU": 29.95, "CA": 29.95, "NZ": 39.95, "US": 24.95, "EU": 35.95 },
-    "compareAt": { "AU": 74.95, "CA": 74.95, "NZ": 84.95, "US": 64.95, "EU": 76.95 },
+    "prices": {
+      "AU": 29.95,
+      "CA": 29.95,
+      "NZ": 39.95,
+      "US": 24.95,
+      "EU": 35.95
+    },
+    "compareAt": {
+      "AU": 74.95,
+      "CA": 74.95,
+      "NZ": 84.95,
+      "US": 64.95,
+      "EU": 76.95
+    },
     "detail": {
       "eyebrow": "ELECTRIC PULSE · NECK & SHOULDER RELIEF",
       "bullets": [
@@ -5278,13 +5314,42 @@
       "compare": {
         "title": "Pulse massager vs. the old ways to ease neck tension",
         "intro": "Why people are reaching for pulse massage over the usual fixes.",
-        "columns": ["Pulse neck massager", "Manual self-massage", "Hot towel / heat pack"],
+        "columns": [
+          "Pulse neck massager",
+          "Manual self-massage",
+          "Hot towel / heat pack"
+        ],
         "rows": [
-          ["Targeted pulse-massage action", "✓", "✗ hands tire fast", "✗ heat only"],
-          ["Adjustable intensity levels", "✓ dial it in", "✗ hard to control", "✗"],
-          ["Cordless & reusable, no refills", "✓", "✓", "Sometimes"],
-          ["Works on neck, shoulders, back & forearms", "✓", "✓ if you can reach it", "✓"],
-          ["Ready in seconds, no setup", "✓", "✓", "✗ needs heating first"]
+          [
+            "Targeted pulse-massage action",
+            "✓",
+            "✗ hands tire fast",
+            "✗ heat only"
+          ],
+          [
+            "Adjustable intensity levels",
+            "✓ dial it in",
+            "✗ hard to control",
+            "✗"
+          ],
+          [
+            "Cordless & reusable, no refills",
+            "✓",
+            "✓",
+            "Sometimes"
+          ],
+          [
+            "Works on neck, shoulders, back & forearms",
+            "✓",
+            "✓ if you can reach it",
+            "✓"
+          ],
+          [
+            "Ready in seconds, no setup",
+            "✓",
+            "✓",
+            "✗ needs heating first"
+          ]
         ]
       },
       "colours": {
@@ -5304,16 +5369,46 @@
         ]
       },
       "specs": [
-        ["Type", "Electric pulse neck & shoulder massager"],
-        ["Massage action", "Electric pulse (not plain vibration)"],
-        ["Controls", "+ / − intensity, multiple modes"],
-        ["Power", "Rechargeable, direct current"],
-        ["Voltage", "Under 50V AC (low-voltage, everyday-safe)"],
-        ["Material", "ABS"],
-        ["Charging", "USB (cable included)"],
-        ["Best for", "Neck, shoulders, upper back, forearms"],
-        ["Design options", "White, F30"],
-        ["In the box", "Massager, USB charging cable, user manual"]
+        [
+          "Type",
+          "Electric pulse neck & shoulder massager"
+        ],
+        [
+          "Massage action",
+          "Electric pulse (not plain vibration)"
+        ],
+        [
+          "Controls",
+          "+ / − intensity, multiple modes"
+        ],
+        [
+          "Power",
+          "Rechargeable, direct current"
+        ],
+        [
+          "Voltage",
+          "Under 50V AC (low-voltage, everyday-safe)"
+        ],
+        [
+          "Material",
+          "ABS"
+        ],
+        [
+          "Charging",
+          "USB (cable included)"
+        ],
+        [
+          "Best for",
+          "Neck, shoulders, upper back, forearms"
+        ],
+        [
+          "Design options",
+          "White, F30"
+        ],
+        [
+          "In the box",
+          "Massager, USB charging cable, user manual"
+        ]
       ],
       "closingTitle": "Give your neck the relief it's been asking for",
       "closingSub": "Cordless pulse massage in two designs, delivered free."
@@ -5605,24 +5700,72 @@
       {
         "label": "1 Pack",
         "sku": "TRACKER-1PC",
-        "prices": { "AU": 19.95, "CA": 19.95, "NZ": 24.95, "US": 14.95, "EU": 19.95 },
-        "compareAt": { "AU": 39.95, "CA": 39.95, "NZ": 49.95, "US": 29.95, "EU": 39.95 }
+        "prices": {
+          "AU": 19.95,
+          "CA": 19.95,
+          "NZ": 24.95,
+          "US": 14.95,
+          "EU": 19.95
+        },
+        "compareAt": {
+          "AU": 39.95,
+          "CA": 39.95,
+          "NZ": 49.95,
+          "US": 29.95,
+          "EU": 39.95
+        }
       },
       {
         "label": "2 Pack",
         "sku": "TRACKER-2PC",
-        "prices": { "AU": 29.95, "CA": 29.95, "NZ": 34.95, "US": 21.95, "EU": 27.95 },
-        "compareAt": { "AU": 59.95, "CA": 59.95, "NZ": 69.95, "US": 43.95, "EU": 55.95 }
+        "prices": {
+          "AU": 29.95,
+          "CA": 29.95,
+          "NZ": 34.95,
+          "US": 21.95,
+          "EU": 27.95
+        },
+        "compareAt": {
+          "AU": 59.95,
+          "CA": 59.95,
+          "NZ": 69.95,
+          "US": 43.95,
+          "EU": 55.95
+        }
       },
       {
         "label": "4 Pack",
         "sku": "TRACKER-4PC",
-        "prices": { "AU": 39.95, "CA": 39.95, "NZ": 44.95, "US": 29.95, "EU": 35.95 },
-        "compareAt": { "AU": 79.95, "CA": 79.95, "NZ": 89.95, "US": 59.95, "EU": 71.95 }
+        "prices": {
+          "AU": 39.95,
+          "CA": 39.95,
+          "NZ": 44.95,
+          "US": 29.95,
+          "EU": 35.95
+        },
+        "compareAt": {
+          "AU": 79.95,
+          "CA": 79.95,
+          "NZ": 89.95,
+          "US": 59.95,
+          "EU": 71.95
+        }
       }
     ],
-    "prices": { "AU": 19.95, "CA": 19.95, "NZ": 24.95, "US": 14.95, "EU": 19.95 },
-    "compareAt": { "AU": 39.95, "CA": 39.95, "NZ": 49.95, "US": 29.95, "EU": 39.95 },
+    "prices": {
+      "AU": 19.95,
+      "CA": 19.95,
+      "NZ": 24.95,
+      "US": 14.95,
+      "EU": 19.95
+    },
+    "compareAt": {
+      "AU": 39.95,
+      "CA": 39.95,
+      "NZ": 49.95,
+      "US": 29.95,
+      "EU": 39.95
+    },
     "detail": {
       "eyebrow": "SMART TRACKING · FIND MY COMPATIBLE",
       "bullets": [
@@ -5676,13 +5819,34 @@
       "featuresTitle": "Small tag, big peace of mind",
       "featuresIntro": "Everything you need to stop losing the things you care about.",
       "specs": [
-        ["Connectivity", "Bluetooth 5.2, Apple Find My network"],
-        ["Range", "Up to 40m stable connection"],
-        ["Alert", "75dB built-in buzzer"],
-        ["Size", "36 x 36 x 7.5mm"],
-        ["Weight", "7.65g"],
-        ["Battery", "Replaceable CR2032"],
-        ["Certification", "CE, FCC, RoHS"]
+        [
+          "Connectivity",
+          "Bluetooth 5.2, Apple Find My network"
+        ],
+        [
+          "Range",
+          "Up to 40m stable connection"
+        ],
+        [
+          "Alert",
+          "75dB built-in buzzer"
+        ],
+        [
+          "Size",
+          "36 x 36 x 7.5mm"
+        ],
+        [
+          "Weight",
+          "7.65g"
+        ],
+        [
+          "Battery",
+          "Replaceable CR2032"
+        ],
+        [
+          "Certification",
+          "CE, FCC, RoHS"
+        ]
       ],
       "closingTitle": "Tag it once, stop losing it for good",
       "closingSub": "Keys, bags, luggage and more — always a tap away on the Find My map."
@@ -5694,7 +5858,6 @@
     "title": "Cover for Apple Airtags Case Silicone Protective Shell Tracker Accessories Anti-scratch Sleeve Keychain for Apple Air Tag Case",
     "hook": "Keep your AirTag scratch-free and ready to clip on keys, bags or a pet collar — a snug anti-scratch silicone sleeve with keychain loop, full access to the speaker and charging side.",
     "images": [
-      "https://ae-pic-a1.aliexpress-media.com/kf/Sb0b7b89d94ba405ca6edd5b3a1b71903V.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/Sa63a6b8655034ff3afbf75d260549f18W.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S88e5bf1aea9d4e57bd544d4989f74502K.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/Sffabdbf5dea5455394f816a19b4225dfL.jpg",
