@@ -5166,17 +5166,17 @@
       {
         "label": "White",
         "sku": "WHITE",
-        "prices": { "AU": 34.95, "CA": 34.95, "NZ": 39.95, "US": 29.95, "EU": 35.95 },
+        "prices": { "AU": 29.95, "CA": 29.95, "NZ": 39.95, "US": 24.95, "EU": 35.95 },
         "compareAt": { "AU": 74.95, "CA": 74.95, "NZ": 84.95, "US": 64.95, "EU": 76.95 }
       },
       {
         "label": "F30",
         "sku": "F30",
-        "prices": { "AU": 49.95, "CA": 49.95, "NZ": 54.95, "US": 39.95, "EU": 50.95 },
+        "prices": { "AU": 39.95, "CA": 39.95, "NZ": 54.95, "US": 34.95, "EU": 50.95 },
         "compareAt": { "AU": 99.95, "CA": 99.95, "NZ": 109.95, "US": 84.95, "EU": 104.95 }
       }
     ],
-    "prices": { "AU": 34.95, "CA": 34.95, "NZ": 39.95, "US": 29.95, "EU": 35.95 },
+    "prices": { "AU": 29.95, "CA": 29.95, "NZ": 39.95, "US": 24.95, "EU": 35.95 },
     "compareAt": { "AU": 74.95, "CA": 74.95, "NZ": 84.95, "US": 64.95, "EU": 76.95 },
     "detail": {
       "eyebrow": "ELECTRIC PULSE · NECK & SHOULDER RELIEF",
