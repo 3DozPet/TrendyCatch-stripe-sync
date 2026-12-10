@@ -5601,11 +5601,11 @@
       "https://ae-pic-a1.aliexpress-media.com/kf/Sffabdbf5dea5455394f816a19b4225dfL.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S462f1c27037b425485eb6cec130fde19z.jpg"
     ],
-    "variant": "Pack of 4",
+    "variant": "Pack of 4 · Dark Green",
     "variants": [
       {
-        "label": "Pack of 4",
-        "sku": "AIRTAG-COVER-4PK",
+        "label": "Pack of 4 · Dark Green",
+        "sku": "AIRTAG-COVER-4PK-DARKGREEN",
         "prices": {
           "AU": 24.95,
           "CA": 24.95,
@@ -5622,8 +5622,8 @@
         }
       },
       {
-        "label": "Pack of 8",
-        "sku": "AIRTAG-COVER-8PK",
+        "label": "Pack of 8 · Dark Green",
+        "sku": "AIRTAG-COVER-8PK-DARKGREEN",
         "prices": {
           "AU": 29.95,
           "CA": 29.95,
@@ -5640,8 +5640,278 @@
         }
       },
       {
-        "label": "Pack of 12",
-        "sku": "AIRTAG-COVER-12PK",
+        "label": "Pack of 12 · Dark Green",
+        "sku": "AIRTAG-COVER-12PK-DARKGREEN",
+        "prices": {
+          "AU": 34.95,
+          "CA": 34.95,
+          "NZ": 37.95,
+          "US": 29.95,
+          "EU": 34.95
+        },
+        "compareAt": {
+          "AU": 62.95,
+          "CA": 62.95,
+          "NZ": 65.95,
+          "US": 53.95,
+          "EU": 62.95
+        }
+      },
+      {
+        "label": "Pack of 4 · Black",
+        "sku": "AIRTAG-COVER-4PK-BLACK",
+        "prices": {
+          "AU": 24.95,
+          "CA": 24.95,
+          "NZ": 27.95,
+          "US": 19.95,
+          "EU": 24.95
+        },
+        "compareAt": {
+          "AU": 44.95,
+          "CA": 44.95,
+          "NZ": 47.95,
+          "US": 35.95,
+          "EU": 44.95
+        }
+      },
+      {
+        "label": "Pack of 8 · Black",
+        "sku": "AIRTAG-COVER-8PK-BLACK",
+        "prices": {
+          "AU": 29.95,
+          "CA": 29.95,
+          "NZ": 32.95,
+          "US": 24.95,
+          "EU": 29.95
+        },
+        "compareAt": {
+          "AU": 53.95,
+          "CA": 53.95,
+          "NZ": 56.95,
+          "US": 44.95,
+          "EU": 53.95
+        }
+      },
+      {
+        "label": "Pack of 12 · Black",
+        "sku": "AIRTAG-COVER-12PK-BLACK",
+        "prices": {
+          "AU": 34.95,
+          "CA": 34.95,
+          "NZ": 37.95,
+          "US": 29.95,
+          "EU": 34.95
+        },
+        "compareAt": {
+          "AU": 62.95,
+          "CA": 62.95,
+          "NZ": 65.95,
+          "US": 53.95,
+          "EU": 62.95
+        }
+      },
+      {
+        "label": "Pack of 4 · White",
+        "sku": "AIRTAG-COVER-4PK-WHITE",
+        "prices": {
+          "AU": 24.95,
+          "CA": 24.95,
+          "NZ": 27.95,
+          "US": 19.95,
+          "EU": 24.95
+        },
+        "compareAt": {
+          "AU": 44.95,
+          "CA": 44.95,
+          "NZ": 47.95,
+          "US": 35.95,
+          "EU": 44.95
+        }
+      },
+      {
+        "label": "Pack of 8 · White",
+        "sku": "AIRTAG-COVER-8PK-WHITE",
+        "prices": {
+          "AU": 29.95,
+          "CA": 29.95,
+          "NZ": 32.95,
+          "US": 24.95,
+          "EU": 29.95
+        },
+        "compareAt": {
+          "AU": 53.95,
+          "CA": 53.95,
+          "NZ": 56.95,
+          "US": 44.95,
+          "EU": 53.95
+        }
+      },
+      {
+        "label": "Pack of 12 · White",
+        "sku": "AIRTAG-COVER-12PK-WHITE",
+        "prices": {
+          "AU": 34.95,
+          "CA": 34.95,
+          "NZ": 37.95,
+          "US": 29.95,
+          "EU": 34.95
+        },
+        "compareAt": {
+          "AU": 62.95,
+          "CA": 62.95,
+          "NZ": 65.95,
+          "US": 53.95,
+          "EU": 62.95
+        }
+      },
+      {
+        "label": "Pack of 4 · Navy Blue",
+        "sku": "AIRTAG-COVER-4PK-NAVYBLUE",
+        "prices": {
+          "AU": 24.95,
+          "CA": 24.95,
+          "NZ": 27.95,
+          "US": 19.95,
+          "EU": 24.95
+        },
+        "compareAt": {
+          "AU": 44.95,
+          "CA": 44.95,
+          "NZ": 47.95,
+          "US": 35.95,
+          "EU": 44.95
+        }
+      },
+      {
+        "label": "Pack of 8 · Navy Blue",
+        "sku": "AIRTAG-COVER-8PK-NAVYBLUE",
+        "prices": {
+          "AU": 29.95,
+          "CA": 29.95,
+          "NZ": 32.95,
+          "US": 24.95,
+          "EU": 29.95
+        },
+        "compareAt": {
+          "AU": 53.95,
+          "CA": 53.95,
+          "NZ": 56.95,
+          "US": 44.95,
+          "EU": 53.95
+        }
+      },
+      {
+        "label": "Pack of 12 · Navy Blue",
+        "sku": "AIRTAG-COVER-12PK-NAVYBLUE",
+        "prices": {
+          "AU": 34.95,
+          "CA": 34.95,
+          "NZ": 37.95,
+          "US": 29.95,
+          "EU": 34.95
+        },
+        "compareAt": {
+          "AU": 62.95,
+          "CA": 62.95,
+          "NZ": 65.95,
+          "US": 53.95,
+          "EU": 62.95
+        }
+      },
+      {
+        "label": "Pack of 4 · Pink",
+        "sku": "AIRTAG-COVER-4PK-PINK",
+        "prices": {
+          "AU": 24.95,
+          "CA": 24.95,
+          "NZ": 27.95,
+          "US": 19.95,
+          "EU": 24.95
+        },
+        "compareAt": {
+          "AU": 44.95,
+          "CA": 44.95,
+          "NZ": 47.95,
+          "US": 35.95,
+          "EU": 44.95
+        }
+      },
+      {
+        "label": "Pack of 8 · Pink",
+        "sku": "AIRTAG-COVER-8PK-PINK",
+        "prices": {
+          "AU": 29.95,
+          "CA": 29.95,
+          "NZ": 32.95,
+          "US": 24.95,
+          "EU": 29.95
+        },
+        "compareAt": {
+          "AU": 53.95,
+          "CA": 53.95,
+          "NZ": 56.95,
+          "US": 44.95,
+          "EU": 53.95
+        }
+      },
+      {
+        "label": "Pack of 12 · Pink",
+        "sku": "AIRTAG-COVER-12PK-PINK",
+        "prices": {
+          "AU": 34.95,
+          "CA": 34.95,
+          "NZ": 37.95,
+          "US": 29.95,
+          "EU": 34.95
+        },
+        "compareAt": {
+          "AU": 62.95,
+          "CA": 62.95,
+          "NZ": 65.95,
+          "US": 53.95,
+          "EU": 62.95
+        }
+      },
+      {
+        "label": "Pack of 4 · Purple",
+        "sku": "AIRTAG-COVER-4PK-PURPLE",
+        "prices": {
+          "AU": 24.95,
+          "CA": 24.95,
+          "NZ": 27.95,
+          "US": 19.95,
+          "EU": 24.95
+        },
+        "compareAt": {
+          "AU": 44.95,
+          "CA": 44.95,
+          "NZ": 47.95,
+          "US": 35.95,
+          "EU": 44.95
+        }
+      },
+      {
+        "label": "Pack of 8 · Purple",
+        "sku": "AIRTAG-COVER-8PK-PURPLE",
+        "prices": {
+          "AU": 29.95,
+          "CA": 29.95,
+          "NZ": 32.95,
+          "US": 24.95,
+          "EU": 29.95
+        },
+        "compareAt": {
+          "AU": 53.95,
+          "CA": 53.95,
+          "NZ": 56.95,
+          "US": 44.95,
+          "EU": 53.95
+        }
+      },
+      {
+        "label": "Pack of 12 · Purple",
+        "sku": "AIRTAG-COVER-12PK-PURPLE",
         "prices": {
           "AU": 34.95,
           "CA": 34.95,
@@ -5658,6 +5928,14 @@
         }
       }
     ],
+    "variantImages": {
+      "Dark Green": "https://ae-pic-a1.aliexpress-media.com/kf/S59865f57283144db9873a5012fa55e5cA.jpg",
+      "Black": "https://ae-pic-a1.aliexpress-media.com/kf/Se1f1c31b214245109bb718c47b309cb3v.jpg",
+      "White": "https://ae-pic-a1.aliexpress-media.com/kf/S47fa227bee714365b146e25992b3c553E.jpg",
+      "Navy Blue": "https://ae-pic-a1.aliexpress-media.com/kf/Sbcd8f39493eb4d2887186aa3faf1922el.jpg",
+      "Pink": "https://ae-pic-a1.aliexpress-media.com/kf/S1c86ad0b27c24aafa6508db11c2f79b4r.jpg",
+      "Purple": "https://ae-pic-a1.aliexpress-media.com/kf/S514a8531bf96453ba4d6441323bb4cebl.jpg"
+    },
     "prices": {
       "AU": 24.95,
       "CA": 24.95,
@@ -5680,7 +5958,7 @@
         "Built-in keychain loop clips straight onto keys, bags, backpacks or a pet collar",
         "Ultra-light and slim — adds grip and protection without adding bulk",
         "Works seamlessly with Apple's Find My network, no functionality lost",
-        "Sold in packs of 4, 8 or 12 so you can cover every AirTag in the house"
+        "Choose your colour, then a pack of 4, 8 or 12 to cover every AirTag in the house"
       ],
       "features": [
         {
@@ -5699,9 +5977,9 @@
           "text": "Precise cutouts keep the speaker and charging contacts fully accessible, so Find My keeps working perfectly."
         },
         {
-          "icon": "📦",
-          "title": "Stock up in bulk",
-          "text": "Packs of 4, 8 or 12 make it easy to cover every AirTag across keys, bags and pet collars at once."
+          "icon": "🎨",
+          "title": "6 colours, 3 pack sizes",
+          "text": "Pick the colour you like, then a pack of 4, 8 or 12 to cover every AirTag across keys, bags and collars."
         }
       ],
       "howItWorks": [
@@ -5732,12 +6010,12 @@
           "a": "Yes — the keychain loop clips easily onto a collar, bag strap or keyring."
         },
         {
-          "q": "How many covers come in each pack?",
-          "a": "Choose a pack of 4, 8 or 12 — all in the same colour."
+          "q": "How many covers come in each pack, and do colours mix?",
+          "a": "Choose a pack of 4, 8 or 12 — all covers in a pack are the same colour, picked from the colour swatches above."
         }
       ],
       "featuresTitle": "Protect every AirTag you own",
-      "featuresIntro": "A snug, scratch-free sleeve with a keychain loop built in.",
+      "featuresIntro": "A snug, scratch-free sleeve with a keychain loop built in, in your choice of colour.",
       "specs": [
         [
           "Material",
@@ -5756,8 +6034,12 @@
           "Built-in keychain loop"
         ],
         [
+          "Colours",
+          "Dark Green, Black, White, Navy Blue, Pink, Purple"
+        ],
+        [
           "Pack options",
-          "4, 8 or 12 covers, same colour"
+          "4, 8 or 12 covers, same colour per pack"
         ]
       ],
       "compare": {
