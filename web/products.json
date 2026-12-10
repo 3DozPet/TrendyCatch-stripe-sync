@@ -5589,5 +5589,106 @@
       "closingSub": "Air compression massage for feet, calves and thighs, delivered free."
     },
     "saleTimerHours": 72
+  },
+  {
+    "id": "bluetooth-item-tracker",
+    "title": "Bluetooth Smart Item Tracker (Apple Find My Compatible)",
+    "hook": "Never lose your keys, bag or luggage again — connects to Apple's huge Find My network for pinpoint location, with a loud 75dB alert to help you track it down fast.",
+    "images": [
+      "https://ae-pic-a1.aliexpress-media.com/kf/S6aee381c273d47d5be38993d8fbe3d88m.png",
+      "https://ae-pic-a1.aliexpress-media.com/kf/A0d34237bfce243f1af17e04b412c66e0t.png",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S2f937ef322a543c5ac29801c6da82f36o.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S5e0014749d50481c9932b0f299fb9f25w.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Saa7270963058447c815a321d4c4ae18fQ.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S2eba5a4685624e51922ac918e3d3ee3e8.jpg"
+    ],
+    "variant": "1 Pack",
+    "variants": [
+      {
+        "label": "1 Pack",
+        "sku": "TRACKER-1PC",
+        "prices": { "AU": 19.95, "CA": 19.95, "NZ": 24.95, "US": 14.95, "EU": 19.95 },
+        "compareAt": { "AU": 39.95, "CA": 39.95, "NZ": 49.95, "US": 29.95, "EU": 39.95 }
+      },
+      {
+        "label": "2 Pack",
+        "sku": "TRACKER-2PC",
+        "prices": { "AU": 29.95, "CA": 29.95, "NZ": 34.95, "US": 21.95, "EU": 27.95 },
+        "compareAt": { "AU": 59.95, "CA": 59.95, "NZ": 69.95, "US": 43.95, "EU": 55.95 }
+      },
+      {
+        "label": "4 Pack",
+        "sku": "TRACKER-4PC",
+        "prices": { "AU": 39.95, "CA": 39.95, "NZ": 44.95, "US": 29.95, "EU": 35.95 },
+        "compareAt": { "AU": 79.95, "CA": 79.95, "NZ": 89.95, "US": 59.95, "EU": 71.95 }
+      }
+    ],
+    "prices": { "AU": 19.95, "CA": 19.95, "NZ": 24.95, "US": 14.95, "EU": 19.95 },
+    "compareAt": { "AU": 39.95, "CA": 39.95, "NZ": 49.95, "US": 29.95, "EU": 39.95 },
+    "detail": {
+      "eyebrow": "SMART TRACKING · FIND MY COMPATIBLE",
+      "bullets": [
+        "Works seamlessly with Apple's Find My network for real-time location tracking",
+        "Stable Bluetooth 5.2 connection with a range of up to 40m",
+        "Loud 75dB buzzer helps you pinpoint lost items even in noisy spaces",
+        "Ultra-thin, lightweight design (36 x 36 x 7.5mm, 7.65g) attaches easily to keys, bags or luggage",
+        "Replaceable CR2032 battery — no need to buy a whole new tracker when it runs flat",
+        "Available in 1, 2 or 4-packs so you can tag everything that matters"
+      ],
+      "features": [
+        {
+          "icon": "📍",
+          "title": "Pinpoint location",
+          "text": "Taps into Apple's huge Find My network to show your item's last known location on a map."
+        },
+        {
+          "icon": "🔊",
+          "title": "75dB loud alert",
+          "text": "A built-in buzzer helps you track down anything hidden under cushions, in a bag or under the couch."
+        },
+        {
+          "icon": "🪶",
+          "title": "Barely there",
+          "text": "At just 7.65g and 7.5mm thin, it disappears onto a keyring or tucks inside a wallet or bag pocket."
+        },
+        {
+          "icon": "🔋",
+          "title": "Replaceable battery",
+          "text": "Swap in a standard CR2032 coin battery instead of throwing the whole tracker away."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Does this work with Android phones?",
+          "a": "This tracker uses Apple's Find My network, so it needs an iPhone or iPad to set up and track — it isn't compatible with Android's Find My Device."
+        },
+        {
+          "q": "Can I replace the battery myself?",
+          "a": "Yes — it takes a standard, widely available CR2032 coin battery that's simple to swap when it runs low."
+        },
+        {
+          "q": "How far away will it still track?",
+          "a": "It holds a stable Bluetooth 5.2 connection up to about 40m directly, and taps into Apple's Find My network for locating items further away."
+        },
+        {
+          "q": "How many should I buy?",
+          "a": "Pick a 1, 2 or 4-pack depending on how many keys, bags, cases or suitcases you want to keep tabs on."
+        }
+      ],
+      "featuresTitle": "Small tag, big peace of mind",
+      "featuresIntro": "Everything you need to stop losing the things you care about.",
+      "specs": [
+        ["Connectivity", "Bluetooth 5.2, Apple Find My network"],
+        ["Range", "Up to 40m stable connection"],
+        ["Alert", "75dB built-in buzzer"],
+        ["Size", "36 x 36 x 7.5mm"],
+        ["Weight", "7.65g"],
+        ["Battery", "Replaceable CR2032"],
+        ["Certification", "CE, FCC, RoHS"]
+      ],
+      "closingTitle": "Tag it once, stop losing it for good",
+      "closingSub": "Keys, bags, luggage and more — always a tap away on the Find My map."
+    },
+    "saleTimerHours": 48
   }
 ]
