@@ -126,3 +126,35 @@ export async function fetchAllPaidCheckoutSessions(
   await Promise.all(Array.from({ length: Math.min(concurrency, ids.length) }, worker))
   return { sessions, truncated, fetchFailures }
 }
+
+// Lists Checkout Sessions that EXPIRED without ever being paid — Stripe's
+// own definition of "the customer started checkout and never finished",
+// i.e. the same thing Shopify calls an abandoned checkout. Unlike the paid-
+// order fetchers above, this deliberately stays on the list endpoint and
+// never fetches each session individually: customer_details/amount_total/
+// currency are already present on the list response, and we don't need
+// line_items here, so there's no need to hit the "nested expand on a list
+// endpoint is unreliable" problem documented above fetchAllPaidCheckoutSessions.
+export async function listAbandonedCheckoutSessions(
+  secretKey: string,
+  maxSessions = 500,
+): Promise<{ sessions: any[]; truncated: boolean }> {
+  const out: any[] = []
+  let startingAfter: string | undefined
+  let truncated = false
+  for (let page = 0; page < 20; page++) {
+    const params = new URLSearchParams({ limit: '100', status: 'expired' })
+    if (startingAfter) params.set('starting_after', startingAfter)
+    const res = await fetch(`https://api.stripe.com/v1/checkout/sessions?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${secretKey}` },
+    })
+    if (!res.ok) throw new Error(`Stripe error ${res.status}: ${await res.text()}`)
+    const json: any = await res.json()
+    const data: any[] = json.data || []
+    out.push(...data)
+    if (out.length >= maxSessions) { truncated = Boolean(json.has_more); break }
+    if (!json.has_more || data.length === 0) break
+    startingAfter = data[data.length - 1].id
+  }
+  return { sessions: out, truncated }
+}

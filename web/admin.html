@@ -73,6 +73,11 @@ body {
 }
 .side a span.nav-icon { width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; flex:none; }
 .side a span.nav-icon svg { width:17px; height:17px; stroke:currentColor; opacity:.9; }
+/* ---- Orders sub-nav (Drafts / Shipping labels / Abandoned checkouts) ----
+   Indented one level under the "Orders" link, same pattern Shopify uses. */
+.side a.nav-sub { padding:7px 12px 7px 39px; font-size:12.5px; font-weight:600; }
+.side a.nav-sub:hover { background:rgba(255,255,255,.045); }
+.side a.nav-sub.active { background:rgba(99,102,241,.16); border-left-color:#818cf8; }
 
 .content { min-width:0; padding:30px 32px 100px; }
 
@@ -785,6 +790,9 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 <div class="shell"><nav class="side" aria-label="Dashboard navigation"><div>
 <a class="active" href="#home"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></span>Home</a>
 <a href="#history"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/></svg></span>Orders</a>
+<a class="nav-sub" href="#drafts">Drafts</a>
+<a class="nav-sub" href="#shippinglabels">Shipping labels</a>
+<a class="nav-sub" href="#abandoned">Abandoned checkouts</a>
 <a href="#orders"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>Live alerts</a>
 <a href="#ordermap"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg></span>Order map</a>
 <a href="#trendler"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8l9 5v9M21 8l-9 5"/><path d="M7 13.5L17 7.5"/></svg></span>Trendler</a>
@@ -992,6 +1000,34 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 </div>
 
 <section class="panel history-panel" id="history"><div class="history-head"><div><h2>Order history</h2><p>View customer details and update fulfilment</p></div><button id="historyAddManual" type="button" class="header-btn" title="Add an order by hand — e.g. a payment from a Stripe account that isn't connected to Sync from Stripe">Add order manually</button><button id="historySyncStripe" type="button" class="header-btn" title="Pull in any Stripe orders missing from this list (e.g. ones placed before this dashboard existed)">Sync from Stripe</button><button id="historyRefresh" type="button">Refresh</button></div><p id="historyStatus" role="status">Loading orders…</p><div id="historyList"></div></section>
+
+<section class="panel history-panel" id="drafts"><div class="history-head"><div><h2>Drafts</h2><p>Orders added by hand — a payment that never flowed through Stripe sync</p></div><button id="draftsAddManual" type="button" class="header-btn" title="Add an order by hand">Add order manually</button><button id="draftsRefresh" type="button">Refresh</button></div><p id="draftsStatus" role="status">Loading drafts…</p><div id="draftsList"></div></section>
+
+<section class="panel" id="shippinglabels">
+  <div class="section-heading" style="margin-top:0;"><div><h2>Shipping labels</h2><p>How TrendyCatch orders actually get shipped</p></div></div>
+  <div class="breakdown" style="max-width:620px;margin:40px auto;text-align:center;padding:36px 30px;">
+    <div style="font-size:34px;line-height:1;margin-bottom:12px;">📦</div>
+    <h3 style="margin:0 0 10px;">There's no label to buy here</h3>
+    <p style="color:var(--muted);margin:0 0 16px;line-height:1.55;">TrendyCatch is a dropship store — every order is placed with a supplier (AliExpress, Shein, Temu and the like, via <strong>Trendler</strong>) and the supplier ships straight to the customer. There's no parcel packed or label printed on this end, so there's nothing to connect a carrier for.</p>
+    <p style="color:var(--muted);margin:0 0 20px;line-height:1.55;">Once a supplier hands over a tracking number, add it on the order in <strong>Order history</strong> (or from the <strong>Trendler</strong> fulfilment queue) — the customer gets emailed automatically and the number shows up on the public tracker.</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+      <a href="#history" class="header-btn" style="text-decoration:none;">View unfulfilled orders</a>
+      <a href="#trendler" class="header-btn" style="text-decoration:none;">Open Trendler</a>
+    </div>
+  </div>
+</section>
+
+<section class="panel history-panel" id="abandoned"><div class="history-head"><div><h2>Abandoned checkouts</h2><p>Stripe checkouts a customer started but never finished paying</p></div><button id="abandonedRefresh" type="button">Refresh</button></div><p id="abandonedStatus" role="status">Loading…</p><div class="breakdown subscribers-panel" style="max-width:1100px;margin:0 auto;"><div id="abandonedList"></div></div></section>
+
+<div class="modal-overlay" id="abandonedDetailModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><h3 id="abTitle">Abandoned checkout</h3><p id="abSubtitle"></p></div>
+      <button class="modal-close" type="button" id="abClose" aria-label="Close abandoned checkout details">×</button>
+    </div>
+    <div class="modal-body" id="abBody"></div>
+  </div>
+</div>
 
 <section class="panel" id="trendler" aria-label="Trendler supplier fulfilment">
 <header>
@@ -2933,6 +2969,85 @@ document.getElementById('historySyncStripe').addEventListener('click', async () 
   }
 });
 
+// ---- Drafts panel (manual orders are given ids like manual_<ts>_<rand> by
+// admin-manual-order.ts — that prefix is all that distinguishes a "draft"
+// from a normal synced order, so this panel just re-fetches the same Order
+// history feed and filters to it, reusing buildOrderEntry for the cards) ----
+async function refreshDraftsPanel() {
+  const status = document.getElementById('draftsStatus'), list = document.getElementById('draftsList');
+  try {
+    const response = await fetch('/admin-order-history', { cache: 'no-store' });
+    if (reloadIfUnauthorized(response.status)) return;
+    if (!response.ok) throw new Error('Drafts are not connected yet.');
+    const data = await response.json();
+    latestOrders = data.orders || []; latestItems = data.items || [];
+    const drafts = latestOrders.filter((o) => String(o.id || '').startsWith('manual_'));
+    list.replaceChildren();
+    status.textContent = drafts.length ? `${drafts.length} draft order${drafts.length === 1 ? '' : 's'}` : 'No draft orders yet — use "Add order manually" to add one.';
+    for (const order of drafts) list.append(buildOrderEntry(order, latestItems.filter((i) => i.order_id === order.id)));
+  } catch (error) { status.textContent = error.message || 'Drafts unavailable'; }
+}
+document.getElementById('draftsRefresh').addEventListener('click', refreshDraftsPanel);
+document.getElementById('draftsAddManual').addEventListener('click', () => {
+  moResetForm();
+  document.getElementById('manualOrderModal').hidden = false;
+});
+
+// ---- Abandoned checkouts panel — Stripe Checkout Sessions that expired
+// without being paid (TrendyCatch's storefront checkout IS Stripe Checkout,
+// so this is the direct equivalent of Shopify's abandoned-checkout list).
+// "Recovered" is computed server-side (admin-abandoned-checkouts.ts) by
+// matching the checkout's email against this store's own paid orders. ----
+function abandonedRecoveryBadge(recovered) {
+  return recovered ? { label: 'Recovered', cls: 'pay-paid' } : { label: 'Not recovered', cls: 'pay-unpaid' };
+}
+function buildAbandonedRow(checkout) {
+  const row = orderElement('div', null, 'sub-row');
+  row.style.cursor = 'pointer';
+  const left = orderElement('div');
+  left.append(orderElement('span', checkout.name || checkout.email || 'Unknown customer', 'sub-email'));
+  const amount = Number(checkout.amount_total || 0) / 100;
+  const metaLine = orderElement('div', `${checkout.created ? new Date(checkout.created * 1000).toLocaleString() : 'Unknown date'} · ${checkout.country || 'Unknown region'} · ${checkout.currency || ''} ${amount.toFixed(2)}`);
+  metaLine.style.color = 'var(--muted)'; metaLine.style.fontSize = '12px'; metaLine.style.marginTop = '3px';
+  left.append(metaLine);
+  const right = orderElement('span', null, 'sub-meta');
+  right.append(statusBadgeEl(abandonedRecoveryBadge(checkout.recovered)));
+  row.append(left, right);
+  row.addEventListener('click', () => openAbandonedDetailModal(checkout));
+  return row;
+}
+function openAbandonedDetailModal(checkout) {
+  document.getElementById('abTitle').textContent = checkout.name || checkout.email || 'Abandoned checkout';
+  const amount = Number(checkout.amount_total || 0) / 100;
+  document.getElementById('abSubtitle').textContent = `${checkout.created ? new Date(checkout.created * 1000).toLocaleString() : ''} · ${checkout.currency || ''} ${amount.toFixed(2)}`;
+  const body = document.getElementById('abBody'); body.replaceChildren();
+  const badges = orderElement('div', null, 'od-badges'); badges.append(statusBadgeEl(abandonedRecoveryBadge(checkout.recovered))); body.append(badges);
+  const fields = orderElement('div', null, 'history-fields');
+  orderField(fields, 'Email', checkout.email);
+  orderField(fields, 'Region', checkout.country);
+  orderField(fields, 'Amount', `${checkout.currency || ''} ${amount.toFixed(2)}`);
+  body.append(fields);
+  document.getElementById('abandonedDetailModal').hidden = false;
+}
+document.getElementById('abClose').addEventListener('click', () => { document.getElementById('abandonedDetailModal').hidden = true; });
+document.getElementById('abandonedDetailModal').addEventListener('click', (e) => { if (e.target.id === 'abandonedDetailModal') document.getElementById('abandonedDetailModal').hidden = true; });
+async function refreshAbandoned() {
+  const status = document.getElementById('abandonedStatus'), list = document.getElementById('abandonedList');
+  status.textContent = 'Loading…';
+  try {
+    const response = await fetch('/admin-abandoned-checkouts', { cache: 'no-store' });
+    if (reloadIfUnauthorized(response.status)) return;
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Abandoned checkouts unavailable');
+    const checkouts = data.checkouts || [];
+    list.replaceChildren();
+    status.textContent = checkouts.length ? `${checkouts.length} abandoned checkout${checkouts.length === 1 ? '' : 's'}${data.truncated ? ' (more exist — showing most recent)' : ''}` : 'No abandoned checkouts yet.';
+    for (const checkout of checkouts) list.append(buildAbandonedRow(checkout));
+    if (data.failures && data.failures.length) status.textContent += ' · ' + data.failures[0];
+  } catch (error) { status.textContent = error.message || 'Abandoned checkouts unavailable'; }
+}
+document.getElementById('abandonedRefresh').addEventListener('click', refreshAbandoned);
+
 // ---- Add order manually modal ----
 function moItemRow(values) {
   const row = orderElement('div', null, 'mo-item-row');
@@ -3000,6 +3115,7 @@ document.getElementById('manualOrderForm').addEventListener('submit', async (e) 
     document.getElementById('historyStatus').textContent = 'Order added.';
     await refreshHistory();
     await refreshCustomers();
+    await refreshDraftsPanel();
   } catch (error) {
     status.textContent = error.message || 'Could not add this order.';
   } finally {
@@ -3923,6 +4039,8 @@ const panelLoaders = {
   sentemails: refreshSentEmails,
   trendler: initTrendlerPanel,
   ordermap: initOrderMapPanel,
+  drafts: refreshDraftsPanel,
+  abandoned: refreshAbandoned,
 };
 const loadedPanels = new Set();
 
