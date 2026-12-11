@@ -1420,7 +1420,21 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
                 <div class="mo-field span-2">
                   <label for="pmImages">Image URLs (one per line, first one is the main photo)</label>
                   <textarea id="pmImages" rows="3" style="font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);resize:vertical;" placeholder="https://..."></textarea>
+                  <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+                    <button type="button" id="pmUploadImageBtn" class="header-btn">Upload photo(s)</button>
+                    <input type="file" id="pmImageFile" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+                    <span id="pmImageUploadStatus" style="font-size:12px;color:var(--muted);"></span>
+                  </div>
                   <img id="pmImagePreview" class="product-thumb-preview" hidden>
+                </div>
+                <div class="mo-field span-2">
+                  <label for="pmVideo">Video URL (optional &mdash; shown as the main media on the product page)</label>
+                  <input id="pmVideo" type="text" maxlength="500" placeholder="https://...">
+                  <div style="display:flex;align-items:center;gap:10px;margin-top:6px;">
+                    <button type="button" id="pmUploadVideoBtn" class="header-btn">Upload video</button>
+                    <input type="file" id="pmVideoFile" accept="video/mp4,video/webm,video/quicktime" hidden>
+                    <span id="pmVideoUploadStatus" style="font-size:12px;color:var(--muted);"></span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -3636,7 +3650,7 @@ async function refreshProducts() {
 refreshProducts();
 
 // ---- Product add/edit modal ----
-const PRODUCT_CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo']);
+const PRODUCT_CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'video', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo']);
 function fillCurrencyFields(prefix, map) {
   for (const c of ['AU', 'NZ', 'US', 'CA', 'EU']) {
     document.getElementById(prefix + c).value = map && map[c] != null ? map[c] : '';
@@ -3722,6 +3736,7 @@ function openProductModal(product) {
     document.getElementById('pmHook').value = product.hook || '';
     document.getElementById('pmVariant').value = product.variant || '';
     document.getElementById('pmImages').value = (product.images || []).join('\n');
+    document.getElementById('pmVideo').value = product.video || '';
     pmClearVariantRows();
     (product.variants || []).forEach((v) => pmAddVariantRow(v));
     document.getElementById('pmHidden').checked = !!product.hidden;
@@ -3764,6 +3779,53 @@ document.getElementById('productsAdd').addEventListener('click', () => openProdu
 document.getElementById('pmClose').addEventListener('click', closeProductModal);
 document.getElementById('productModal').addEventListener('click', (e) => { if (e.target.id === 'productModal') closeProductModal(); });
 document.getElementById('pmImages').addEventListener('input', updateImagePreview);
+
+// ---- Photo / video upload (straight into R2, via /admin-media-upload) ----
+async function pmUploadFile(file, statusEl) {
+  statusEl.textContent = `Uploading ${file.name}…`;
+  const body = new FormData();
+  body.append('file', file);
+  const res = await fetch('/admin-media-upload', { method: 'POST', body });
+  if (reloadIfUnauthorized(res.status)) throw new Error('Session expired');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Upload failed');
+  return data.url;
+}
+document.getElementById('pmUploadImageBtn').addEventListener('click', () => document.getElementById('pmImageFile').click());
+document.getElementById('pmImageFile').addEventListener('change', async (e) => {
+  const files = [...e.target.files];
+  e.target.value = '';
+  if (!files.length) return;
+  const statusEl = document.getElementById('pmImageUploadStatus');
+  const imagesEl = document.getElementById('pmImages');
+  for (const file of files) {
+    try {
+      const url = await pmUploadFile(file, statusEl);
+      imagesEl.value = imagesEl.value ? `${imagesEl.value}\n${url}` : url;
+      updateImagePreview();
+    } catch (err) {
+      statusEl.textContent = err.message || 'Upload failed';
+      return;
+    }
+  }
+  statusEl.textContent = `Uploaded ${files.length} photo${files.length === 1 ? '' : 's'}.`;
+  setTimeout(() => { statusEl.textContent = ''; }, 3000);
+});
+document.getElementById('pmUploadVideoBtn').addEventListener('click', () => document.getElementById('pmVideoFile').click());
+document.getElementById('pmVideoFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const statusEl = document.getElementById('pmVideoUploadStatus');
+  try {
+    const url = await pmUploadFile(file, statusEl);
+    document.getElementById('pmVideo').value = url;
+    statusEl.textContent = 'Uploaded.';
+    setTimeout(() => { statusEl.textContent = ''; }, 3000);
+  } catch (err) {
+    statusEl.textContent = err.message || 'Upload failed';
+  }
+});
 document.getElementById('pmTitle').addEventListener('input', updateSerpPreview);
 document.getElementById('pmHook').addEventListener('input', updateSerpPreview);
 document.getElementById('pmSeoTitle').addEventListener('input', updateSerpPreview);
@@ -3813,6 +3875,7 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
       variant: document.getElementById('pmVariant').value,
       variants: pmReadVariantRows(),
       images: document.getElementById('pmImages').value,
+      video: document.getElementById('pmVideo').value,
       prices: readCurrencyFields('pmPrice'),
       compareAt: readCurrencyFields('pmCompare'),
       hidden: document.getElementById('pmHidden').checked,

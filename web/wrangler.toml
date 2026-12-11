@@ -19,3 +19,19 @@ id = "e6123766f08c4294b43572031ae7ba82"
 binding = "ORDERS_DB"
 database_name = "trendycatch-orders"
 database_id = "963c61ba-571d-4403-b3ac-211894f20c1d"
+
+# R2 bucket for product photos and videos uploaded from the dashboard's
+# Products panel (admin-media-upload.ts), served back through
+# functions/media/[[path]].ts so uploaded files have an ordinary
+# https://trendycatch.us/media/... URL, no separate storage domain needed.
+#
+# THIS BUCKET DOES NOT EXIST YET: create it once via the Cloudflare dashboard
+# -- Storage & Databases -> R2 Object Storage -> Create bucket -> name it
+# exactly "trendycatch-media" (any region) -- the same one-time step KV and
+# D1 above needed. No public access or custom domain is needed on the
+# bucket itself; everything is served through the Pages Function above.
+# Until the bucket exists, uploads will fail with a clear "not configured"
+# error instead of a confusing one.
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "trendycatch-media"
