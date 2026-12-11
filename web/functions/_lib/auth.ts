@@ -10,7 +10,7 @@ export interface AuthEnv {
 const PASSWORD_KEY = "admin:password"
 const SESSION_SECRET_KEY = "admin:session_secret"
 const SESSION_COOKIE = "tc_admin_session"
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14 // 14 days
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 14 // 14-day backstop in the signed payload — see createSessionCookie
 const PBKDF2_ITERATIONS = 100000
 
 function b64encode(bytes: ArrayBuffer | Uint8Array): string {
@@ -98,7 +98,13 @@ export async function createSessionCookie(kv: KVNamespace): Promise<string> {
   const secret = await getSessionSecret(kv)
   const sig = await hmac(secret, payload)
   const value = `${payload}.${sig}`
-  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${SESSION_TTL_SECONDS}`
+  // No Max-Age/Expires: this is a browser-session cookie on purpose, so
+  // closing the browser (not just the tab) ends the session and the next
+  // visit shows the username+password login page again — rather than
+  // staying signed in silently for up to 14 days. The signed exp above is
+  // still checked on every request as a hard backstop for a session that
+  // somehow does outlive the browser (e.g. a browser restoring tabs).
+  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict`
 }
 
 export function clearSessionCookie(): string {
