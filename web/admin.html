@@ -372,6 +372,13 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .pm-serp .serp-desc { font-size:12px; color:var(--muted); line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .pm-charcount { font-size:11px; color:var(--muted); text-align:right; margin-top:2px; }
 .pm-handle { font-size:12px; color:var(--muted); font-family:ui-monospace, "SF Mono", Menlo, monospace; word-break:break-all; }
+.pm-variant-row { border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin-bottom:10px; position:relative; background:var(--surface-2); }
+.pm-variant-row .pm-variant-remove { position:absolute; top:8px; right:8px; background:none; border:none; color:var(--muted); cursor:pointer; font-size:16px; line-height:1; padding:2px 4px; }
+.pm-variant-row .pm-variant-remove:hover { color:#c0392b; }
+.pm-variant-row h5 { margin:0 0 6px; font-size:11px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; color:var(--muted); }
+.pm-variant-row .mo-grid-3 { gap:8px 10px; }
+.pm-variant-row .mo-field label { font-size:11px; }
+.pm-variant-row .mo-field input { padding:6px 8px; font-size:13px; }
 @media (max-width:760px) { .pm-columns { grid-template-columns:1fr; } }
 
 /* Honeycomb (hexagon) visitor dots */
@@ -1409,7 +1416,6 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
               <div class="mo-grid">
                 <div class="mo-field span-2"><label for="pmTitle">Title</label><input id="pmTitle" type="text" required maxlength="200"></div>
                 <div class="mo-field span-2"><label for="pmHook">Short tagline (optional)</label><input id="pmHook" type="text" maxlength="500"></div>
-                <div class="mo-field span-2"><label for="pmVariant">Variant / short description (optional)</label><input id="pmVariant" type="text" maxlength="500"></div>
                 <div class="mo-field span-2">
                   <label for="pmImages">Image URLs (one per line, first one is the main photo)</label>
                   <textarea id="pmImages" rows="3" style="font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);resize:vertical;" placeholder="https://..."></textarea>
@@ -1419,6 +1425,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
             </div>
             <div class="pm-card">
               <h4>Pricing</h4>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">The product's base price &mdash; what it shows at if it has no variants below, and the default used before a variant is picked.</p>
               <div class="mo-items">
                 <h4 style="margin-bottom:6px;">Price</h4>
                 <div class="mo-grid mo-grid-3">
@@ -1441,8 +1448,15 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
               </div>
             </div>
             <div class="pm-card">
+              <h4>Variants</h4>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">Give customers a choice &mdash; a size, a colour, a pack size &mdash; each with its own price. Matches Shopify's own option + variant list: one option name, then one row per choice.</p>
+              <div class="mo-field" style="margin-bottom:12px;"><label for="pmVariant">Option name (e.g. Color, Size, Pack)</label><input id="pmVariant" type="text" maxlength="100" placeholder="e.g. Pack size"></div>
+              <div id="pmVariantsList"></div>
+              <button type="button" id="pmAddVariant" class="header-btn">+ Add variant</button>
+            </div>
+            <div class="pm-card">
               <h4>Advanced (JSON, optional)</h4>
-              <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">For anything beyond the fields here &mdash; variant options, bundle contents, the on-page detail block, a sale timer. Left blank on a new product; pre-filled with whatever an existing product already has when you edit it, so saving never loses it.</p>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">For anything beyond the fields here &mdash; bundle contents, the on-page detail block, a sale timer, shipping-country limits. Left blank on a new product; pre-filled with whatever an existing product already has when you edit it, so saving never loses it.</p>
               <textarea id="pmExtraJson" rows="5" style="width:100%;font:inherit;font-size:12.5px;font-family:ui-monospace, 'SF Mono', Menlo, monospace;padding:8px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);resize:vertical;" placeholder='{"variants": [...]}'></textarea>
             </div>
           </div>
@@ -3621,7 +3635,7 @@ async function refreshProducts() {
 refreshProducts();
 
 // ---- Product add/edit modal ----
-const PRODUCT_CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'variant', 'prices', 'compareAt', 'hidden', 'seo']);
+const PRODUCT_CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo']);
 function fillCurrencyFields(prefix, map) {
   for (const c of ['AU', 'NZ', 'US', 'CA', 'EU']) {
     document.getElementById(prefix + c).value = map && map[c] != null ? map[c] : '';
@@ -3642,6 +3656,57 @@ function updateSerpPreview() {
   document.getElementById('pmSeoDescCount').textContent = `${document.getElementById('pmSeoDesc').value.length} / 320`;
 }
 function closeProductMoreMenu() { document.getElementById('pmMoreMenu').hidden = true; }
+
+// ---- Variant option rows (Shopify-style: one option name, one row per choice) ----
+let pmVariantSeq = 0;
+function pmVariantRowHtml(idx, v) {
+  v = v || {};
+  const prices = v.prices || {};
+  const compareAt = v.compareAt || {};
+  const cur = (obj, c) => (obj && obj[c] != null ? obj[c] : '');
+  const priceField = (c) => `<div class="mo-field"><label>${c}</label><input class="pmv-price-${c}" type="number" min="0" step="0.01" value="${escapeHtml(cur(prices, c))}"></div>`;
+  const compareField = (c) => `<div class="mo-field"><label>${c}</label><input class="pmv-compare-${c}" type="number" min="0" step="0.01" value="${escapeHtml(cur(compareAt, c))}"></div>`;
+  return `<div class="pm-variant-row" data-idx="${idx}">
+    <button type="button" class="pm-variant-remove" data-idx="${idx}" title="Remove variant">×</button>
+    <div class="mo-grid" style="margin-bottom:8px;">
+      <div class="mo-field"><label>Label</label><input class="pmv-label" type="text" maxlength="100" placeholder="e.g. Red, Large, 2 Pack" value="${escapeHtml(v.label || '')}"></div>
+      <div class="mo-field"><label>SKU (optional)</label><input class="pmv-sku" type="text" maxlength="50" value="${escapeHtml(v.sku || '')}"></div>
+    </div>
+    <h5>Price (optional, defaults to AU if any is given)</h5>
+    <div class="mo-grid mo-grid-3" style="margin-bottom:8px;">${['AU', 'NZ', 'US', 'CA', 'EU'].map(priceField).join('')}</div>
+    <h5>Compare-at (optional)</h5>
+    <div class="mo-grid mo-grid-3">${['AU', 'NZ', 'US', 'CA', 'EU'].map(compareField).join('')}</div>
+  </div>`;
+}
+function pmAddVariantRow(v) {
+  const idx = pmVariantSeq++;
+  document.getElementById('pmVariantsList').insertAdjacentHTML('beforeend', pmVariantRowHtml(idx, v));
+}
+function pmClearVariantRows() { document.getElementById('pmVariantsList').innerHTML = ''; pmVariantSeq = 0; }
+function pmReadVariantRows() {
+  const rows = [...document.querySelectorAll('.pm-variant-row')];
+  const variants = [];
+  for (const row of rows) {
+    const label = row.querySelector('.pmv-label').value.trim();
+    if (!label) continue;
+    const sku = row.querySelector('.pmv-sku').value.trim();
+    const out = { label };
+    if (sku) out.sku = sku;
+    const prices = {};
+    for (const c of ['AU', 'NZ', 'US', 'CA', 'EU']) prices[c] = row.querySelector(`.pmv-price-${c}`).value;
+    if (Object.values(prices).some((v) => v !== '')) out.prices = prices;
+    const compareAt = {};
+    for (const c of ['AU', 'NZ', 'US', 'CA', 'EU']) compareAt[c] = row.querySelector(`.pmv-compare-${c}`).value;
+    if (Object.values(compareAt).some((v) => v !== '')) out.compareAt = compareAt;
+    variants.push(out);
+  }
+  return variants;
+}
+document.getElementById('pmAddVariant').addEventListener('click', () => pmAddVariantRow(null));
+document.getElementById('pmVariantsList').addEventListener('click', (e) => {
+  const btn = e.target.closest('.pm-variant-remove');
+  if (btn) btn.closest('.pm-variant-row').remove();
+});
 function openProductModal(product) {
   const form = document.getElementById('productForm');
   form.reset();
@@ -3649,13 +3714,15 @@ function openProductModal(product) {
   document.getElementById('pmImagePreview').hidden = true;
   closeProductMoreMenu();
   if (product) {
-    document.getElementById('productModalTitle').childNodes[0].textContent = 'Edit product';
+    document.getElementById('productModalTitle').childNodes[0].textContent = product.id ? 'Edit product' : 'Add product';
     document.getElementById('pmDraftBadge').hidden = !product.hidden;
     document.getElementById('pmId').value = product.id || '';
     document.getElementById('pmTitle').value = product.title || '';
     document.getElementById('pmHook').value = product.hook || '';
     document.getElementById('pmVariant').value = product.variant || '';
     document.getElementById('pmImages').value = (product.images || []).join('\n');
+    pmClearVariantRows();
+    (product.variants || []).forEach((v) => pmAddVariantRow(v));
     document.getElementById('pmHidden').checked = !!product.hidden;
     document.getElementById('pmSeoTitle').value = (product.seo && product.seo.title) || '';
     document.getElementById('pmSeoDesc').value = (product.seo && product.seo.description) || '';
@@ -3664,18 +3731,20 @@ function openProductModal(product) {
     const extra = {};
     for (const [k, v] of Object.entries(product)) if (!PRODUCT_CORE_KEYS.has(k)) extra[k] = v;
     document.getElementById('pmExtraJson').value = Object.keys(extra).length ? JSON.stringify(extra, null, 2) : '';
-    document.getElementById('pmHandleCard').hidden = false;
+    const isSaved = !!product.id;
+    document.getElementById('pmHandleCard').hidden = !isSaved;
     document.getElementById('pmHandleText').textContent = product.id || '';
-    document.getElementById('pmViewLink').hidden = false;
-    document.getElementById('pmViewLink').href = productSiteUrl(product.id);
-    document.getElementById('pmShare').hidden = false;
+    document.getElementById('pmViewLink').hidden = !isSaved;
+    if (isSaved) document.getElementById('pmViewLink').href = productSiteUrl(product.id);
+    document.getElementById('pmShare').hidden = !isSaved;
     document.getElementById('pmShare').textContent = 'Share';
-    document.getElementById('pmMoreBtn').hidden = false;
+    document.getElementById('pmMoreBtn').hidden = !isSaved;
     updateImagePreview();
   } else {
     document.getElementById('productModalTitle').childNodes[0].textContent = 'Add product';
     document.getElementById('pmDraftBadge').hidden = true;
     document.getElementById('pmId').value = '';
+    pmClearVariantRows();
     document.getElementById('pmHandleCard').hidden = true;
     document.getElementById('pmViewLink').hidden = true;
     document.getElementById('pmShare').hidden = true;
@@ -3741,6 +3810,7 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
       title: document.getElementById('pmTitle').value,
       hook: document.getElementById('pmHook').value,
       variant: document.getElementById('pmVariant').value,
+      variants: pmReadVariantRows(),
       images: document.getElementById('pmImages').value,
       prices: readCurrencyFields('pmPrice'),
       compareAt: readCurrencyFields('pmCompare'),
