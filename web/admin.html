@@ -3058,9 +3058,10 @@ async function openAbandonedDetailModal(checkout) {
 
   const reminderRow = orderElement('div', null, 'history-fields'); reminderRow.style.marginTop = '12px';
   const reminderBtn = orderElement('button', 'Send reminder email'); reminderBtn.type = 'button'; reminderBtn.className = 'header-btn';
+  const previewBtn = orderElement('button', 'Preview email'); previewBtn.type = 'button'; previewBtn.className = 'header-btn'; previewBtn.style.marginLeft = '8px';
   const reminderStatus = orderElement('span'); reminderStatus.setAttribute('role', 'status'); reminderStatus.style.marginLeft = '10px'; reminderStatus.style.fontSize = '13px'; reminderStatus.style.color = '#666';
   if (detail.reminderSentAt) reminderStatus.textContent = `Last sent ${new Date(detail.reminderSentAt).toLocaleString()}`;
-  if (!detail.customer?.email) { reminderBtn.disabled = true; reminderStatus.textContent = 'No email on file to send to'; }
+  if (!detail.customer?.email) { reminderBtn.disabled = true; previewBtn.disabled = true; reminderStatus.textContent = 'No email on file to send to'; }
   reminderBtn.addEventListener('click', async () => {
     reminderBtn.disabled = true; reminderStatus.textContent = 'Sending…';
     try {
@@ -3071,8 +3072,37 @@ async function openAbandonedDetailModal(checkout) {
     } catch (err) { reminderStatus.textContent = err.message || 'Unable to send reminder'; }
     finally { reminderBtn.disabled = false; }
   });
-  reminderRow.append(reminderBtn, reminderStatus);
+  reminderRow.append(reminderBtn, previewBtn, reminderStatus);
   body.append(reminderRow);
+
+  // Shows exactly what the reminder email contains -- subject, who it'll go
+  // to, and the rendered HTML itself -- in an iframe right in this modal, so
+  // nothing has to be sent just to see what it says.
+  const previewWrap = orderElement('div', null, 'history-fields'); previewWrap.style.marginTop = '12px'; previewWrap.hidden = true;
+  const previewMeta = orderElement('p', '', 'meta'); previewMeta.style.margin = '0 0 8px';
+  const previewFrame = document.createElement('iframe');
+  previewFrame.style.cssText = 'width:100%;min-height:420px;border:1px solid #ddd;border-radius:8px;background:#fff;';
+  previewWrap.append(previewMeta, previewFrame);
+  body.append(previewWrap);
+  previewBtn.addEventListener('click', async () => {
+    if (!previewWrap.hidden) { previewWrap.hidden = true; previewBtn.textContent = 'Preview email'; return; }
+    previewBtn.disabled = true; previewBtn.textContent = 'Loading preview…';
+    try {
+      const params = new URLSearchParams({ id: checkout.id, account: checkout.account || '' });
+      const r = await fetch(`/admin-abandoned-reminder-preview?${params.toString()}`, { cache: 'no-store' });
+      if (reloadIfUnauthorized(r.status)) return;
+      const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to load preview');
+      previewMeta.textContent = `To: ${d.to || '(no email)'} · Subject: ${d.subject}`;
+      previewFrame.srcdoc = d.html;
+      previewWrap.hidden = false;
+      previewBtn.textContent = 'Hide preview';
+    } catch (err) {
+      previewMeta.textContent = err.message || 'Unable to load preview';
+      previewFrame.srcdoc = '';
+      previewWrap.hidden = false;
+      previewBtn.textContent = 'Preview email';
+    } finally { previewBtn.disabled = false; }
+  });
 }
 document.getElementById('abClose').addEventListener('click', () => { document.getElementById('abandonedDetailModal').hidden = true; });
 document.getElementById('abandonedDetailModal').addEventListener('click', (e) => { if (e.target.id === 'abandonedDetailModal') document.getElementById('abandonedDetailModal').hidden = true; });

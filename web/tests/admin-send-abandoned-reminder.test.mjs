@@ -11,7 +11,20 @@ let resendCall=null;
 const realFetch=globalThis.fetch;
 globalThis.fetch=async(url,init)=>{ resendCall={url,body:JSON.parse(init.body)}; return new Response('{}',{status:200}); };
 const kvStore={}; const kv={get:async(k)=>kvStore[k]||null,put:async(k,v)=>{kvStore[k]=v;}};
-const {onRequestPost}=new Function('hasValidSession','fetchFullCheckoutSession',code+'; return {onRequestPost}')(async()=>authorized, fetchFullCheckoutSession);
+// Mirrors _lib/abandoned-reminder.ts's real behaviour closely enough for this
+// endpoint's own tests (which only check that it's called and errors surface
+// correctly) -- abandoned-reminder.test.mjs tests the real implementation.
+const sendAbandonedReminderEmail=async(env,session,id)=>{
+  const email=session.customer_details?.email;
+  if (!email) throw new Error('This checkout has no email on file to send to.');
+  if (!env.RESEND_API_KEY) throw new Error("Email sending isn't set up yet — add a RESEND_API_KEY secret in Cloudflare Pages and verify trendycatch.us with Resend to enable this.");
+  const res=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({from:'TrendyCatch <support@trendycatch.us>',to:[email],subject:'Still in your cart at TrendyCatch',html:`Gadget ${session.amount_total}`})});
+  if (!res.ok) throw new Error(`Resend error ${res.status}`);
+  const sentAt=new Date().toISOString();
+  await env.ORDERS_KV.put(`abandoned_reminder:${id}`, sentAt);
+  return {sentAt};
+};
+const {onRequestPost}=new Function('hasValidSession','fetchFullCheckoutSession','sendAbandonedReminderEmail',code+'; return {onRequestPost}')(async()=>authorized, fetchFullCheckoutSession, sendAbandonedReminderEmail);
 const env={ORDERS_KV:kv,STRIPE_SECRET_KEY:'sk_test_1',RESEND_API_KEY:'re_test'};
 const url='https://trendycatch.us/admin-send-abandoned-reminder';
 const req=(body,headers)=>new Request(url,{method:'POST',headers:{Origin:'https://trendycatch.us','Content-Type':'application/json',...headers},body:JSON.stringify(body)});

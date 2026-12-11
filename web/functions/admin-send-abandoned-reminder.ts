@@ -10,6 +10,7 @@
 // allowed, same as Shopify lets you resend.
 import { hasValidSession } from './_lib/auth'
 import { fetchFullCheckoutSession } from './_lib/stripe-orders'
+import { sendAbandonedReminderEmail } from './_lib/abandoned-reminder'
 
 interface Env {
   ORDERS_KV?: KVNamespace
@@ -20,10 +21,6 @@ interface Env {
 
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c])
-}
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.ORDERS_KV) return reply({ error: 'Session storage is not configured' }, 503)
@@ -48,51 +45,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     return reply({ error: (error as Error).message || 'Could not reach Stripe' }, 502)
   }
 
-  const email = session.customer_details?.email
-  if (!email) return reply({ error: 'This checkout has no email on file to send to.' }, 400)
-  if (!env.RESEND_API_KEY) {
-    return reply({ error: "Email sending isn't set up yet — add a RESEND_API_KEY secret in Cloudflare Pages and verify trendycatch.us with Resend to enable this." }, 503)
+  try {
+    const { sentAt } = await sendAbandonedReminderEmail(env as any, session, id)
+    return reply({ ok: true, sentAt })
+  } catch (error) {
+    const message = (error as Error).message || 'Could not send reminder'
+    return reply({ error: message }, message.includes('no email on file') ? 400 : message.includes("isn't set up") ? 503 : 502)
   }
-
-  const name = session.customer_details?.name || ''
-  const items = Array.isArray(session.line_items?.data) ? session.line_items.data : []
-  const currency = String(session.currency || '').toUpperCase()
-
-  const itemRows = items.map((item: any) => {
-    const product = typeof item.price?.product === 'object' ? item.price.product : null
-    const title = product?.name || item.description || 'Item'
-    const imageUrl = Array.isArray(product?.images) && typeof product.images[0] === 'string' ? product.images[0] : null
-    const productId = product?.metadata?.product_id || session.metadata?.product_id || null
-    const link = productId ? `https://trendycatch.us/product.html?id=${encodeURIComponent(productId)}` : 'https://trendycatch.us/'
-    return `<tr>
-      ${imageUrl ? `<td style="padding:10px 0;border-top:1px solid #eee;" width="76"><a href="${link}"><img src="${escapeHtml(imageUrl)}" width="72" height="72" alt="${escapeHtml(title)}" style="display:block;border-radius:8px;object-fit:cover;width:72px;height:72px;"></a></td>` : ''}
-      <td style="padding:10px 0 10px 12px;border-top:1px solid #eee;vertical-align:middle;">
-        <div style="font-size:14px;color:#222;line-height:1.3;">${item.quantity ?? 1} × ${escapeHtml(title)}</div>
-        <a href="${link}" style="display:inline-block;margin-top:6px;font-size:13px;font-weight:bold;color:#fff;background:#5a3ec8;padding:6px 14px;border-radius:6px;text-decoration:none;">Finish checking out &rarr;</a>
-      </td>
-    </tr>`
-  }).join('')
-
-  const amount = Number(session.amount_total ?? 0) / 100
-  const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px 20px;color:#222;">
-    <h2 style="margin:0 0 6px;">Still thinking it over${name ? ', ' + escapeHtml(name.split(' ')[0]) : ''}?</h2>
-    <p style="margin:0 0 18px;color:#555;">You left this in your cart at TrendyCatch. It's still here whenever you're ready.</p>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${itemRows}</table>
-    <p style="margin:20px 0 0;color:#555;">Total: ${currency} ${amount.toFixed(2)}</p>
-    <p style="margin:24px 0 0;font-size:12.5px;color:#999;">If you've already sorted this out elsewhere, no need to do anything — just ignore this email.</p>
-  </div>`
-
-  const resendResponse = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: 'TrendyCatch <support@trendycatch.us>', to: [email], subject: 'Still in your cart at TrendyCatch', html }),
-  })
-  if (!resendResponse.ok) {
-    return reply({ error: `Resend error ${resendResponse.status}: ${await resendResponse.text()}` }, 502)
-  }
-
-  const sentAt = new Date().toISOString()
-  await env.ORDERS_KV.put(`abandoned_reminder:${id}`, sentAt)
-
-  return reply({ ok: true, sentAt })
 }
