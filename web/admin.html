@@ -296,6 +296,44 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .ordermap-popup strong { font-size:13.5px; }
 .ordermap-popup .muted { color:var(--muted); }
 
+/* ---- Settings panel ---- */
+.settings-wrap { max-width:720px; margin:0 auto; display:flex; flex-direction:column; gap:22px; }
+.settings-card {
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+  padding:18px 20px; box-shadow:var(--shadow-sm);
+}
+.settings-card h3 { margin:0 0 3px; font-size:15px; font-weight:800; color:var(--ink); letter-spacing:-.01em; }
+.settings-card .settings-card-sub { margin:0 0 14px; color:var(--muted); font-size:12.5px; }
+.settings-row {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+  padding:12px 0; border-top:1px solid var(--border);
+}
+.settings-card .settings-row:first-of-type { border-top:0; padding-top:0; }
+.settings-row-label { font-size:13.5px; font-weight:600; color:var(--ink); }
+.settings-row-sub { font-size:12px; color:var(--muted); margin-top:2px; font-weight:400; }
+.settings-row-value { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.settings-row-value input[type="number"] {
+  width:70px; padding:6px 8px; border:1px solid var(--border); border-radius:8px; font-size:13px; font-family:inherit;
+}
+.settings-toggle { position:relative; display:inline-block; width:40px; height:23px; flex-shrink:0; }
+.settings-toggle input { opacity:0; width:0; height:0; }
+.settings-toggle-track {
+  position:absolute; inset:0; background:var(--muted-soft); border-radius:999px; cursor:pointer; transition:background .15s;
+}
+.settings-toggle-track::before {
+  content:""; position:absolute; width:17px; height:17px; left:3px; top:3px; background:#fff; border-radius:50%;
+  box-shadow:0 1px 3px rgba(15,18,34,.3); transition:transform .15s;
+}
+.settings-toggle input:checked + .settings-toggle-track { background:var(--success); }
+.settings-toggle input:checked + .settings-toggle-track::before { transform:translateX(17px); }
+.settings-toggle input:disabled + .settings-toggle-track { opacity:.5; cursor:not-allowed; }
+.settings-status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:7px; flex-shrink:0; }
+.settings-status-dot.on { background:var(--success); }
+.settings-status-dot.off { background:var(--muted-soft); }
+.settings-mono { font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:12.5px; color:var(--ink-2); }
+#settingsSaveStatus { font-size:12px; color:var(--muted); }
+#settingsSaveStatus.err { color:#c0392b; }
+
 /* Honeycomb (hexagon) visitor dots */
 .live-pin {
   position:absolute; width:11px; height:11px; margin:-5.5px 0 0 -5.5px;
@@ -818,6 +856,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 <a href="#admininbox"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg></span>Admin inbox<span class="nav-badge" id="adminInboxBadge"></span></a>
 <a href="#sentemails"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 6l8 7 8-7"/></svg></span>Sent emails</a>
 <div class="side-title">STORE</div>
+<a href="#settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Settings</a>
 <a href="/" target="_blank" rel="noopener"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M10 14L20 4"/><path d="M19 13v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span>Online store</a>
 <button type="button" id="logoutBtn" class="nav-logout"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span>Log out</button>
 </div></nav><div class="content">
@@ -1152,6 +1191,75 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   <div class="section-heading" style="margin-top:0;"><div><h2>Sent emails</h2><p>Order confirmation &amp; shipping emails sent to customers</p></div><button id="sentEmailsRefresh" type="button" class="header-btn">Refresh</button></div>
   <p id="sentEmailsStatus" role="status">Loading…</p>
   <div id="sentEmailsList" style="max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:10px;"></div>
+</section>
+
+<section class="panel" id="settings">
+  <div class="section-heading" style="margin-top:0;"><div><h2>Settings</h2><p>Store contact, notifications, tax reference, connected services and policies</p></div></div>
+  <p id="settingsStatus" role="status" style="max-width:720px;margin:0 auto 14px;">Loading…</p>
+  <div class="settings-wrap" id="settingsWrap" hidden>
+
+    <div class="settings-card">
+      <h3>General</h3>
+      <p class="settings-card-sub">Fixed addresses this dashboard already uses &mdash; not editable here (change them in the mail provider / DNS)</p>
+      <div class="settings-row"><div class="settings-row-label">Customer inbox</div><div class="settings-row-value settings-mono" id="setGeneralCustomer">&mdash;</div></div>
+      <div class="settings-row"><div class="settings-row-label">Admin inbox</div><div class="settings-row-value settings-mono" id="setGeneralAdmin">&mdash;</div></div>
+      <div class="settings-row"><div class="settings-row-label">Bundle orders inbox</div><div class="settings-row-value settings-mono" id="setGeneralBundle">&mdash;</div></div>
+      <div class="settings-row"><div class="settings-row-label">Currency</div><div class="settings-row-value" id="setGeneralCurrency" style="font-size:12.5px;color:var(--muted);max-width:360px;text-align:right;">&mdash;</div></div>
+    </div>
+
+    <div class="settings-card">
+      <h3>Notifications</h3>
+      <p class="settings-card-sub">Automated customer emails this store sends on its own, no click needed</p>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Abandoned-checkout reminder</div><div class="settings-row-sub">Emails a customer ~24h after they leave checkout without paying, if we have their email</div></div>
+        <div class="settings-row-value">
+          <label class="settings-toggle"><input type="checkbox" id="setAbandonedReminders"><span class="settings-toggle-track"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <h3>Taxes &amp; pricing reference</h3>
+      <p class="settings-card-sub">The rates used when you price a new product &mdash; reference only, not applied automatically at checkout</p>
+      <div class="settings-row">
+        <div class="settings-row-label">AU GST</div>
+        <div class="settings-row-value"><input type="number" min="0" max="100" step="0.1" id="setTaxAu"><span style="color:var(--muted);font-size:13px;">%</span></div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-row-label">NZ tax (GST)</div>
+        <div class="settings-row-value"><input type="number" min="0" max="100" step="0.1" id="setTaxNz"><span style="color:var(--muted);font-size:13px;">%</span></div>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Ad spend buffer</div><div class="settings-row-sub">Built into retail price per sale to cover Facebook/TikTok/YouTube ad spend</div></div>
+        <div class="settings-row-value"><span style="color:var(--muted);font-size:13px;">$</span><input type="number" min="0" max="100" step="0.5" id="setAdBuffer"></div>
+      </div>
+      <div class="settings-row" style="border-top:1px solid var(--border);padding-top:12px;">
+        <span></span>
+        <button type="button" class="header-btn" id="settingsSaveBtn">Save</button>
+      </div>
+      <p id="settingsSaveStatus" role="status"></p>
+    </div>
+
+    <div class="settings-card">
+      <h3>Apps &amp; integrations</h3>
+      <p class="settings-card-sub">Whether each connected service has credentials configured &mdash; never shows the credentials themselves</p>
+      <div class="settings-row"><div class="settings-row-label">Stripe &mdash; account 1</div><div class="settings-row-value" id="setIntStripe1">&mdash;</div></div>
+      <div class="settings-row"><div class="settings-row-label">Stripe &mdash; account 2</div><div class="settings-row-value" id="setIntStripe2">&mdash;</div></div>
+      <div class="settings-row"><div class="settings-row-label">Resend (email)</div><div class="settings-row-value" id="setIntResend">&mdash;</div></div>
+      <div class="settings-row"><div class="settings-row-label">17TRACK</div><div class="settings-row-value" id="setIntTrack17">&mdash;</div></div>
+      <div class="settings-row"><div class="settings-row-label">Meta pixel</div><div class="settings-row-value" id="setIntMeta">&mdash;</div></div>
+      <div class="settings-row"><div class="settings-row-label">TikTok pixel</div><div class="settings-row-value" id="setIntTiktok">&mdash;</div></div>
+      <div class="settings-row"><div class="settings-row-label">Google Analytics 4</div><div class="settings-row-value" id="setIntGa4">&mdash;</div></div>
+      <div class="settings-row"><div class="settings-row-label">Google Ads conversion</div><div class="settings-row-value" id="setIntGoogleAds">&mdash;</div></div>
+    </div>
+
+    <div class="settings-card">
+      <h3>Policies</h3>
+      <p class="settings-card-sub">Live pages on the site &mdash; open one to view or copy its text to edit</p>
+      <div id="setPolicies" style="display:flex;flex-direction:column;"></div>
+    </div>
+
+  </div>
 </section>
 
 </div></div>
@@ -4149,6 +4257,93 @@ function initOrderMapPanel() {
   if (!ordermapPollTimer) ordermapPollTimer = setInterval(refreshOrderMap, 15000);
 }
 
+// ---- Settings panel ----
+let settingsLoaded = null; // cached GET /admin-settings response, so Save can re-merge without a re-fetch
+const SETTINGS_PCT = { setTaxAu: 'tax_rate_au_percent', setTaxNz: 'tax_rate_nz_percent', setAdBuffer: 'ad_spend_buffer_per_sale' };
+
+function settingsIntegrationCell(id, on) {
+  const el = document.getElementById(id);
+  el.innerHTML = `<span class="settings-status-dot ${on ? 'on' : 'off'}"></span>${on ? 'Connected' : 'Not configured'}`;
+}
+
+async function initSettingsPanel() {
+  const status = document.getElementById('settingsStatus');
+  const wrap = document.getElementById('settingsWrap');
+  try {
+    const res = await fetch('/admin-settings', { cache: 'no-store' });
+    if (reloadIfUnauthorized(res.status)) return;
+    if (!res.ok) throw new Error('Settings are not connected yet.');
+    const data = await res.json();
+    settingsLoaded = data;
+
+    document.getElementById('setGeneralCustomer').textContent = data.general.customerInboxAddress;
+    document.getElementById('setGeneralAdmin').textContent = data.general.adminInboxAddress;
+    document.getElementById('setGeneralBundle').textContent = data.general.bundleOrdersAddress;
+    document.getElementById('setGeneralCurrency').textContent = data.general.currencyNote;
+
+    document.getElementById('setAbandonedReminders').checked = data.settings.abandoned_reminders_enabled !== 'false';
+    document.getElementById('setTaxAu').value = data.settings.tax_rate_au_percent;
+    document.getElementById('setTaxNz').value = data.settings.tax_rate_nz_percent;
+    document.getElementById('setAdBuffer').value = data.settings.ad_spend_buffer_per_sale;
+
+    settingsIntegrationCell('setIntStripe1', data.integrations.stripeAccount1);
+    settingsIntegrationCell('setIntStripe2', data.integrations.stripeAccount2);
+    settingsIntegrationCell('setIntResend', data.integrations.resendEmail);
+    settingsIntegrationCell('setIntTrack17', data.integrations.track17);
+    settingsIntegrationCell('setIntMeta', data.integrations.metaPixel);
+    settingsIntegrationCell('setIntTiktok', data.integrations.tiktokPixel);
+    settingsIntegrationCell('setIntGa4', data.integrations.ga4);
+    settingsIntegrationCell('setIntGoogleAds', data.integrations.googleAdsConversion);
+
+    document.getElementById('setPolicies').innerHTML = (data.policies || []).map((p) => `
+      <a class="nav-sub" style="padding-left:0;color:var(--accent);" href="${escapeHtml(p.path)}" target="_blank" rel="noopener">${escapeHtml(p.label)} ↗</a>
+    `).join('');
+
+    status.hidden = true;
+    wrap.hidden = false;
+  } catch (e) {
+    status.textContent = e.message || 'Settings unavailable';
+  }
+}
+
+async function saveOneSetting(key, value) {
+  const res = await fetch('/admin-settings', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ key, value }),
+  });
+  if (reloadIfUnauthorized(res.status)) throw new Error('Session expired');
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Could not save');
+  return data;
+}
+
+document.getElementById('setAbandonedReminders').addEventListener('change', async (e) => {
+  const checkbox = e.target;
+  checkbox.disabled = true;
+  try { await saveOneSetting('abandoned_reminders_enabled', checkbox.checked ? 'true' : 'false'); }
+  catch (err) { checkbox.checked = !checkbox.checked; alert(err.message || 'Could not save'); }
+  finally { checkbox.disabled = false; }
+});
+
+document.getElementById('settingsSaveBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('settingsSaveBtn');
+  const out = document.getElementById('settingsSaveStatus');
+  out.className = ''; out.textContent = 'Saving…';
+  btn.disabled = true;
+  try {
+    for (const [elId, key] of Object.entries(SETTINGS_PCT)) {
+      await saveOneSetting(key, document.getElementById(elId).value);
+    }
+    out.textContent = 'Saved.';
+  } catch (e) {
+    out.className = 'err'; out.textContent = e.message || 'Could not save';
+  } finally {
+    btn.disabled = false;
+    setTimeout(() => { if (out.textContent === 'Saved.') out.textContent = ''; }, 3000);
+  }
+});
+
 // ---- Sidebar panel switching ----
 // Each top-level section is a .panel; clicking a nav item shows only the
 // matching one (instead of scrolling one long page) and closes whichever
@@ -4160,6 +4355,7 @@ const panelLoaders = {
   sentemails: refreshSentEmails,
   trendler: initTrendlerPanel,
   ordermap: initOrderMapPanel,
+  settings: initSettingsPanel,
   drafts: refreshDraftsPanel,
   abandoned: refreshAbandoned,
 };

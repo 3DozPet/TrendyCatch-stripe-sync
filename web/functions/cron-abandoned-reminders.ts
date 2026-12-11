@@ -82,6 +82,19 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!hasAutomationKey(request, env)) return reply({ error: 'Unauthorized' }, 401)
   if (!env.ORDERS_KV || !env.ORDERS_DB) return reply({ error: 'Storage is not configured' }, 503)
 
+  // Settings panel master switch (store_settings.abandoned_reminders_enabled,
+  // default on) -- lets the dashboard pause these emails without touching the
+  // scheduler itself. Missing row / missing table both mean "on" (the
+  // feature's original always-on behavior), so this is safe before the
+  // 0017 migration has even run.
+  try {
+    const row = await env.ORDERS_DB.prepare('SELECT value FROM store_settings WHERE key = ?')
+      .bind('abandoned_reminders_enabled').first()
+    if (row && (row as any).value === 'false') return reply({ ok: true, sent: [], skipped: {}, note: 'Paused from Settings' })
+  } catch {
+    // table not migrated yet -- fall through, feature stays on
+  }
+
   const accounts: { label: string; key: string }[] = []
   if (env.STRIPE_SECRET_KEY) accounts.push({ label: 'account 1', key: env.STRIPE_SECRET_KEY })
   if (env.STRIPE_SECRET_KEY_2) accounts.push({ label: 'account 2', key: env.STRIPE_SECRET_KEY_2 })
