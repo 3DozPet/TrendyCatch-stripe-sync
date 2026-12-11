@@ -4122,7 +4122,29 @@ function initOrderMapPanel() {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
     }).addTo(ordermapLeaflet);
+
+    // Leaflet caches the container's pixel size at creation time and never
+    // re-measures it on its own. Minimizing/restoring (or resizing) the
+    // browser window changes the container's real size without telling
+    // Leaflet, so the map keeps using its stale size: at this low starting
+    // zoom that shows up as several small repeated globes instead of one,
+    // because worldCopyJump tiles the world to fill whatever size Leaflet
+    // still thinks the container is. A ResizeObserver on the map's own
+    // element catches every resize (window minimize/maximize, the sidebar
+    // collapsing on mobile, rotating a phone) and tells Leaflet to
+    // re-measure and redraw at the correct size.
+    const ordermapEl = document.getElementById('ordermapEl');
+    if (ordermapEl && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => ordermapLeaflet.invalidateSize()).observe(ordermapEl);
+    } else {
+      window.addEventListener('resize', () => ordermapLeaflet.invalidateSize());
+    }
   }
+  // The panel may have just become visible (display:none -> block), so the
+  // container's size at the moment L.map() ran above could still have been
+  // stale too — invalidate once more after layout settles, whether this is
+  // the first open or a later one.
+  setTimeout(() => ordermapLeaflet.invalidateSize(), 0);
   refreshOrderMap();
   if (!ordermapPollTimer) ordermapPollTimer = setInterval(refreshOrderMap, 15000);
 }
