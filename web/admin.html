@@ -56,6 +56,11 @@ body {
 .shell { display:grid; grid-template-columns:232px minmax(0,1fr); min-height:calc(100vh - 60px); }
 .side {
   background:var(--sidebar-bg); padding:18px 10px 24px; border-right:1px solid rgba(255,255,255,.05);
+  /* Stays put under the topbar while .content scrolls underneath it,
+     rather than scrolling away with the rest of the page. If the nav
+     list itself is ever taller than the viewport, it scrolls on its
+     own (overflow-y) instead of pushing past the bottom of the screen. */
+  position:sticky; top:60px; align-self:start; max-height:calc(100vh - 60px); overflow-y:auto;
 }
 .side a {
   display:flex; align-items:center; gap:11px; padding:10px 12px; margin:1px 0;
