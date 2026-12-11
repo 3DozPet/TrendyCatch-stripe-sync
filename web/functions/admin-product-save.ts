@@ -20,7 +20,7 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
 const CURRENCIES = ['AU', 'NZ', 'US', 'CA', 'EU'] as const
-const CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'variant', 'prices', 'compareAt'])
+const CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'variant', 'prices', 'compareAt', 'hidden', 'seo'])
 
 function slugify(title: string): string {
   return title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'product'
@@ -85,6 +85,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const compareAt = normalizeCurrencyMap(input.compareAt)
   if (compareAt === 'invalid') return reply({ error: 'Compare-at prices must be non-negative numbers if given.' }, 400)
 
+  const hidden = input.hidden === true
+
+  let seo: { title?: string; description?: string } | undefined
+  if (input.seo && typeof input.seo === 'object') {
+    const seoTitle = typeof input.seo.title === 'string' ? input.seo.title.trim().slice(0, 70) : ''
+    const seoDesc = typeof input.seo.description === 'string' ? input.seo.description.trim().slice(0, 320) : ''
+    if (seoTitle || seoDesc) seo = { ...(seoTitle ? { title: seoTitle } : {}), ...(seoDesc ? { description: seoDesc } : {}) }
+  }
+
   let extra: Record<string, unknown> = {}
   if (typeof input.extraJson === 'string' && input.extraJson.trim()) {
     try {
@@ -116,6 +125,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const product: Record<string, unknown> = { id, title, hook, images: cleanImages, variant, prices, ...extra }
   if (compareAt) product.compareAt = compareAt
+  if (hidden) product.hidden = true
+  if (seo) product.seo = seo
 
   const now = new Date().toISOString()
   if (isNew) {
