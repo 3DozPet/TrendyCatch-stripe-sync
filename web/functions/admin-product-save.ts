@@ -20,7 +20,7 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
 const CURRENCIES = ['AU', 'NZ', 'US', 'CA', 'EU'] as const
-const CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo'])
+const CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'video', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo'])
 
 function slugify(title: string): string {
   return title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'product'
@@ -78,6 +78,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const variant = typeof input.variant === 'string' ? input.variant.trim().slice(0, 500) : ''
+
+  let video = typeof input.video === 'string' ? input.video.trim().slice(0, 500) : ''
+  if (video) {
+    try { if (new URL(video).protocol !== 'https:') return reply({ error: 'Video URL must use HTTPS.' }, 400) }
+    catch { return reply({ error: 'Not a valid video URL.' }, 400) }
+  }
 
   const prices = normalizeCurrencyMap(input.prices)
   if (prices === 'invalid' || prices === null) return reply({ error: 'A valid AU price is required (and every other price must be a non-negative number if given).' }, 400)
@@ -150,6 +156,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const product: Record<string, unknown> = { id, title, hook, images: cleanImages, variant, prices, ...extra }
+  if (video) product.video = video
   if (compareAt) product.compareAt = compareAt
   if (variants && variants.length) product.variants = variants
   if (hidden) product.hidden = true
