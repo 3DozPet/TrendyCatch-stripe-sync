@@ -3016,18 +3016,93 @@ function buildAbandonedRow(checkout) {
   row.addEventListener('click', () => openAbandonedDetailModal(checkout));
   return row;
 }
-function openAbandonedDetailModal(checkout) {
+// Formats a raw Stripe address object (not JSON) the same way printableAddress
+// formats the JSON-string addresses stored in D1, so both render identically.
+function printableAddressObj(a) {
+  if (!a) return 'Not provided';
+  const parts = [a.line1, a.line2, a.city, a.state, a.postal_code, a.country].filter(Boolean);
+  return parts.length ? parts.join(', ') : 'Not provided';
+}
+async function openAbandonedDetailModal(checkout) {
   document.getElementById('abTitle').textContent = checkout.name || checkout.email || 'Abandoned checkout';
-  const amount = Number(checkout.amount_total || 0) / 100;
-  document.getElementById('abSubtitle').textContent = `${checkout.created ? new Date(checkout.created * 1000).toLocaleString() : ''} · ${checkout.currency || ''} ${amount.toFixed(2)}`;
+  const quickAmount = Number(checkout.amount_total || 0) / 100;
+  document.getElementById('abSubtitle').textContent = `${checkout.created ? new Date(checkout.created * 1000).toLocaleString() : ''} · ${checkout.currency || ''} ${quickAmount.toFixed(2)}`;
   const body = document.getElementById('abBody'); body.replaceChildren();
   const badges = orderElement('div', null, 'od-badges'); badges.append(statusBadgeEl(abandonedRecoveryBadge(checkout.recovered))); body.append(badges);
-  const fields = orderElement('div', null, 'history-fields');
-  orderField(fields, 'Email', checkout.email);
-  orderField(fields, 'Region', checkout.country);
-  orderField(fields, 'Amount', `${checkout.currency || ''} ${amount.toFixed(2)}`);
-  body.append(fields);
+  const loading = orderElement('p', 'Loading full details…', 'meta');
+  body.append(loading);
   document.getElementById('abandonedDetailModal').hidden = false;
+
+  let detail;
+  try {
+    const params = new URLSearchParams({ id: checkout.id, account: checkout.account || '' });
+    const response = await fetch(`/admin-abandoned-checkout-detail?${params.toString()}`, { cache: 'no-store' });
+    if (reloadIfUnauthorized(response.status)) return;
+    detail = await response.json();
+    if (!response.ok) throw new Error(detail.error || 'Could not load full details');
+  } catch (error) {
+    loading.textContent = error.message || 'Could not load full details';
+    return;
+  }
+  loading.remove();
+
+  const fields = orderElement('div', null, 'history-fields');
+  orderField(fields, 'Name', detail.customer?.name);
+  orderField(fields, 'Email', detail.customer?.email);
+  orderField(fields, 'Phone', detail.customer?.phone);
+  orderField(fields, 'Country', detail.customer?.address?.country ? countryName(detail.customer.address.country) : null);
+  orderField(fields, 'Shipping address', detail.shipping ? `${detail.shipping.name ? detail.shipping.name + ' — ' : ''}${printableAddressObj(detail.shipping.address)}` : 'Not provided');
+  orderField(fields, 'Billing address', printableAddressObj(detail.customer?.address));
+  body.append(fields);
+  body.append(buildItemsRow((detail.items || []).map((i) => ({ quantity: i.quantity, title: i.title, variant: i.variant, image_url: i.imageUrl }))));
+
+  const reminderRow = orderElement('div', null, 'history-fields'); reminderRow.style.marginTop = '12px';
+  const reminderBtn = orderElement('button', 'Send reminder email'); reminderBtn.type = 'button'; reminderBtn.className = 'header-btn';
+  const previewBtn = orderElement('button', 'Preview email'); previewBtn.type = 'button'; previewBtn.className = 'header-btn'; previewBtn.style.marginLeft = '8px';
+  const reminderStatus = orderElement('span'); reminderStatus.setAttribute('role', 'status'); reminderStatus.style.marginLeft = '10px'; reminderStatus.style.fontSize = '13px'; reminderStatus.style.color = '#666';
+  if (detail.reminderSentAt) reminderStatus.textContent = `Last sent ${new Date(detail.reminderSentAt).toLocaleString()}`;
+  if (!detail.customer?.email) { reminderBtn.disabled = true; previewBtn.disabled = true; reminderStatus.textContent = 'No email on file to send to'; }
+  reminderBtn.addEventListener('click', async () => {
+    reminderBtn.disabled = true; reminderStatus.textContent = 'Sending…';
+    try {
+      const r = await fetch('/admin-send-abandoned-reminder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: checkout.id, account: checkout.account || '' }) });
+      if (reloadIfUnauthorized(r.status)) return;
+      const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to send reminder');
+      reminderStatus.textContent = `Sent · ${new Date(d.sentAt).toLocaleString()}`;
+    } catch (err) { reminderStatus.textContent = err.message || 'Unable to send reminder'; }
+    finally { reminderBtn.disabled = false; }
+  });
+  reminderRow.append(reminderBtn, previewBtn, reminderStatus);
+  body.append(reminderRow);
+
+  // Shows exactly what the reminder email contains -- subject, who it'll go
+  // to, and the rendered HTML itself -- in an iframe right in this modal, so
+  // nothing has to be sent just to see what it says.
+  const previewWrap = orderElement('div', null, 'history-fields'); previewWrap.style.marginTop = '12px'; previewWrap.hidden = true;
+  const previewMeta = orderElement('p', '', 'meta'); previewMeta.style.margin = '0 0 8px';
+  const previewFrame = document.createElement('iframe');
+  previewFrame.style.cssText = 'width:100%;min-height:420px;border:1px solid #ddd;border-radius:8px;background:#fff;';
+  previewWrap.append(previewMeta, previewFrame);
+  body.append(previewWrap);
+  previewBtn.addEventListener('click', async () => {
+    if (!previewWrap.hidden) { previewWrap.hidden = true; previewBtn.textContent = 'Preview email'; return; }
+    previewBtn.disabled = true; previewBtn.textContent = 'Loading preview…';
+    try {
+      const params = new URLSearchParams({ id: checkout.id, account: checkout.account || '' });
+      const r = await fetch(`/admin-abandoned-reminder-preview?${params.toString()}`, { cache: 'no-store' });
+      if (reloadIfUnauthorized(r.status)) return;
+      const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to load preview');
+      previewMeta.textContent = `To: ${d.to || '(no email)'} · Subject: ${d.subject}`;
+      previewFrame.srcdoc = d.html;
+      previewWrap.hidden = false;
+      previewBtn.textContent = 'Hide preview';
+    } catch (err) {
+      previewMeta.textContent = err.message || 'Unable to load preview';
+      previewFrame.srcdoc = '';
+      previewWrap.hidden = false;
+      previewBtn.textContent = 'Preview email';
+    } finally { previewBtn.disabled = false; }
+  });
 }
 document.getElementById('abClose').addEventListener('click', () => { document.getElementById('abandonedDetailModal').hidden = true; });
 document.getElementById('abandonedDetailModal').addEventListener('click', (e) => { if (e.target.id === 'abandonedDetailModal') document.getElementById('abandonedDetailModal').hidden = true; });

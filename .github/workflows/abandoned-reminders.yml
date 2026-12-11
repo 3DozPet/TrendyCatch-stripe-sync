@@ -1,0 +1,26 @@
+name: Send abandoned-cart reminders
+
+# Cloudflare Pages Functions have no built-in cron trigger (that's a Workers
+# feature), so this is the scheduler for cron-abandoned-reminders.ts --
+# it just curls that endpoint on a timer, the same pattern already used
+# for the Trendler automation.
+#
+# Requires one repo secret: TRENDLER_ABANDONED_REMINDER_KEY -- set it in
+# GitHub (Settings -> Secrets and variables -> Actions) to the exact value
+# of the TRENDLER_AUTOMATION_KEY secret configured in Cloudflare Pages for
+# this project. Add it once on the GitHub side; this workflow does not
+# create or change the Cloudflare secret.
+on:
+  schedule:
+    - cron: '17 */6 * * *' # every 6 hours, a few minutes past the hour
+  workflow_dispatch: {} # lets you trigger a run by hand from the Actions tab
+
+jobs:
+  send-reminders:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the reminder sweep endpoint
+        run: |
+          curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer ${{ secrets.TRENDLER_ABANDONED_REMINDER_KEY }}" \
+            https://trendycatch.us/cron-abandoned-reminders

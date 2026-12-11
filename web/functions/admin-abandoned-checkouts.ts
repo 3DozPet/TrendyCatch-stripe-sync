@@ -11,8 +11,22 @@
 // paid order afterwards — the same "Recovered" / "Not recovered" status
 // Shopify shows, computed here instead of relying on a recovery email we
 // don't send.
+//
+// Every expired session is returned here, with or without customer_details --
+// the shopper wants to see who left a cart at all, not just the ones Stripe
+// happened to capture an email for. See send-abandoned-reminder.ts for the
+// email-identified ones specifically.
+//
+// Stripe never populates customer_details for a session that never
+// completed (confirmed by hand against production: null on every real
+// abandoned session, list endpoint or single-session fetch alike), so the
+// only emails this view can ever show come from our own
+// abandoned_checkout_contacts table -- recorded at checkout-creation time
+// by create-checkout.ts, from a signed-in customer's own session or the
+// storefront's "keep my cart" prompt. See migrations/0016.
 import { hasValidSession } from './_lib/auth'
 import { listAbandonedCheckoutSessions } from './_lib/stripe-orders'
+import { queryInChunks } from './_lib/d1-batch'
 
 interface Env {
   ORDERS_KV?: KVNamespace
@@ -46,23 +60,47 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     try {
       const { sessions, truncated: t } = await listAbandonedCheckoutSessions(account.key)
       truncated = truncated || t
-      raw.push(...sessions)
+      // Tag each session with which Stripe account it came from — the detail
+      // and send-reminder endpoints need to know which secret key to use
+      // when they look this one session up again.
+      for (const s of sessions) raw.push({ ...s, __account: account.label })
     } catch (error) {
       failures.push(`[${account.label}] ${(error as Error).message || 'Stripe request failed'}`)
     }
   }
 
+  // Backfill emails from our own abandoned_checkout_contacts table (see the
+  // comment above) for every session -- customer_details.email is used
+  // first when Stripe does happen to have it, so this never overrides real
+  // Stripe data, only fills the gap where there is none.
+  const contactEmailBySession = new Map<string, string>()
+  if (env.ORDERS_DB && raw.length) {
+    try {
+      const rows = await queryInChunks<{ session_id: string; email: string }>(
+        env.ORDERS_DB, raw.map((s) => s.id),
+        (placeholders) => `SELECT session_id, email FROM abandoned_checkout_contacts WHERE session_id IN (${placeholders})`,
+      )
+      for (const row of rows) {
+        if (row.session_id && row.email) contactEmailBySession.set(String(row.session_id), String(row.email).toLowerCase())
+      }
+    } catch (error) {
+      failures.push(`Contact-email lookup failed: ${(error as Error).message}`)
+    }
+  }
+  const emailFor = (s: any): string | null =>
+    (s.customer_details?.email || '').toLowerCase() || contactEmailBySession.get(s.id) || null
+
   // Build email -> [paid order created_at (ms)] so each abandoned checkout
   // can be checked against this store's own order history.
   const recoveredByEmail = new Map<string, number[]>()
-  const emails = Array.from(new Set(raw.map((s) => (s.customer_details?.email || '').toLowerCase()).filter(Boolean)))
+  const emails = Array.from(new Set(raw.map((s) => emailFor(s)).filter((e): e is string => !!e)))
   if (env.ORDERS_DB && emails.length) {
     try {
-      const placeholders = emails.map(() => '?').join(',')
-      const rows = await env.ORDERS_DB.prepare(
-        `SELECT customer_email, created_at FROM orders WHERE payment_status = 'paid' AND customer_email IN (${placeholders})`,
-      ).bind(...emails).all()
-      for (const row of (rows.results || []) as any[]) {
+      const rows = await queryInChunks<{ customer_email: string; created_at: string }>(
+        env.ORDERS_DB, emails,
+        (placeholders) => `SELECT customer_email, created_at FROM orders WHERE payment_status = 'paid' AND customer_email IN (${placeholders})`,
+      )
+      for (const row of rows) {
         const email = String(row.customer_email || '').toLowerCase()
         if (!email) continue
         const ts = new Date(row.created_at).getTime()
@@ -80,15 +118,17 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     .sort((a, b) => Number(b.created || 0) - Number(a.created || 0))
     .slice(0, 200)
     .map((s) => {
-      const email = (s.customer_details?.email || '').toLowerCase() || null
+      const email = emailFor(s)
       const createdMs = Number(s.created || 0) * 1000
       const paidTimestamps = email ? recoveredByEmail.get(email) || [] : []
       const recovered = paidTimestamps.some((ts) => ts >= createdMs - RECOVERY_BACK_BUFFER_MS && ts <= createdMs + RECOVERY_WINDOW_MS)
       return {
         id: s.id,
+        account: s.__account,
         created: s.created || null,
         name: s.customer_details?.name || null,
         email,
+        phone: s.customer_details?.phone || null,
         country: s.customer_details?.address?.country || null,
         currency: String(s.currency || '').toUpperCase(),
         amount_total: s.amount_total ?? null,
