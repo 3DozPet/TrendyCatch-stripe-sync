@@ -20,7 +20,7 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
 const CURRENCIES = ['AU', 'NZ', 'US', 'CA', 'EU'] as const
-const CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'variant', 'prices', 'compareAt'])
+const CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo'])
 
 function slugify(title: string): string {
   return title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'product'
@@ -85,6 +85,41 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const compareAt = normalizeCurrencyMap(input.compareAt)
   if (compareAt === 'invalid') return reply({ error: 'Compare-at prices must be non-negative numbers if given.' }, 400)
 
+  // Variant rows -- one option name (plain "variant" text, e.g. "Color") plus
+  // a list of choices, each optionally with its own per-country price and
+  // compare-at (same shape every existing variant in products.json already
+  // uses). A row with no price at all is fine -- it just has no price
+  // override of its own; a row with any price given still needs a valid AU
+  // value to fill the rest from, same rule as the top-level price.
+  let variants: Array<Record<string, unknown>> | undefined
+  if (Array.isArray(input.variants)) {
+    variants = []
+    for (const raw of input.variants) {
+      if (!raw || typeof raw !== 'object') continue
+      const label = typeof raw.label === 'string' ? raw.label.trim().slice(0, 100) : ''
+      if (!label) continue
+      const sku = typeof raw.sku === 'string' ? raw.sku.trim().slice(0, 50) : ''
+      const vPrices = normalizeCurrencyMap(raw.prices)
+      if (vPrices === 'invalid') return reply({ error: `Variant "${label}": a valid AU price is required if any price is given.` }, 400)
+      const vCompareAt = normalizeCurrencyMap(raw.compareAt)
+      if (vCompareAt === 'invalid') return reply({ error: `Variant "${label}": compare-at prices must be non-negative numbers if given.` }, 400)
+      const v: Record<string, unknown> = { label }
+      if (sku) v.sku = sku
+      if (vPrices) v.prices = vPrices
+      if (vCompareAt) v.compareAt = vCompareAt
+      variants.push(v)
+    }
+  }
+
+  const hidden = input.hidden === true
+
+  let seo: { title?: string; description?: string } | undefined
+  if (input.seo && typeof input.seo === 'object') {
+    const seoTitle = typeof input.seo.title === 'string' ? input.seo.title.trim().slice(0, 70) : ''
+    const seoDesc = typeof input.seo.description === 'string' ? input.seo.description.trim().slice(0, 320) : ''
+    if (seoTitle || seoDesc) seo = { ...(seoTitle ? { title: seoTitle } : {}), ...(seoDesc ? { description: seoDesc } : {}) }
+  }
+
   let extra: Record<string, unknown> = {}
   if (typeof input.extraJson === 'string' && input.extraJson.trim()) {
     try {
@@ -116,6 +151,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const product: Record<string, unknown> = { id, title, hook, images: cleanImages, variant, prices, ...extra }
   if (compareAt) product.compareAt = compareAt
+  if (variants && variants.length) product.variants = variants
+  if (hidden) product.hidden = true
+  if (seo) product.seo = seo
 
   const now = new Date().toISOString()
   if (isNew) {
