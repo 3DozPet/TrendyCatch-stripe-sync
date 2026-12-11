@@ -26,6 +26,7 @@
 // storefront's "keep my cart" prompt. See migrations/0016.
 import { hasValidSession } from './_lib/auth'
 import { listAbandonedCheckoutSessions } from './_lib/stripe-orders'
+import { queryInChunks } from './_lib/d1-batch'
 
 interface Env {
   ORDERS_KV?: KVNamespace
@@ -75,12 +76,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const contactEmailBySession = new Map<string, string>()
   if (env.ORDERS_DB && raw.length) {
     try {
-      const ids = raw.map((s) => s.id)
-      const placeholders = ids.map(() => '?').join(',')
-      const rows = await env.ORDERS_DB.prepare(
-        `SELECT session_id, email FROM abandoned_checkout_contacts WHERE session_id IN (${placeholders})`,
-      ).bind(...ids).all()
-      for (const row of (rows.results || []) as any[]) {
+      const rows = await queryInChunks<{ session_id: string; email: string }>(
+        env.ORDERS_DB, raw.map((s) => s.id),
+        (placeholders) => `SELECT session_id, email FROM abandoned_checkout_contacts WHERE session_id IN (${placeholders})`,
+      )
+      for (const row of rows) {
         if (row.session_id && row.email) contactEmailBySession.set(String(row.session_id), String(row.email).toLowerCase())
       }
     } catch (error) {
@@ -96,11 +96,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const emails = Array.from(new Set(raw.map((s) => emailFor(s)).filter((e): e is string => !!e)))
   if (env.ORDERS_DB && emails.length) {
     try {
-      const placeholders = emails.map(() => '?').join(',')
-      const rows = await env.ORDERS_DB.prepare(
-        `SELECT customer_email, created_at FROM orders WHERE payment_status = 'paid' AND customer_email IN (${placeholders})`,
-      ).bind(...emails).all()
-      for (const row of (rows.results || []) as any[]) {
+      const rows = await queryInChunks<{ customer_email: string; created_at: string }>(
+        env.ORDERS_DB, emails,
+        (placeholders) => `SELECT customer_email, created_at FROM orders WHERE payment_status = 'paid' AND customer_email IN (${placeholders})`,
+      )
+      for (const row of rows) {
         const email = String(row.customer_email || '').toLowerCase()
         if (!email) continue
         const ts = new Date(row.created_at).getTime()

@@ -54,10 +54,17 @@ const db={prepare(sql){return {bind(...args){return {async all(){
   return {results:[]};
 }}}}}};
 
+const queryInChunks=async(db,values,buildSql)=>{
+  if (!values.length) return [];
+  const placeholders=values.map(()=>'?').join(',');
+  const rows=await db.prepare(buildSql(placeholders)).bind(...values).all();
+  return rows.results||[];
+};
+
 const {onRequestPost}=new Function(
-  'listAbandonedCheckoutSessions','fetchFullCheckoutSession','sendAbandonedReminderEmail','withContactEmailFallback',
+  'listAbandonedCheckoutSessions','fetchFullCheckoutSession','sendAbandonedReminderEmail','withContactEmailFallback','queryInChunks',
   code+'; return {onRequestPost}',
-)(listAbandonedCheckoutSessions, fetchFullCheckoutSession, sendAbandonedReminderEmail, withContactEmailFallback);
+)(listAbandonedCheckoutSessions, fetchFullCheckoutSession, sendAbandonedReminderEmail, withContactEmailFallback, queryInChunks);
 
 const env={ORDERS_KV:kv,ORDERS_DB:db,STRIPE_SECRET_KEY:'sk_1',STRIPE_SECRET_KEY_2:'sk_2',RESEND_API_KEY:'re_test',TRENDLER_AUTOMATION_KEY:'secret-key'};
 const url='https://trendycatch.us/cron-abandoned-reminders';

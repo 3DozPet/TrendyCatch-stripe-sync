@@ -26,6 +26,7 @@
 // Cloudflare's per-request time limit.
 import { listAbandonedCheckoutSessions, fetchFullCheckoutSession } from './_lib/stripe-orders'
 import { sendAbandonedReminderEmail, withContactEmailFallback } from './_lib/abandoned-reminder'
+import { queryInChunks } from './_lib/d1-batch'
 
 interface Env {
   ORDERS_KV?: KVNamespace
@@ -56,11 +57,11 @@ function hasAutomationKey(request: Request, env: Env): boolean {
 async function contactEmailsFor(db: D1Database, sessionIds: string[]): Promise<Map<string, string>> {
   const map = new Map<string, string>()
   if (!sessionIds.length) return map
-  const placeholders = sessionIds.map(() => '?').join(',')
-  const rows = await db.prepare(
-    `SELECT session_id, email FROM abandoned_checkout_contacts WHERE session_id IN (${placeholders})`,
-  ).bind(...sessionIds).all()
-  for (const row of (rows.results || []) as any[]) {
+  const rows = await queryInChunks<{ session_id: string; email: string }>(
+    db, sessionIds,
+    (placeholders) => `SELECT session_id, email FROM abandoned_checkout_contacts WHERE session_id IN (${placeholders})`,
+  )
+  for (const row of rows) {
     if (row.session_id && row.email) map.set(String(row.session_id), String(row.email).toLowerCase())
   }
   return map

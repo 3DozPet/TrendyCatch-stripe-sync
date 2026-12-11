@@ -15,6 +15,16 @@ const sessions=[
   {id:'cs_4',created:baseCreated+10800,customer_details:null,currency:'aud',amount_total:3295},
 ];
 const listAbandonedCheckoutSessions=async()=>({sessions,truncated:false});
+// Mirrors _lib/d1-batch.ts's real chunking behaviour closely enough for
+// these tests (small lists, so it always runs in a single chunk) -- the
+// chunking itself is exercised by nothing here since D1's real 90-ish-item
+// cap only ever bites with real production-sized session/email lists.
+const queryInChunks=async(db,values,buildSql)=>{
+  if (!values.length) return [];
+  const placeholders=values.map(()=>'?').join(',');
+  const rows=await db.prepare(buildSql(placeholders)).bind(...values).all();
+  return rows.results||[];
+};
 const db={prepare(sql){return {bind(...args){return {all:async()=>{
   if (sql.includes('FROM abandoned_checkout_contacts')) {
     return {results:[{session_id:'cs_4',email:'carol@example.com'}]};
@@ -24,7 +34,7 @@ const db={prepare(sql){return {bind(...args){return {all:async()=>{
   }
   return {results:[]};
 }}}}}};
-const {onRequestGet}=new Function('hasValidSession','listAbandonedCheckoutSessions',code+'; return {onRequestGet}')(async()=>authorized, listAbandonedCheckoutSessions);
+const {onRequestGet}=new Function('hasValidSession','listAbandonedCheckoutSessions','queryInChunks',code+'; return {onRequestGet}')(async()=>authorized, listAbandonedCheckoutSessions, queryInChunks);
 const env={ORDERS_KV:{},ORDERS_DB:db,STRIPE_SECRET_KEY:'sk_test_1'};
 const url='https://trendycatch.us/admin-abandoned-checkouts';
 
