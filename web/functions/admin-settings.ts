@@ -12,6 +12,7 @@
 // POST — update one editable setting at a time: { key, value }.
 
 import { hasValidSession } from './_lib/auth'
+import { logActivity } from './_lib/activity-log'
 
 interface Env {
   ORDERS_KV?: KVNamespace
@@ -35,6 +36,10 @@ const SETTINGS: Record<string, { default: string; kind: 'bool' | 'number' | 'tex
   tax_rate_au_percent: { default: '10', kind: 'number' },
   tax_rate_nz_percent: { default: '15', kind: 'number' },
   ad_spend_buffer_per_sale: { default: '10', kind: 'number' },
+  // Mirrors Shopify's Settings > General > Order processing > "Automatically
+  // archive the order" checkbox — see admin-order-history.ts, which is the
+  // only place that reads it (right after marking an order fulfilled).
+  order_auto_archive_enabled: { default: 'false', kind: 'bool' },
 }
 
 const reply = (body: unknown, status = 200) =>
@@ -110,10 +115,17 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const now = new Date().toISOString()
+  const previous = await env.ORDERS_DB.prepare('SELECT value FROM store_settings WHERE key = ?').bind(key).first().catch(() => null)
+  const previousValue = previous ? String((previous as any).value) : def.default
+
   await env.ORDERS_DB.prepare(
     `INSERT INTO store_settings (key, value, updated_at) VALUES (?, ?, ?)
      ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`
   ).bind(key, value, now).run()
+
+  if (previousValue !== value) {
+    await logActivity(env, 'robbie@trendycatch.us', 'setting_changed', `settings:${key}`, { from: previousValue, to: value })
+  }
 
   return reply({ ok: true, key, value })
 }

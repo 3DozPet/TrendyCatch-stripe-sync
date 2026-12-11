@@ -12,8 +12,10 @@
 // doesn't require or check fulfillment_status.
 
 import { hasValidSession } from './_lib/auth'
+import { sendOrderEmail } from './_lib/order-email'
+import { logActivity } from './_lib/activity-log'
 
-interface Env { ORDERS_KV?: KVNamespace; ORDERS_DB?: D1Database }
+interface Env { ORDERS_KV?: KVNamespace; ORDERS_DB?: D1Database; RESEND_API_KEY?: string }
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
 const RETURN_STATUSES = new Set(['requested', 'received', 'refunded'])
@@ -28,7 +30,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   try { input = await request.json() } catch { return reply({ error: 'Invalid request' }, 400) }
   if (typeof input.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(input.id)) return reply({ error: 'Invalid order' }, 400)
 
-  const existing = await env.ORDERS_DB.prepare('SELECT id FROM orders WHERE id = ?').bind(input.id).first()
+  const existing = await env.ORDERS_DB.prepare('SELECT id, return_status FROM orders WHERE id = ?').bind(input.id).first()
   if (!existing) return reply({ error: 'Order not found' }, 404)
 
   const now = new Date().toISOString()
@@ -43,6 +45,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     eventDetail.delivered = input.delivered
   }
 
+  // Did this save newly turn the return into "refunded"? Compare against
+  // the status before this update so re-saving (e.g. editing something
+  // else on an already-refunded order) never re-sends the refund email —
+  // only the requested -> refunded / received -> refunded transition does.
+  let justRefunded = false
   if ('returnStatus' in input) {
     const value = input.returnStatus
     if (value !== null && !RETURN_STATUSES.has(value)) {
@@ -51,6 +58,14 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     sets.push('return_status = ?', 'return_updated_at = ?')
     params.push(value, value ? now : null)
     eventDetail.returnStatus = value
+    justRefunded = value === 'refunded' && existing.return_status !== 'refunded'
+  }
+
+  if ('archived' in input) {
+    if (typeof input.archived !== 'boolean') return reply({ error: 'archived must be true or false' }, 400)
+    sets.push('archived_at = ?')
+    params.push(input.archived ? now : null)
+    eventDetail.archived = input.archived
   }
 
   if (!sets.length) return reply({ error: 'Nothing to update' }, 400)
@@ -60,6 +75,16 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     env.ORDERS_DB.prepare(sql).bind(...params, now, input.id),
     env.ORDERS_DB.prepare('INSERT INTO order_events (order_id, event_type, created_at, detail_json) VALUES (?, ?, ?, ?)').bind(input.id, 'order_status_update', now, JSON.stringify(eventDetail)),
   ])
+  await logActivity(env, 'robbie@trendycatch.us', 'order_status_updated', `order:${input.id}`, eventDetail)
 
-  return reply({ ok: true })
+  // Best-effort, same pattern as the shipped email in admin-order-history.ts
+  // — a failed/unconfigured send never fails the status save that already
+  // succeeded above.
+  let email: { sent: boolean; error?: string } = { sent: false }
+  if (justRefunded) {
+    const result = await sendOrderEmail(env, input.id, 'refunded')
+    email = result.ok ? { sent: true } : { sent: false, error: result.skipped ? undefined : result.error }
+  }
+
+  return reply({ ok: true, email })
 }

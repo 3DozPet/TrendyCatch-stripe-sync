@@ -1,9 +1,11 @@
 // POST /admin-login — verifies the password and issues the session cookie.
 // Throttled per-IP against brute-force guessing.
 import { verifyPassword, createSessionCookie, isLockedOut, recordFailedAttempt, clearFailedAttempts } from "./_lib/auth"
+import { logActivity } from "./_lib/activity-log"
 
 interface Env {
   ORDERS_KV?: KVNamespace
+  ORDERS_DB?: D1Database
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
@@ -30,6 +32,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   await clearFailedAttempts(env.ORDERS_KV, ip)
   const cookie = await createSessionCookie(env.ORDERS_KV)
+  await logActivity(env, "robbie@trendycatch.us", "admin_login", null, { ip })
   return new Response(JSON.stringify({ ok: true }), {
     status: 200,
     headers: { "content-type": "application/json", "set-cookie": cookie },

@@ -10,6 +10,7 @@
 // stripe_session_id (UNIQUE) so it still satisfies that constraint without
 // colliding with any real Stripe session ID.
 import { hasValidSession } from './_lib/auth'
+import { logActivity } from './_lib/activity-log'
 
 interface Env { ORDERS_KV?: KVNamespace; ORDERS_DB?: D1Database }
 
@@ -104,6 +105,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   } catch (error) {
     return reply({ error: `Could not save this order: ${(error as Error).message}` }, 500)
   }
+  await logActivity(env, 'robbie@trendycatch.us', 'order_created_manually', `order:${id}`, { customerEmail, totalMinor, currency })
 
   return reply({ ok: true, id })
 }

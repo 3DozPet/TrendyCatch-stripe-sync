@@ -10,7 +10,7 @@ export interface OrderEmailEnv {
   RESEND_API_KEY?: string
 }
 
-export type OrderEmailKind = 'confirmation' | 'shipped'
+export type OrderEmailKind = 'confirmation' | 'shipped' | 'refunded'
 
 export interface OrderEmailResult {
   ok: boolean
@@ -119,6 +119,8 @@ async function buildEmailHtml(order: Record<string, unknown>, items: Array<Recor
 
   const heading = kind === 'shipped'
     ? `Your order${order.customer_name ? ', ' + escapeHtml(String(order.customer_name)) : ''} is on its way!`
+    : kind === 'refunded'
+    ? `Your refund is on its way${order.customer_name ? ', ' + escapeHtml(String(order.customer_name)) : ''}`
     : `Thanks for your order${order.customer_name ? ', ' + escapeHtml(String(order.customer_name)) : ''}!`
 
   // Cross-sell only on the shipped email, not the order confirmation — a
@@ -175,6 +177,8 @@ export async function sendOrderEmail(env: OrderEmailEnv, orderId: string, kind: 
   const displayId = orderDisplayId(order as Record<string, unknown>)
   const subject = kind === 'shipped'
     ? `Your TrendyCatch order ${displayId} has shipped`
+    : kind === 'refunded'
+    ? `Your TrendyCatch order ${displayId} has been refunded`
     : `Your TrendyCatch order ${displayId} confirmation`
 
   let resendResponse: Response
@@ -198,7 +202,7 @@ export async function sendOrderEmail(env: OrderEmailEnv, orderId: string, kind: 
   const now = new Date().toISOString()
   await env.ORDERS_DB
     .prepare('INSERT INTO order_events (order_id, event_type, created_at, detail_json) VALUES (?, ?, ?, ?)')
-    .bind(orderId, kind === 'shipped' ? 'shipping_email_sent' : 'confirmation_email_sent', now, JSON.stringify({ to: customerEmail, subject, html }))
+    .bind(orderId, kind === 'shipped' ? 'shipping_email_sent' : kind === 'refunded' ? 'refund_email_sent' : 'confirmation_email_sent', now, JSON.stringify({ to: customerEmail, subject, html }))
     .run()
 
   return { ok: true }

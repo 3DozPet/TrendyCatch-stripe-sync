@@ -1,5 +1,6 @@
 import { hasValidSession } from './_lib/auth'
 import { sendOrderEmail } from './_lib/order-email'
+import { logActivity } from './_lib/activity-log'
 
 interface Env { ORDERS_KV?: KVNamespace; ORDERS_DB?: D1Database; RESEND_API_KEY?: string }
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
@@ -13,7 +14,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   // that every other query/webhook/email already keys off of.
   const result = await env.ORDERS_DB.prepare(
     `WITH numbered AS (SELECT id, ROW_NUMBER() OVER (ORDER BY created_at ASC, id ASC) AS order_number FROM orders)
-     SELECT o.id, o.created_at, o.customer_name, o.customer_email, o.customer_phone, o.shipping_name, o.shipping_address_json, o.billing_address_json, o.currency, o.total_minor, o.payment_status, o.fulfillment_status, o.tracking_number, o.tracking_carrier, o.tracking_url, o.delivered_at, o.return_status, o.return_updated_at, o.updated_at, n.order_number
+     SELECT o.id, o.created_at, o.customer_name, o.customer_email, o.customer_phone, o.shipping_name, o.shipping_address_json, o.billing_address_json, o.currency, o.total_minor, o.payment_status, o.fulfillment_status, o.tracking_number, o.tracking_carrier, o.tracking_url, o.delivered_at, o.return_status, o.return_updated_at, o.archived_at, o.updated_at, n.order_number
      FROM orders o JOIN numbered n ON n.id = o.id
      ORDER BY o.created_at DESC, o.id DESC LIMIT 100`
   ).all()
@@ -35,7 +36,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const number = clean(input.trackingNumber, 100), carrier = clean(input.carrier, 100), url = clean(input.trackingUrl, 500)
   if (url) { try { if (new URL(url).protocol !== 'https:') throw Error() } catch { return reply({ error: 'Tracking link must use HTTPS' }, 400) } }
   const now = new Date().toISOString()
-  const existing = await env.ORDERS_DB.prepare('SELECT id, fulfillment_status, tracking_number FROM orders WHERE id = ?').bind(input.id).first()
+  const existing = await env.ORDERS_DB.prepare('SELECT id, fulfillment_status, tracking_number, payment_status FROM orders WHERE id = ?').bind(input.id).first()
   if (!existing) return reply({ error: 'Order not found' }, 404)
   if (existing.fulfillment_status === 'cancelled') return reply({ error: 'Cancelled orders cannot be fulfilled' }, 409)
   // Did this save actually add/change a tracking number? Compare against what
@@ -44,10 +45,29 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   // email every time — only a genuinely new/changed tracking number does.
   const trackingChanged = Boolean(number) && number !== (existing.tracking_number ?? '')
 
-  await env.ORDERS_DB.batch([
-    env.ORDERS_DB.prepare('UPDATE orders SET fulfillment_status = ?, tracking_number = ?, tracking_carrier = ?, tracking_url = ?, updated_at = ? WHERE id = ?').bind(input.status, number || null, carrier || null, url || null, now, input.id),
-    env.ORDERS_DB.prepare('INSERT INTO order_events (order_id, event_type, created_at, detail_json) VALUES (?, ?, ?, ?)').bind(input.id, 'manual_fulfillment_update', now, JSON.stringify({ status: input.status, trackingNumber: number, carrier, url }))
-  ])
+  // Settings panel's "Automatically archive the order" toggle (Shopify's own
+  // Settings > General > Order processing checkbox) — mirrored here rather
+  // than in the Settings GET/POST pair, since this is the one place an order
+  // actually becomes fulfilled+paid. Missing row / missing table both mean
+  // "off" (the feature's pre-existing default: nothing was ever archived).
+  let autoArchive = false
+  if (input.status === 'fulfilled' && existing.payment_status === 'paid') {
+    try {
+      const row = await env.ORDERS_DB.prepare('SELECT value FROM store_settings WHERE key = ?').bind('order_auto_archive_enabled').first()
+      autoArchive = Boolean(row && (row as any).value === 'true')
+    } catch {
+      // store_settings not migrated yet — stays off
+    }
+  }
+
+  const stmts = [
+    env.ORDERS_DB.prepare(
+      `UPDATE orders SET fulfillment_status = ?, tracking_number = ?, tracking_carrier = ?, tracking_url = ?, updated_at = ?${autoArchive ? ', archived_at = ?' : ''} WHERE id = ?`
+    ).bind(...(autoArchive ? [input.status, number || null, carrier || null, url || null, now, now, input.id] : [input.status, number || null, carrier || null, url || null, now, input.id])),
+    env.ORDERS_DB.prepare('INSERT INTO order_events (order_id, event_type, created_at, detail_json) VALUES (?, ?, ?, ?)').bind(input.id, 'manual_fulfillment_update', now, JSON.stringify({ status: input.status, trackingNumber: number, carrier, url })),
+  ]
+  await env.ORDERS_DB.batch(stmts)
+  await logActivity(env, 'robbie@trendycatch.us', 'order_fulfillment_updated', `order:${input.id}`, { status: input.status, trackingNumber: number || undefined, autoArchived: autoArchive || undefined })
 
   // Everything (tracking, customer notification) is handled right here on
   // this dashboard — no separate "send confirmation" click required.
@@ -59,5 +79,5 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     email = result.ok ? { sent: true } : { sent: false, error: result.skipped ? undefined : result.error }
   }
 
-  return reply({ ok: true, email })
+  return reply({ ok: true, email, archived: autoArchive })
 }
