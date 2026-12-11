@@ -1270,6 +1270,15 @@ function renderProduct() {
   document.title = seoTitle;
   const metaDesc = document.querySelector('meta[name="description"]');
   if (metaDesc) metaDesc.setAttribute("content", seoDesc);
+  if (Array.isArray(seo.keywords) && seo.keywords.length) {
+    let metaKeywords = document.querySelector('meta[name="keywords"]');
+    if (!metaKeywords) {
+      metaKeywords = document.createElement("meta");
+      metaKeywords.setAttribute("name", "keywords");
+      document.head.appendChild(metaKeywords);
+    }
+    metaKeywords.setAttribute("content", seo.keywords.join(", "));
+  }
 
   // Per-product canonical + Open Graph/Twitter tags + Product structured
   // data. The static fallbacks in <head> keep the page from ever having no

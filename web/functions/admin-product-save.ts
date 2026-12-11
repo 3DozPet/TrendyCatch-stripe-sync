@@ -119,11 +119,18 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const hidden = input.hidden === true
 
-  let seo: { title?: string; description?: string } | undefined
+  let seo: { title?: string; description?: string; keywords?: string[] } | undefined
   if (input.seo && typeof input.seo === 'object') {
     const seoTitle = typeof input.seo.title === 'string' ? input.seo.title.trim().slice(0, 70) : ''
     const seoDesc = typeof input.seo.description === 'string' ? input.seo.description.trim().slice(0, 320) : ''
-    if (seoTitle || seoDesc) seo = { ...(seoTitle ? { title: seoTitle } : {}), ...(seoDesc ? { description: seoDesc } : {}) }
+    const seoKeywords = Array.isArray(input.seo.keywords)
+      ? input.seo.keywords.map((k: unknown) => String(k || '').trim()).filter(Boolean).slice(0, 15)
+      : typeof input.seo.keywords === 'string'
+      ? input.seo.keywords.split(',').map((k: string) => k.trim()).filter(Boolean).slice(0, 15)
+      : []
+    if (seoTitle || seoDesc || seoKeywords.length) {
+      seo = { ...(seoTitle ? { title: seoTitle } : {}), ...(seoDesc ? { description: seoDesc } : {}), ...(seoKeywords.length ? { keywords: seoKeywords } : {}) }
+    }
   }
 
   let extra: Record<string, unknown> = {}

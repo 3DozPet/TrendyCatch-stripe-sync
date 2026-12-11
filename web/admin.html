@@ -1476,6 +1476,14 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
             </div>
           </div>
           <div class="pm-side">
+            <div class="pm-card" id="pmAiCard">
+              <h4>&#10024; AI suggestions</h4>
+              <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">Looks at the photo(s) above (and any notes you add) and suggests a title, tagline, SEO listing, keywords and the best main photo. Nothing is saved until you apply a suggestion and hit Save.</p>
+              <div class="mo-field" style="margin-bottom:8px;"><label for="pmAiNotes">Notes for the AI (optional)</label><textarea id="pmAiNotes" rows="2" maxlength="1000" placeholder="What it is, who it's for, key selling points, supplier description..." style="font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);resize:vertical;"></textarea></div>
+              <button type="button" id="pmAiSuggestBtn" class="header-btn">Get AI suggestions</button>
+              <span id="pmAiStatus" style="font-size:12px;color:var(--muted);margin-left:8px;"></span>
+              <div id="pmAiResult" hidden style="margin-top:12px;display:flex;flex-direction:column;gap:10px;"></div>
+            </div>
             <div class="pm-card">
               <h4>Status</h4>
               <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;"><input type="checkbox" id="pmHidden"> Hide from storefront (Draft)</label>
@@ -1495,6 +1503,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
               </div>
               <div class="mo-field" style="margin-bottom:10px;"><label for="pmSeoTitle">Page title</label><input id="pmSeoTitle" type="text" maxlength="70"><div class="pm-charcount" id="pmSeoTitleCount">0 / 70</div></div>
               <div class="mo-field"><label for="pmSeoDesc">Meta description</label><textarea id="pmSeoDesc" rows="3" maxlength="320" style="font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);resize:vertical;"></textarea><div class="pm-charcount" id="pmSeoDescCount">0 / 320</div></div>
+              <div class="mo-field" style="margin-top:10px;"><label for="pmSeoKeywords">Keywords (comma separated, optional)</label><input id="pmSeoKeywords" type="text" maxlength="300" placeholder="e.g. wall razor holder, bathroom organizer, stainless steel"></div>
             </div>
           </div>
         </div>
@@ -3742,6 +3751,11 @@ function openProductModal(product) {
     document.getElementById('pmHidden').checked = !!product.hidden;
     document.getElementById('pmSeoTitle').value = (product.seo && product.seo.title) || '';
     document.getElementById('pmSeoDesc').value = (product.seo && product.seo.description) || '';
+    document.getElementById('pmSeoKeywords').value = (product.seo && Array.isArray(product.seo.keywords)) ? product.seo.keywords.join(', ') : '';
+    document.getElementById('pmAiNotes').value = '';
+    document.getElementById('pmAiResult').hidden = true;
+    document.getElementById('pmAiResult').innerHTML = '';
+    document.getElementById('pmAiStatus').textContent = '';
     fillCurrencyFields('pmPrice', product.prices);
     fillCurrencyFields('pmCompare', product.compareAt);
     const extra = {};
@@ -3826,6 +3840,82 @@ document.getElementById('pmVideoFile').addEventListener('change', async (e) => {
     statusEl.textContent = err.message || 'Upload failed';
   }
 });
+
+// ---- AI suggestions (/admin-ai-product) ----
+let pmAiLastImages = [];
+document.getElementById('pmAiSuggestBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('pmAiSuggestBtn');
+  const statusEl = document.getElementById('pmAiStatus');
+  const resultEl = document.getElementById('pmAiResult');
+  const images = (document.getElementById('pmImages').value || '').split('\n').map((s) => s.trim()).filter(Boolean);
+  pmAiLastImages = images;
+  btn.disabled = true;
+  statusEl.textContent = 'Thinking…';
+  resultEl.hidden = true;
+  resultEl.innerHTML = '';
+  try {
+    const res = await fetch('/admin-ai-product', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        title: document.getElementById('pmTitle').value,
+        hook: document.getElementById('pmHook').value,
+        notes: document.getElementById('pmAiNotes').value,
+        images,
+      }),
+    });
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+    pmRenderAiSuggestion(data.suggestion);
+    statusEl.textContent = '';
+  } catch (err) {
+    statusEl.textContent = err.message || 'Something went wrong.';
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function pmAiRow(label, applyFn, previewHtml) {
+  const row = document.createElement('div');
+  row.style.cssText = 'border:1px solid var(--border);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px;';
+  row.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><strong style="font-size:12.5px;">${label}</strong><button type="button" class="header-btn pm-ai-apply" style="padding:3px 10px;font-size:12px;">Apply</button></div><div style="font-size:13px;color:var(--ink);">${previewHtml}</div>`;
+  row.querySelector('.pm-ai-apply').addEventListener('click', applyFn);
+  return row;
+}
+
+function pmRenderAiSuggestion(s) {
+  const resultEl = document.getElementById('pmAiResult');
+  resultEl.innerHTML = '';
+  resultEl.hidden = false;
+  if (s.title) {
+    resultEl.appendChild(pmAiRow('Title', () => { document.getElementById('pmTitle').value = s.title; }, escapeHtml(s.title)));
+  }
+  if (s.hook) {
+    resultEl.appendChild(pmAiRow('Tagline', () => { document.getElementById('pmHook').value = s.hook; }, escapeHtml(s.hook)));
+  }
+  if (s.seoTitle || s.seoDescription) {
+    resultEl.appendChild(pmAiRow('SEO listing', () => {
+      if (s.seoTitle) document.getElementById('pmSeoTitle').value = s.seoTitle;
+      if (s.seoDescription) document.getElementById('pmSeoDesc').value = s.seoDescription;
+      updateSerpPreview();
+    }, `${escapeHtml(s.seoTitle || '')}<br><span style="color:var(--muted);">${escapeHtml(s.seoDescription || '')}</span>`));
+  }
+  if (s.keywords && s.keywords.length) {
+    resultEl.appendChild(pmAiRow('Keywords', () => { document.getElementById('pmSeoKeywords').value = s.keywords.join(', '); }, escapeHtml(s.keywords.join(', '))));
+  }
+  if (pmAiLastImages.length > 1 && typeof s.mainImageIndex === 'number' && s.mainImageIndex > 0 && s.mainImageIndex < pmAiLastImages.length) {
+    const reordered = [pmAiLastImages[s.mainImageIndex], ...pmAiLastImages.filter((_, i) => i !== s.mainImageIndex)];
+    const why = s.reasoning ? ` &mdash; ${escapeHtml(s.reasoning)}` : '';
+    resultEl.appendChild(pmAiRow('Main photo', () => {
+      document.getElementById('pmImages').value = reordered.join('\n');
+      updateImagePreview();
+    }, `Use photo ${s.mainImageIndex + 1} as the main photo${why}`));
+  }
+  if (!resultEl.children.length) {
+    resultEl.innerHTML = '<div style="font-size:13px;color:var(--muted);">No suggestions came back.</div>';
+  }
+}
 document.getElementById('pmTitle').addEventListener('input', updateSerpPreview);
 document.getElementById('pmHook').addEventListener('input', updateSerpPreview);
 document.getElementById('pmSeoTitle').addEventListener('input', updateSerpPreview);
@@ -3879,7 +3969,7 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
       prices: readCurrencyFields('pmPrice'),
       compareAt: readCurrencyFields('pmCompare'),
       hidden: document.getElementById('pmHidden').checked,
-      seo: { title: document.getElementById('pmSeoTitle').value, description: document.getElementById('pmSeoDesc').value },
+      seo: { title: document.getElementById('pmSeoTitle').value, description: document.getElementById('pmSeoDesc').value, keywords: document.getElementById('pmSeoKeywords').value },
       extraJson: document.getElementById('pmExtraJson').value,
     };
     const res = await fetch('/admin-product-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
