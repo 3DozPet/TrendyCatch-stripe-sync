@@ -1261,9 +1261,15 @@ function renderProduct() {
   document.getElementById("eyebrow").textContent = detail.eyebrow || "TRENDYCATCH PICK";
   document.getElementById("title").textContent = product.title;
   document.getElementById("subhead").textContent = product.hook || "";
-  document.title = `${product.title} — TrendyCatch`;
+  // A custom "Search engine listing" (seo.title / seo.description), set from
+  // the admin dashboard's Products panel, overrides the defaults below when
+  // present -- same idea as Shopify's SEO title/meta description override.
+  const seo = product.seo || {};
+  const seoTitle = seo.title || `${product.title} — TrendyCatch`;
+  const seoDesc = seo.description || product.hook || product.title;
+  document.title = seoTitle;
   const metaDesc = document.querySelector('meta[name="description"]');
-  if (metaDesc) metaDesc.setAttribute("content", product.hook || product.title);
+  if (metaDesc) metaDesc.setAttribute("content", seoDesc);
 
   // Per-product canonical + Open Graph/Twitter tags + Product structured
   // data. The static fallbacks in <head> keep the page from ever having no
@@ -1285,12 +1291,12 @@ function renderProduct() {
     document.head.appendChild(canonicalLink);
   }
   canonicalLink.setAttribute("href", canonicalUrl);
-  document.getElementById("ogTitle").setAttribute("content", `${product.title} — TrendyCatch`);
-  document.getElementById("ogDesc").setAttribute("content", product.hook || product.title);
+  document.getElementById("ogTitle").setAttribute("content", seoTitle);
+  document.getElementById("ogDesc").setAttribute("content", seoDesc);
   document.getElementById("ogUrl").setAttribute("content", canonicalUrl);
   document.getElementById("ogImage").setAttribute("content", productImage);
-  document.getElementById("twTitle").setAttribute("content", `${product.title} — TrendyCatch`);
-  document.getElementById("twDesc").setAttribute("content", product.hook || product.title);
+  document.getElementById("twTitle").setAttribute("content", seoTitle);
+  document.getElementById("twDesc").setAttribute("content", seoDesc);
 
   const ldPrice = getPricing(product, undefined).price;
   const ldScript = document.createElement("script");
@@ -1299,7 +1305,7 @@ function renderProduct() {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.title,
-    description: product.hook || product.title,
+    description: seoDesc,
     image: images.length ? images : [productImage],
     brand: { "@type": "Brand", name: "TrendyCatch" },
     offers: {
