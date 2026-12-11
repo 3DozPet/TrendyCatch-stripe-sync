@@ -798,6 +798,11 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 <a href="#trendler"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8l9 5v9M21 8l-9 5"/><path d="M7 13.5L17 7.5"/></svg></span>Trendler</a>
 <a href="#custpanel"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5"/></svg></span>Customers</a>
 <a href="#products"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>Products</a>
+<a class="nav-sub" href="#collections">Collections</a>
+<a class="nav-sub" href="#inventory">Inventory</a>
+<a class="nav-sub" href="#purchaseorders">Purchase orders</a>
+<a class="nav-sub" href="#transfers">Transfers</a>
+<a class="nav-sub" href="#giftcards">Gift cards</a>
 <a href="#analytics"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M12 20V4M20 20v-7"/></svg></span>Analytics</a>
 <a href="#signups"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>Email signups</a>
 <a href="#inbox"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg></span>Inbox<span class="nav-badge" id="inboxBadge"></span></a>
@@ -1127,6 +1132,39 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   <div class="breakdown" style="max-width:1160px;margin:0 auto 24px;"><div id="productsList"></div></div>
 </section>
 
+<section class="panel" id="collections">
+  <div class="history-head"><div><h2>Collections</h2><p>Group products into collections, the way Shopify's own Collections page does</p></div><button id="collectionsNew" type="button" class="header-btn">New collection</button></div>
+  <p id="collectionsStatus" role="status">Loading…</p>
+  <div class="breakdown subscribers-panel" style="max-width:900px;margin:0 auto;"><div id="collectionsList"></div></div>
+</section>
+
+<section class="panel" id="inventory">
+  <div class="history-head"><div><h2>Inventory</h2><p>TrendyCatch is dropship-only, so there's no warehouse count to track — this mirrors the flat "in stock" number Shopify itself shows for every product. Quantities below are display-only and don't limit checkout.</p></div><button id="inventoryRefresh" type="button" class="header-btn">Refresh</button></div>
+  <p id="inventoryStatus" role="status">Loading…</p>
+  <div class="breakdown subscribers-panel" style="max-width:900px;margin:0 auto;"><div id="inventoryList"></div></div>
+</section>
+
+<section class="panel" id="purchaseorders">
+  <div class="history-head"><div><h2>Purchase orders</h2><p>A simple log of bulk/sample orders placed directly with a supplier — not an automated reordering system (Trendler already places a supplier order per customer order)</p></div><button id="purchaseOrdersNew" type="button" class="header-btn">Create purchase order</button></div>
+  <p id="purchaseOrdersStatus" role="status">Loading…</p>
+  <div class="breakdown subscribers-panel" style="max-width:900px;margin:0 auto;"><div id="purchaseOrdersList"></div></div>
+</section>
+
+<section class="panel" id="transfers">
+  <div class="section-heading" style="margin-top:0;"><div><h2>Transfers</h2><p>Move inventory between locations</p></div></div>
+  <div class="breakdown" style="max-width:720px;margin:0 auto;padding:20px;">
+    <p>Shopify's Transfers page moves stock between two of your own business locations (e.g. a warehouse and a retail store). TrendyCatch only has one "location" — there's no physical stock of its own, since every order ships straight from the dropship supplier to the customer — so there's nothing to transfer between.</p>
+    <p style="margin-top:10px;">On the real 3Doz.pet Shopify store this page has never been used either, for the same reason.</p>
+    <p style="margin-top:10px;">If you ever do want to track stock somewhere, that's <a href="#inventory">Inventory</a> or <a href="#purchaseorders">Purchase orders</a>.</p>
+  </div>
+</section>
+
+<section class="panel" id="giftcards">
+  <div class="history-head"><div><h2>Gift cards</h2><p>Issue a gift card balance and email the code to a recipient. Redemption against an order is recorded here by support, the same way a manual discount would be handled today.</p></div><button id="giftCardsNew" type="button" class="header-btn">Create gift card</button></div>
+  <p id="giftCardsStatus" role="status">Loading…</p>
+  <div class="breakdown subscribers-panel" style="max-width:900px;margin:0 auto;"><div id="giftCardsList"></div></div>
+</section>
+
 <section class="panel" id="orders">
   <div class="section-heading" style="margin-top:0;"><div><h2>Recent orders</h2><p>Live order notifications from the past 6 hours</p></div></div>
   <main id="orderList">
@@ -1193,6 +1231,83 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
         <div class="mo-actions">
           <button type="submit" id="moSubmit">Add order</button>
           <span id="moStatus" role="status"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="collectionModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><h3 id="collectionModalTitle">New collection</h3><p>Pick which products belong in it</p></div>
+      <button class="modal-close" type="button" id="collectionModalClose" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="collectionForm">
+        <div class="mo-grid">
+          <div class="mo-field span-2"><label for="collTitle">Title</label><input id="collTitle" type="text" required maxlength="150"></div>
+          <div class="mo-field span-2"><label for="collDescription">Description (optional)</label><input id="collDescription" type="text" maxlength="1000"></div>
+        </div>
+        <div class="mo-items">
+          <h4>Products in this collection</h4>
+          <div id="collProductPicker" style="max-height:260px;overflow:auto;border:1px solid var(--border-strong);border-radius:8px;padding:8px;"></div>
+        </div>
+        <div class="mo-actions">
+          <button type="submit" id="collSubmit">Save collection</button>
+          <button type="button" id="collDelete" class="header-btn" style="display:none;color:#c0392b;">Delete</button>
+          <span id="collStatus" role="status"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="purchaseOrderModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><h3>Create purchase order</h3><p>A manual record of a bulk/sample order placed with a supplier</p></div>
+      <button class="modal-close" type="button" id="poModalClose" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="purchaseOrderForm">
+        <div class="mo-grid">
+          <div class="mo-field"><label for="poSupplier">Supplier</label><input id="poSupplier" type="text" required maxlength="150" placeholder="e.g. EPROLO"></div>
+          <div class="mo-field"><label for="poProductTitle">Product</label><input id="poProductTitle" type="text" required maxlength="300"></div>
+          <div class="mo-field"><label for="poQuantity">Quantity</label><input id="poQuantity" type="number" min="1" step="1" required></div>
+          <div class="mo-field"><label for="poUnitCost">Unit cost (optional)</label><input id="poUnitCost" type="number" min="0" step="0.01"></div>
+          <div class="mo-field span-2"><label for="poNote">Note (optional)</label><input id="poNote" type="text" maxlength="1000"></div>
+        </div>
+        <div class="mo-actions">
+          <button type="submit" id="poSubmit">Create purchase order</button>
+          <span id="poStatus" role="status"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="giftCardModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><h3>Create gift card</h3><p>Generates a code and, if you give an email, sends it to the recipient</p></div>
+      <button class="modal-close" type="button" id="gcModalClose" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="giftCardForm">
+        <div class="mo-grid">
+          <div class="mo-field"><label for="gcAmount">Amount (USD)</label><input id="gcAmount" type="number" min="1" step="0.01" required></div>
+          <div class="mo-field"><label for="gcRecipientName">Recipient name (optional)</label><input id="gcRecipientName" type="text" maxlength="150"></div>
+          <div class="mo-field span-2"><label for="gcRecipientEmail">Recipient email (optional)</label><input id="gcRecipientEmail" type="email" maxlength="200"></div>
+          <div class="mo-field span-2"><label for="gcNote">Note (optional)</label><input id="gcNote" type="text" maxlength="500"></div>
+        </div>
+        <div class="mo-field" style="flex-direction:row;align-items:center;gap:8px;margin-bottom:14px;">
+          <input id="gcSendEmail" type="checkbox" style="width:auto;">
+          <label for="gcSendEmail" style="font-size:13px;color:var(--ink);">Email the code to the recipient now</label>
+        </div>
+        <div class="mo-actions">
+          <button type="submit" id="gcSubmit">Create gift card</button>
+          <span id="gcStatus" role="status"></span>
         </div>
       </form>
     </div>
@@ -3048,6 +3163,327 @@ async function refreshAbandoned() {
 }
 document.getElementById('abandonedRefresh').addEventListener('click', refreshAbandoned);
 
+// ---- Collections panel ----
+let collectionsCatalogCache = null;
+async function loadCollectionsCatalog() {
+  if (collectionsCatalogCache) return collectionsCatalogCache;
+  try {
+    const res = await fetch('/products.json', { cache: 'no-store' });
+    collectionsCatalogCache = res.ok ? await res.json() : [];
+  } catch { collectionsCatalogCache = []; }
+  return collectionsCatalogCache;
+}
+
+function buildCollectionRow(collection) {
+  const row = orderElement('div', null, 'sub-row');
+  const left = orderElement('div');
+  left.append(orderElement('span', collection.title, 'sub-email'));
+  const meta = orderElement('div', `${collection.product_count} product${collection.product_count === 1 ? '' : 's'}${collection.description ? ' · ' + collection.description : ''}`, 'sub-meta');
+  left.append(meta);
+  row.append(left);
+  row.addEventListener('click', () => openCollectionModal(collection.id));
+  return row;
+}
+
+async function refreshCollections() {
+  const status = document.getElementById('collectionsStatus'), list = document.getElementById('collectionsList');
+  status.textContent = 'Loading…';
+  try {
+    const res = await fetch('/admin-collections', { cache: 'no-store' });
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Collections unavailable');
+    const collections = data.collections || [];
+    list.replaceChildren();
+    status.textContent = collections.length ? `${collections.length} collection${collections.length === 1 ? '' : 's'}` : 'No collections yet.';
+    for (const c of collections) list.append(buildCollectionRow(c));
+  } catch (e) { status.textContent = e.message || 'Collections unavailable'; }
+}
+
+let collectionEditingId = null;
+async function openCollectionModal(id) {
+  collectionEditingId = id || null;
+  document.getElementById('collectionModalTitle').textContent = id ? 'Edit collection' : 'New collection';
+  document.getElementById('collDelete').style.display = id ? '' : 'none';
+  document.getElementById('collStatus').textContent = '';
+  document.getElementById('collTitle').value = '';
+  document.getElementById('collDescription').value = '';
+  const picker = document.getElementById('collProductPicker');
+  picker.innerHTML = 'Loading products…';
+
+  const [catalog, selected] = await Promise.all([
+    loadCollectionsCatalog(),
+    id
+      ? fetch(`/admin-collections?id=${encodeURIComponent(id)}`, { cache: 'no-store' }).then((r) => r.json())
+      : Promise.resolve(null),
+  ]);
+  if (selected && selected.collection) {
+    document.getElementById('collTitle').value = selected.collection.title || '';
+    document.getElementById('collDescription').value = selected.collection.description || '';
+  }
+  const selectedIds = new Set(selected ? (selected.productIds || []) : []);
+  picker.innerHTML = '';
+  for (const p of catalog) {
+    const label = orderElement('label');
+    label.style.cssText = 'display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox'; cb.value = p.id; cb.checked = selectedIds.has(p.id); cb.className = 'coll-product-cb';
+    label.append(cb, document.createTextNode(p.title || p.id));
+    picker.append(label);
+  }
+  document.getElementById('collectionModal').hidden = false;
+}
+document.getElementById('collectionsNew').addEventListener('click', () => openCollectionModal(null));
+document.getElementById('collectionModalClose').addEventListener('click', () => { document.getElementById('collectionModal').hidden = true; });
+document.getElementById('collectionModal').addEventListener('click', (e) => { if (e.target.id === 'collectionModal') document.getElementById('collectionModal').hidden = true; });
+document.getElementById('collectionForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const status = document.getElementById('collStatus');
+  const title = document.getElementById('collTitle').value.trim();
+  if (!title) { status.textContent = 'Give the collection a title.'; return; }
+  const productIds = Array.from(document.querySelectorAll('.coll-product-cb:checked')).map((cb) => cb.value);
+  status.textContent = 'Saving…';
+  try {
+    const res = await fetch('/admin-collections', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id: collectionEditingId, title, description: document.getElementById('collDescription').value.trim(), productIds }),
+    });
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not save');
+    document.getElementById('collectionModal').hidden = true;
+    await refreshCollections();
+  } catch (err) { status.textContent = err.message || 'Could not save'; }
+});
+document.getElementById('collDelete').addEventListener('click', async () => {
+  if (!collectionEditingId) return;
+  if (!confirm('Delete this collection? This does not delete any products, just the grouping.')) return;
+  await fetch(`/admin-collections?id=${encodeURIComponent(collectionEditingId)}`, { method: 'DELETE' });
+  document.getElementById('collectionModal').hidden = true;
+  await refreshCollections();
+});
+
+// ---- Inventory panel ----
+function buildInventoryRow(item) {
+  const row = orderElement('div', null, 'sub-row');
+  const left = orderElement('div');
+  left.append(orderElement('span', item.title, 'sub-email'));
+  if (item.isOverride) left.append(orderElement('div', `Updated ${timeAgo(item.updatedAt)}`, 'sub-meta'));
+  row.append(left);
+
+  const right = orderElement('div');
+  right.style.cssText = 'display:flex;align-items:center;gap:8px;';
+  const qty = document.createElement('input');
+  qty.type = 'number'; qty.min = '0'; qty.step = '1'; qty.value = item.quantity;
+  qty.style.cssText = 'width:80px;font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid var(--border-strong);border-radius:8px;';
+  const saveBtn = orderElement('button', 'Save', 'header-btn'); saveBtn.type = 'button';
+  const resetBtn = orderElement('button', 'Reset to 50', 'header-btn'); resetBtn.type = 'button';
+  resetBtn.style.display = item.isOverride ? '' : 'none';
+  saveBtn.addEventListener('click', async () => {
+    const quantity = Number(qty.value);
+    saveBtn.textContent = 'Saving…';
+    await fetch('/admin-inventory', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ productId: item.productId, quantity }) });
+    saveBtn.textContent = 'Save';
+    resetBtn.style.display = '';
+  });
+  resetBtn.addEventListener('click', async () => {
+    await fetch('/admin-inventory', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ productId: item.productId, quantity: null }) });
+    qty.value = 50;
+    resetBtn.style.display = 'none';
+  });
+  right.append(qty, saveBtn, resetBtn);
+  row.append(right);
+  return row;
+}
+async function refreshInventory() {
+  const status = document.getElementById('inventoryStatus'), list = document.getElementById('inventoryList');
+  status.textContent = 'Loading…';
+  try {
+    const res = await fetch('/admin-inventory', { cache: 'no-store' });
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Inventory unavailable');
+    const items = data.items || [];
+    list.replaceChildren();
+    status.textContent = `${items.length} product${items.length === 1 ? '' : 's'}`;
+    for (const item of items) list.append(buildInventoryRow(item));
+  } catch (e) { status.textContent = e.message || 'Inventory unavailable'; }
+}
+document.getElementById('inventoryRefresh').addEventListener('click', refreshInventory);
+
+// ---- Purchase orders panel ----
+function poStatusBadge(status) {
+  const cls = status === 'received' ? 'pay-paid' : status === 'cancelled' ? 'pay-unpaid' : 'st-unfulfilled';
+  const label = status === 'received' ? 'Received' : status === 'cancelled' ? 'Cancelled' : 'Pending';
+  return Object.assign(orderElement('span', label, `od-badge ${cls}`), {});
+}
+function buildPurchaseOrderRow(po) {
+  const row = orderElement('div', null, 'sub-row');
+  const left = orderElement('div');
+  left.append(orderElement('span', `${po.product_title} × ${po.quantity}`, 'sub-email'));
+  const costLabel = po.unit_cost_cents != null ? ` · ${(po.unit_cost_cents / 100).toFixed(2)} ${po.currency.toUpperCase()}/unit` : '';
+  left.append(orderElement('div', `${po.supplier}${costLabel} · ${timeAgo(po.created_at)}`, 'sub-meta'));
+  row.append(left);
+
+  const right = orderElement('div');
+  right.style.cssText = 'display:flex;align-items:center;gap:8px;';
+  right.append(poStatusBadge(po.status));
+  if (po.status === 'pending') {
+    const receiveBtn = orderElement('button', 'Mark received', 'header-btn'); receiveBtn.type = 'button';
+    receiveBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await fetch('/admin-purchase-orders', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: po.id, status: 'received' }) });
+      refreshPurchaseOrders();
+    });
+    right.append(receiveBtn);
+  }
+  const deleteBtn = orderElement('button', '×', 'header-btn'); deleteBtn.type = 'button'; deleteBtn.title = 'Delete';
+  deleteBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (!confirm('Delete this purchase order?')) return;
+    await fetch(`/admin-purchase-orders?id=${encodeURIComponent(po.id)}`, { method: 'DELETE' });
+    refreshPurchaseOrders();
+  });
+  right.append(deleteBtn);
+  row.append(right);
+  return row;
+}
+async function refreshPurchaseOrders() {
+  const status = document.getElementById('purchaseOrdersStatus'), list = document.getElementById('purchaseOrdersList');
+  status.textContent = 'Loading…';
+  try {
+    const res = await fetch('/admin-purchase-orders', { cache: 'no-store' });
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Purchase orders unavailable');
+    const pos = data.purchaseOrders || [];
+    list.replaceChildren();
+    status.textContent = pos.length ? `${pos.length} purchase order${pos.length === 1 ? '' : 's'}` : 'No purchase orders yet.';
+    for (const po of pos) list.append(buildPurchaseOrderRow(po));
+  } catch (e) { status.textContent = e.message || 'Purchase orders unavailable'; }
+}
+document.getElementById('purchaseOrdersNew').addEventListener('click', () => {
+  document.getElementById('purchaseOrderForm').reset();
+  document.getElementById('poStatus').textContent = '';
+  document.getElementById('purchaseOrderModal').hidden = false;
+});
+document.getElementById('poModalClose').addEventListener('click', () => { document.getElementById('purchaseOrderModal').hidden = true; });
+document.getElementById('purchaseOrderModal').addEventListener('click', (e) => { if (e.target.id === 'purchaseOrderModal') document.getElementById('purchaseOrderModal').hidden = true; });
+document.getElementById('purchaseOrderForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const status = document.getElementById('poStatus');
+  status.textContent = 'Creating…';
+  try {
+    const res = await fetch('/admin-purchase-orders', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        supplier: document.getElementById('poSupplier').value.trim(),
+        productTitle: document.getElementById('poProductTitle').value.trim(),
+        quantity: Number(document.getElementById('poQuantity').value),
+        unitCost: document.getElementById('poUnitCost').value ? Number(document.getElementById('poUnitCost').value) : null,
+        note: document.getElementById('poNote').value.trim(),
+      }),
+    });
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not create purchase order');
+    document.getElementById('purchaseOrderModal').hidden = true;
+    await refreshPurchaseOrders();
+  } catch (err) { status.textContent = err.message || 'Could not create purchase order'; }
+});
+
+// ---- Gift cards panel ----
+function gcStatusBadge(status) {
+  const cls = status === 'active' ? 'pay-paid' : status === 'void' ? 'pay-unpaid' : 'st-unfulfilled';
+  const label = status === 'active' ? 'Active' : status === 'void' ? 'Void' : 'Redeemed';
+  return orderElement('span', label, `od-badge ${cls}`);
+}
+function buildGiftCardRow(card) {
+  const row = orderElement('div', null, 'sub-row');
+  const left = orderElement('div');
+  left.append(orderElement('span', card.code, 'sub-email'));
+  const balanceLabel = `${(card.balance_cents / 100).toFixed(2)} of ${(card.initial_balance_cents / 100).toFixed(2)} ${card.currency.toUpperCase()} left`;
+  const who = card.recipient_email ? ` · ${card.recipient_name ? card.recipient_name + ' ' : ''}${card.recipient_email}` : '';
+  left.append(orderElement('div', `${balanceLabel}${who}`, 'sub-meta'));
+  row.append(left);
+
+  const right = orderElement('div');
+  right.style.cssText = 'display:flex;align-items:center;gap:8px;';
+  right.append(gcStatusBadge(card.status));
+  if (card.status === 'active') {
+    const redeemBtn = orderElement('button', 'Redeem', 'header-btn'); redeemBtn.type = 'button';
+    redeemBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const amountStr = prompt(`Redeem how much against this card (max ${(card.balance_cents / 100).toFixed(2)})?`);
+      if (!amountStr) return;
+      const amount = Number(amountStr);
+      if (!Number.isFinite(amount) || amount <= 0) return;
+      const orderReference = prompt('Order number or reference (optional):') || undefined;
+      const res = await fetch('/admin-gift-cards', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: card.id, action: 'redeem', amount, orderReference }) });
+      const data = await res.json();
+      if (!res.ok) { alert(data.error || 'Could not redeem'); return; }
+      refreshGiftCards();
+    });
+    const voidBtn = orderElement('button', 'Void', 'header-btn'); voidBtn.type = 'button';
+    voidBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!confirm('Void this gift card? It can no longer be redeemed.')) return;
+      await fetch('/admin-gift-cards', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: card.id, action: 'void' }) });
+      refreshGiftCards();
+    });
+    right.append(redeemBtn, voidBtn);
+  }
+  row.append(right);
+  return row;
+}
+async function refreshGiftCards() {
+  const status = document.getElementById('giftCardsStatus'), list = document.getElementById('giftCardsList');
+  status.textContent = 'Loading…';
+  try {
+    const res = await fetch('/admin-gift-cards', { cache: 'no-store' });
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Gift cards unavailable');
+    const cards = data.giftCards || [];
+    list.replaceChildren();
+    status.textContent = cards.length ? `${cards.length} gift card${cards.length === 1 ? '' : 's'}` : 'No gift cards yet.';
+    for (const card of cards) list.append(buildGiftCardRow(card));
+  } catch (e) { status.textContent = e.message || 'Gift cards unavailable'; }
+}
+document.getElementById('giftCardsNew').addEventListener('click', () => {
+  document.getElementById('giftCardForm').reset();
+  document.getElementById('gcStatus').textContent = '';
+  document.getElementById('giftCardModal').hidden = false;
+});
+document.getElementById('gcModalClose').addEventListener('click', () => { document.getElementById('giftCardModal').hidden = true; });
+document.getElementById('giftCardModal').addEventListener('click', (e) => { if (e.target.id === 'giftCardModal') document.getElementById('giftCardModal').hidden = true; });
+document.getElementById('giftCardForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const status = document.getElementById('gcStatus');
+  status.textContent = 'Creating…';
+  try {
+    const res = await fetch('/admin-gift-cards', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        amount: Number(document.getElementById('gcAmount').value),
+        recipientName: document.getElementById('gcRecipientName').value.trim(),
+        recipientEmail: document.getElementById('gcRecipientEmail').value.trim(),
+        note: document.getElementById('gcNote').value.trim(),
+        sendEmail: document.getElementById('gcSendEmail').checked,
+      }),
+    });
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not create gift card');
+    document.getElementById('giftCardModal').hidden = true;
+    await refreshGiftCards();
+    if (data.email && data.email.sent === false && data.email.error) alert(`Gift card ${data.code} created, but the email didn't send: ${data.email.error}`);
+  } catch (err) { status.textContent = err.message || 'Could not create gift card'; }
+});
+
 // ---- Add order manually modal ----
 function moItemRow(values) {
   const row = orderElement('div', null, 'mo-item-row');
@@ -4041,6 +4477,10 @@ const panelLoaders = {
   ordermap: initOrderMapPanel,
   drafts: refreshDraftsPanel,
   abandoned: refreshAbandoned,
+  collections: refreshCollections,
+  inventory: refreshInventory,
+  purchaseorders: refreshPurchaseOrders,
+  giftcards: refreshGiftCards,
 };
 const loadedPanels = new Set();
 
