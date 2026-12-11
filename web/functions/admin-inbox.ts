@@ -1,5 +1,10 @@
-// GET /admin-inbox                  — latest customer emails (orders@)
-// GET /admin-inbox?mailbox=admin    — latest emails to robbie@ (separate,
+// GET /admin-inbox                  — latest customer-inbox emails: a
+//                                     catch-all for everything sent to
+//                                     @trendycatch.us EXCEPT robbie@ (so
+//                                     support@, orders@, a typo'd address,
+//                                     or anything else at the domain all
+//                                     land here rather than vanishing)
+// GET /admin-inbox?mailbox=admin    — latest emails to robbie@ only (separate,
 //                                     admin-only "Admin inbox" panel)
 // GET /admin-inbox?id=...           — one email's full text (pass the same
 //                                     &mailbox= it was listed under)
@@ -8,9 +13,13 @@
 // copied into KV — and gated exactly like /admin-subscribers: this is for
 // the store owner's eyes only (valid dashboard session required) — not
 // visible to anyone else, e.g. Robbie himself has no separate login here.
-// Two separate mailboxes, kept apart on the dashboard: the customer-facing
-// one (support@trendycatch.us) and Robbie's own (robbie@trendycatch.us) —
-// never merged into one list.
+// Two mailboxes, kept apart on the dashboard: robbie@trendycatch.us (named-
+// person inbox, its own panel) and everything else at the domain, which is
+// the catch-all "customer" inbox — never merged into one list. Resend's
+// domain-wide MX accepts any address at trendycatch.us, so without this
+// catch-all, mail to any address other than the two literal ones the code
+// used to look for (support@, robbie@) would be silently invisible here
+// even though Resend had actually received it.
 //
 // Opening a single email (?id=...) builds a `thread` array (oldest first)
 // of the whole correspondence with that sender, from two sources:
@@ -60,6 +69,14 @@ function addressFor(mailbox: string): string {
 function matchesMailbox(e: any, address: string): boolean {
   const to = Array.isArray(e?.to) ? e.to : [e?.to]
   return to.some((a: unknown) => String(a || "").toLowerCase().includes(address))
+}
+// The "customer" mailbox is a catch-all, not a literal support@ match: it's
+// everything NOT addressed to robbie@ (admin). That way support@, orders@,
+// and anything else at the domain all show up — only robbie@'s own mail is
+// pulled out into its separate, more locked-down panel.
+function belongsToInbox(e: any, mailbox: string): boolean {
+  const isAdminMail = matchesMailbox(e, MAILBOXES.admin)
+  return mailbox === "admin" ? isAdminMail : !isAdminMail
 }
 function extractAddress(from: string): string {
   const m = String(from || "").match(/<([^<>]+)>/)
@@ -243,7 +260,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       const res = await fetch(`${API}/${id}`, { headers })
       if (!res.ok) return json({ error: providerError(res.status) })
       const e: any = await res.json()
-      if (!matchesMailbox(e, address)) return json({ error: "Not found" }, 404)
+      if (!belongsToInbox(e, mailbox)) return json({ error: "Not found" }, 404)
       const inboundText = bodyText(e)
       const attachments = Array.isArray(e?.attachments) && e.attachments.length
         ? await fetchAttachments(headers, id)
@@ -303,7 +320,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     if (!res.ok) return json({ emails: [], error: providerError(res.status) })
     const data: any = await res.json()
     const inbound = (Array.isArray(data?.data) ? data.data : [])
-      .filter((e: any) => matchesMailbox(e, address))
+      .filter((e: any) => belongsToInbox(e, mailbox))
       .slice(0, 25)
       .map(summary)
 
