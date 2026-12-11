@@ -46,7 +46,10 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     try {
       const { sessions, truncated: t } = await listAbandonedCheckoutSessions(account.key)
       truncated = truncated || t
-      raw.push(...sessions)
+      // Tag each session with which Stripe account it came from — the detail
+      // and send-reminder endpoints need to know which secret key to use
+      // when they look this one session up again.
+      for (const s of sessions) raw.push({ ...s, __account: account.label })
     } catch (error) {
       failures.push(`[${account.label}] ${(error as Error).message || 'Stripe request failed'}`)
     }
@@ -86,9 +89,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       const recovered = paidTimestamps.some((ts) => ts >= createdMs - RECOVERY_BACK_BUFFER_MS && ts <= createdMs + RECOVERY_WINDOW_MS)
       return {
         id: s.id,
+        account: s.__account,
         created: s.created || null,
         name: s.customer_details?.name || null,
         email,
+        phone: s.customer_details?.phone || null,
         country: s.customer_details?.address?.country || null,
         currency: String(s.currency || '').toUpperCase(),
         amount_total: s.amount_total ?? null,
