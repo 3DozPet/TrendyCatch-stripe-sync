@@ -1,0 +1,11 @@
+-- Adds an opt-in auto-archive track for orders, parallel to delivered_at /
+-- return_status in 0004_returns_and_delivery.sql: additive, nullable column
+-- via a plain ALTER TABLE, safe on a live table with existing rows.
+--
+-- archived_at: set automatically when an order is marked fulfilled while
+--   the "Automatically archive the order" setting (store_settings key
+--   order_auto_archive_enabled) is on, mirroring Shopify's own Settings >
+--   General > Order processing checkbox. NULL until archived. Archiving
+--   only changes how the order list is filtered by default (see Order
+--   history panel) -- it never deletes or otherwise touches order data.
+ALTER TABLE orders ADD COLUMN archived_at TEXT;

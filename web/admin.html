@@ -333,6 +333,13 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .settings-mono { font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:12.5px; color:var(--ink-2); }
 #settingsSaveStatus { font-size:12px; color:var(--muted); }
 #settingsSaveStatus.err { color:#c0392b; }
+.activity-row { display:flex; gap:12px; padding:11px 0; border-bottom:1px solid var(--border); font-size:13.5px; }
+.activity-row:last-child { border-bottom:none; }
+.activity-time { flex:0 0 132px; color:var(--muted); font-size:12px; white-space:nowrap; }
+.activity-body { flex:1; min-width:0; }
+.activity-action { font-weight:600; color:var(--text); }
+.activity-resource { color:var(--ink-2); font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:12.5px; }
+.activity-detail { color:var(--muted); font-size:12.5px; margin-top:2px; word-break:break-word; }
 
 /* Honeycomb (hexagon) visitor dots */
 .live-pin {
@@ -857,6 +864,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 <a href="#sentemails"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 6l8 7 8-7"/></svg></span>Sent emails</a>
 <div class="side-title">STORE</div>
 <a href="#settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Settings</a>
+<a href="#activitylog"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg></span>Activity log</a>
 <a href="/" target="_blank" rel="noopener"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M10 14L20 4"/><path d="M19 13v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></span>Online store</a>
 <button type="button" id="logoutBtn" class="nav-logout"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span>Log out</button>
 </div></nav><div class="content">
@@ -1052,7 +1060,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   </div>
 </div>
 
-<section class="panel history-panel" id="history"><div class="history-head"><div><h2>Order history</h2><p>View customer details and update fulfilment</p></div><button id="historyAddManual" type="button" class="header-btn" title="Add an order by hand — e.g. a payment from a Stripe account that isn't connected to Sync from Stripe">Add order manually</button><button id="historySyncStripe" type="button" class="header-btn" title="Pull in any Stripe orders missing from this list (e.g. ones placed before this dashboard existed)">Sync from Stripe</button><button id="historyRefresh" type="button">Refresh</button></div><p id="historyStatus" role="status">Loading orders…</p><div id="historyList"></div></section>
+<section class="panel history-panel" id="history"><div class="history-head"><div><h2>Order history</h2><p>View customer details and update fulfilment</p></div><label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap;"><input type="checkbox" id="historyShowArchived"> Show archived</label><button id="historyAddManual" type="button" class="header-btn" title="Add an order by hand — e.g. a payment from a Stripe account that isn't connected to Sync from Stripe">Add order manually</button><button id="historySyncStripe" type="button" class="header-btn" title="Pull in any Stripe orders missing from this list (e.g. ones placed before this dashboard existed)">Sync from Stripe</button><button id="historyRefresh" type="button">Refresh</button></div><p id="historyStatus" role="status">Loading orders…</p><div id="historyList"></div></section>
 
 <section class="panel history-panel" id="drafts"><div class="history-head"><div><h2>Drafts</h2><p>Orders added by hand — a payment that never flowed through Stripe sync</p></div><button id="draftsAddManual" type="button" class="header-btn" title="Add an order by hand">Add order manually</button><button id="draftsRefresh" type="button">Refresh</button></div><p id="draftsStatus" role="status">Loading drafts…</p><div id="draftsList"></div></section>
 
@@ -1219,6 +1227,17 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
     </div>
 
     <div class="settings-card">
+      <h3>Order processing</h3>
+      <p class="settings-card-sub">What happens automatically once an order is fulfilled</p>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Automatically archive the order</div><div class="settings-row-sub">Marks a paid order Archived as soon as it's fulfilled, so it drops out of Order history's default view &mdash; nothing is deleted, and you can unarchive any order from its row</div></div>
+        <div class="settings-row-value">
+          <label class="settings-toggle"><input type="checkbox" id="setOrderAutoArchive"><span class="settings-toggle-track"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-card">
       <h3>Taxes &amp; pricing reference</h3>
       <p class="settings-card-sub">The rates used when you price a new product &mdash; reference only, not applied automatically at checkout</p>
       <div class="settings-row">
@@ -1260,6 +1279,15 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
     </div>
 
   </div>
+</section>
+
+<section class="panel" id="activitylog">
+  <div class="section-heading" style="margin-top:0;"><div><h2>Activity log</h2><p>Who did what on this dashboard &mdash; logins, settings changes, and order actions</p></div></div>
+  <div style="display:flex;gap:8px;max-width:720px;margin:0 auto 14px;">
+    <input type="text" id="activityLogFilter" placeholder="Filter by action or order…" style="flex:1;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);">
+  </div>
+  <p id="activityLogStatus" role="status" style="max-width:720px;margin:0 auto 14px;">Loading…</p>
+  <div style="max-width:720px;margin:0 auto;" id="activityLogList"></div>
 </section>
 
 </div></div>
@@ -2616,14 +2644,25 @@ function lifecycleBadgeInfo(order) {
   if (order.fulfillment_status === 'fulfilled') return { label: 'Shipped', cls: 'st-shipped' };
   return { label: 'Unfulfilled', cls: 'st-unfulfilled' };
 }
-function statusBadgeEl(info) { const b = orderElement('span', info.label, 'od-badge'); if (info.cls) b.classList.add(info.cls); return b; }
+function statusBadgeEl(info) { const b = orderElement('span', info.label, 'od-badge'); b.classList.add('od-badge-lifecycle'); if (info.cls) b.classList.add(info.cls); return b; }
 // Updates the lifecycle badge on every inline card showing this order
 // (Order history list, and the same order nested inside Customers) after a
 // status change made from the order detail modal — without refetching or
 // losing whatever else is expanded on the page.
 function syncInlineBadges(order) {
   if (!order.id) return;
-  document.querySelectorAll(`.history-order[data-order-id="${CSS.escape(order.id)}"] > summary .od-badge`).forEach((b) => b.replaceWith(statusBadgeEl(lifecycleBadgeInfo(order))));
+  document.querySelectorAll(`.history-order[data-order-id="${CSS.escape(order.id)}"] > summary .od-badge-lifecycle`).forEach((b) => b.replaceWith(statusBadgeEl(lifecycleBadgeInfo(order))));
+  document.querySelectorAll(`.history-order[data-order-id="${CSS.escape(order.id)}"]`).forEach((entry) => {
+    entry.dataset.archived = order.archived_at ? '1' : '0';
+    const summary = entry.querySelector('summary');
+    const existingArchivedBadge = summary.querySelector('.od-badge:not(.od-badge-lifecycle)');
+    if (existingArchivedBadge) existingArchivedBadge.remove();
+    if (order.archived_at) {
+      const archivedBadge = orderElement('span', 'Archived', 'od-badge'); archivedBadge.style.background = 'var(--muted-soft)';
+      summary.insertBefore(archivedBadge, summary.querySelector('.header-btn'));
+    }
+  });
+  applyHistoryArchiveFilter();
 }
 
 // Renders one order's line items as a small list, each with a tiny product
@@ -2661,11 +2700,13 @@ function buildOrderEntry(order, items, opts) {
   opts = opts || {};
   const entry=orderElement('details',null,'history-order');
   entry.dataset.orderId = order.id || '';
+  entry.dataset.archived = order.archived_at ? '1' : '0';
   if (opts.nested) { entry.style.marginTop='10px'; entry.style.paddingLeft='14px'; entry.style.borderLeft='2px solid #e0e0e0'; }
   const total=Number(order.total_minor || 0)/100;
   const summary = orderElement('summary');
   const summaryText = orderElement('span', `${order.customer_name || 'Customer'} · ${order.currency} ${total.toFixed(2)}`, 'summary-text');
   summary.append(summaryText, statusBadgeEl(lifecycleBadgeInfo(order)));
+  if (order.archived_at) { const archivedBadge = orderElement('span', 'Archived', 'od-badge'); archivedBadge.style.background = 'var(--muted-soft)'; summary.append(archivedBadge); }
   const viewDetailsBtn = orderElement('button','View details ↗'); viewDetailsBtn.type='button'; viewDetailsBtn.className='header-btn'; viewDetailsBtn.style.flex='none';
   viewDetailsBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openOrderDetailModal(order, items); });
   summary.append(viewDetailsBtn);
@@ -3047,6 +3088,22 @@ function openOrderDetailModal(order, items) {
     } catch (err) { alert(err.message || 'Unable to save'); } finally { returnSaveBtn.disabled = false; }
   });
   actionsRow.append(returnSelect, returnSaveBtn);
+
+  const archiveBtn = orderElement('button', order.archived_at ? 'Archived ✓ (click to unarchive)' : 'Archive order');
+  archiveBtn.type = 'button'; if (order.archived_at) archiveBtn.classList.add('on');
+  archiveBtn.addEventListener('click', async () => {
+    const next = !order.archived_at;
+    archiveBtn.disabled = true;
+    try {
+      const r = await fetch('/admin-order-status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id, archived: next }) });
+      const d = await r.json(); if (!r.ok) throw Error(d.error || 'Unable to save');
+      order.archived_at = next ? new Date().toISOString() : null;
+      archiveBtn.textContent = order.archived_at ? 'Archived ✓ (click to unarchive)' : 'Archive order';
+      archiveBtn.classList.toggle('on', Boolean(order.archived_at));
+      applyHistoryArchiveFilter();
+    } catch (err) { alert(err.message || 'Unable to save'); } finally { archiveBtn.disabled = false; }
+  });
+  actionsRow.append(archiveBtn);
   lifecycleSection.append(actionsRow);
 
   modal.hidden = false;
@@ -3057,6 +3114,23 @@ document.getElementById('orderDetailModal').addEventListener('click', (e) => { i
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('orderDetailModal').hidden) closeOrderDetailModal(); });
 
 let latestOrders = [], latestItems = [];
+// "Show archived" is off by default (archived orders hidden), same as
+// Shopify's own Orders list — archiving only changes what's shown here, it
+// never touches the underlying order, so this is a pure client-side filter
+// over whatever came back from GET /admin-order-history.
+function applyHistoryArchiveFilter() {
+  const showArchived = document.getElementById('historyShowArchived').checked;
+  const archivedCount = latestOrders.filter((o) => o.archived_at).length;
+  document.querySelectorAll('#historyList > .history-order').forEach((entry) => {
+    entry.style.display = (!showArchived && entry.dataset.archived === '1') ? 'none' : '';
+  });
+  const status = document.getElementById('historyStatus');
+  if (latestOrders.length && archivedCount && !showArchived) {
+    status.textContent = `Showing up to ${latestOrders.length} orders (${archivedCount} archived, hidden)`;
+  }
+}
+document.getElementById('historyShowArchived').addEventListener('change', applyHistoryArchiveFilter);
+
 async function refreshHistory() {
   const status=document.getElementById('historyStatus'), list=document.getElementById('historyList');
   try {
@@ -3070,6 +3144,7 @@ async function refreshHistory() {
       const items = latestItems.filter(i=>i.order_id===order.id);
       list.append(buildOrderEntry(order, items));
     }
+    applyHistoryArchiveFilter();
   } catch(error) { status.textContent=error.message || 'Order history unavailable'; }
 }
 document.getElementById('historyRefresh').addEventListener('click',refreshHistory);
@@ -4282,6 +4357,7 @@ async function initSettingsPanel() {
     document.getElementById('setGeneralCurrency').textContent = data.general.currencyNote;
 
     document.getElementById('setAbandonedReminders').checked = data.settings.abandoned_reminders_enabled !== 'false';
+    document.getElementById('setOrderAutoArchive').checked = data.settings.order_auto_archive_enabled === 'true';
     document.getElementById('setTaxAu').value = data.settings.tax_rate_au_percent;
     document.getElementById('setTaxNz').value = data.settings.tax_rate_nz_percent;
     document.getElementById('setAdBuffer').value = data.settings.ad_spend_buffer_per_sale;
@@ -4326,6 +4402,62 @@ document.getElementById('setAbandonedReminders').addEventListener('change', asyn
   finally { checkbox.disabled = false; }
 });
 
+document.getElementById('setOrderAutoArchive').addEventListener('change', async (e) => {
+  const checkbox = e.target;
+  checkbox.disabled = true;
+  try { await saveOneSetting('order_auto_archive_enabled', checkbox.checked ? 'true' : 'false'); }
+  catch (err) { checkbox.checked = !checkbox.checked; alert(err.message || 'Could not save'); }
+  finally { checkbox.disabled = false; }
+});
+
+// ---- Activity log panel ----
+let activityLogEntries = [];
+
+function renderActivityLog() {
+  const list = document.getElementById('activityLogList');
+  const q = (document.getElementById('activityLogFilter').value || '').trim().toLowerCase();
+  const rows = activityLogEntries.filter((e) => {
+    if (!q) return true;
+    return [e.action, e.resource, e.actor].some((v) => (v || '').toLowerCase().includes(q));
+  });
+  if (!rows.length) { list.innerHTML = '<p style="color:var(--muted);">No matching activity.</p>'; return; }
+  list.innerHTML = rows.map((e) => {
+    let detail = '';
+    try {
+      const d = e.detail_json ? JSON.parse(e.detail_json) : null;
+      if (d) detail = Object.entries(d).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) => `${k}: ${v}`).join(' · ');
+    } catch {}
+    const when = new Date(e.created_at).toLocaleString();
+    return `<div class="activity-row">
+      <div class="activity-time">${escapeHtml(when)}</div>
+      <div class="activity-body">
+        <div><span class="activity-action">${escapeHtml(humanizeAction(e.action))}</span>${e.resource ? ' &mdash; <span class="activity-resource">' + escapeHtml(e.resource) + '</span>' : ''}</div>
+        ${detail ? `<div class="activity-detail">${escapeHtml(detail)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function humanizeAction(action) {
+  return String(action || '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+}
+
+async function initActivityLogPanel() {
+  const status = document.getElementById('activityLogStatus');
+  try {
+    const res = await fetch('/admin-activity-log', { cache: 'no-store' });
+    if (reloadIfUnauthorized(res.status)) return;
+    if (!res.ok) throw new Error('Activity log unavailable');
+    const data = await res.json();
+    activityLogEntries = data.entries || [];
+    status.hidden = true;
+    renderActivityLog();
+  } catch (e) {
+    status.textContent = e.message || 'Activity log unavailable';
+  }
+}
+document.getElementById('activityLogFilter').addEventListener('input', renderActivityLog);
+
 document.getElementById('settingsSaveBtn').addEventListener('click', async () => {
   const btn = document.getElementById('settingsSaveBtn');
   const out = document.getElementById('settingsSaveStatus');
@@ -4356,6 +4488,7 @@ const panelLoaders = {
   trendler: initTrendlerPanel,
   ordermap: initOrderMapPanel,
   settings: initSettingsPanel,
+  activitylog: initActivityLogPanel,
   drafts: refreshDraftsPanel,
   abandoned: refreshAbandoned,
 };
