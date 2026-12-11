@@ -2118,7 +2118,10 @@ function makeInboxController(cfg) {
   // a thread already in this inbox. Reuses the same mail window and the
   // same /admin-inbox-reply send path, just with editable To/Subject fields
   // and no existing thread, customer lookup, or order history to show.
-  function openCompose() {
+  // prefillTo: optional recipient address, e.g. from the "Email" button on
+  // an abandoned-checkout row — opens straight into a blank message already
+  // addressed to that customer instead of an empty To field.
+  function openCompose(prefillTo) {
     if (cfg.requiresKey && !unlocked) {
       document.getElementById(cfg.lockStatusId).textContent = "Unlock this inbox first.";
       return;
@@ -2130,7 +2133,7 @@ function makeInboxController(cfg) {
     document.getElementById("mailWinMessageLabel").textContent = "Message";
     document.getElementById("mailWinText").style.display = "none";
     document.getElementById("mailWinCustomerCol").style.display = "none";
-    document.getElementById("mailWinTo").value = "";
+    document.getElementById("mailWinTo").value = typeof prefillTo === "string" ? prefillTo : "";
     document.getElementById("mailWinSubjectInput").value = "";
     document.getElementById("mailWinReply").value = "";
     document.getElementById("mailWinReply").placeholder = "Write your message…";
@@ -2203,8 +2206,8 @@ function makeInboxController(cfg) {
       orders.textContent = "Couldn't load orders for this customer.";
     }
   }
-  document.getElementById(cfg.composeBtnId).addEventListener("click", openCompose);
-  return { poll, openMail, relock: cfg.requiresKey ? showLocked : null };
+  document.getElementById(cfg.composeBtnId).addEventListener("click", () => openCompose());
+  return { poll, openMail, openCompose, relock: cfg.requiresKey ? showLocked : null };
 }
 
 const customerInbox = makeInboxController({ mailbox: "customer", listId: "inboxList", badgeId: "inboxBadge", seenKey: "tcInboxSeen", composeBtnId: "inboxCompose", fromAddress: "support@trendycatch.us" });
@@ -3011,7 +3014,14 @@ function buildAbandonedRow(checkout) {
   metaLine.style.color = 'var(--muted)'; metaLine.style.fontSize = '12px'; metaLine.style.marginTop = '3px';
   left.append(metaLine);
   const right = orderElement('span', null, 'sub-meta');
+  right.append(statusBadgeEl(checkout.email ? { label: 'Has email', cls: 'pay-paid' } : { label: 'No email', cls: 'pay-unpaid' }));
   right.append(statusBadgeEl(abandonedRecoveryBadge(checkout.recovered)));
+  if (checkout.email) {
+    const emailBtn = orderElement('button', 'Email'); emailBtn.type = 'button'; emailBtn.className = 'header-btn'; emailBtn.style.marginLeft = '8px';
+    emailBtn.title = `Email ${checkout.email}`;
+    emailBtn.addEventListener('click', (ev) => { ev.stopPropagation(); customerInbox.openCompose(checkout.email); });
+    right.append(emailBtn);
+  }
   row.append(left, right);
   row.addEventListener('click', () => openAbandonedDetailModal(checkout));
   return row;
