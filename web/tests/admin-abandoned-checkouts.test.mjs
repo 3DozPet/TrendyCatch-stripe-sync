@@ -5,6 +5,9 @@ const baseCreated=1700000000;
 const sessions=[
   {id:'cs_1',created:baseCreated,customer_details:{email:'a@example.com',name:'Alice',address:{country:'AU'}},currency:'aud',amount_total:2495},
   {id:'cs_2',created:baseCreated+3600,customer_details:{email:'b@example.com',name:'Bob',address:{country:'US'}},currency:'usd',amount_total:4995},
+  // Left before entering an email at all (e.g. closed the tab on the very
+  // first screen) — nothing to identify them by, so this should be dropped.
+  {id:'cs_3',created:baseCreated+7200,customer_details:null,currency:'usd',amount_total:1999},
 ];
 const listAbandonedCheckoutSessions=async()=>({sessions,truncated:false});
 const db={prepare(sql){return {bind(...args){return {all:async()=>({results:[{customer_email:'a@example.com',created_at:new Date((baseCreated+7200)*1000).toISOString()}]})}}}}};
@@ -19,7 +22,8 @@ assert.equal((await onRequestGet({request:new Request(url),env:{ORDERS_KV:{}}}))
 const res=await onRequestGet({request:new Request(url),env});
 assert.equal(res.status,200);
 const body=await res.json();
-assert.equal(body.checkouts.length,2);
+assert.equal(body.checkouts.length,2,'cs_3 has no customer_details at all and should be filtered out');
+assert.ok(!body.checkouts.some(c=>c.id==='cs_3'),'a session with no customer_details should never appear in the list');
 const alice=body.checkouts.find(c=>c.email==='a@example.com');
 const bob=body.checkouts.find(c=>c.email==='b@example.com');
 assert.equal(alice.recovered,true,'Alice placed a paid order after her abandoned checkout, so she should show as recovered');
@@ -27,4 +31,4 @@ assert.equal(bob.recovered,false,'Bob has no matching paid order, so he should s
 assert.equal(alice.country,'AU');
 assert.equal(alice.currency,'AUD');
 
-console.log('Auth check, missing-Stripe-config check and recovery matching passed.');
+console.log('Auth check, missing-Stripe-config check, recovery matching, and no-customer-detail filtering passed.');

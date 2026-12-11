@@ -11,6 +11,11 @@
 // paid order afterwards — the same "Recovered" / "Not recovered" status
 // Shopify shows, computed here instead of relying on a recovery email we
 // don't send.
+//
+// Only sessions that actually have customer_details (i.e. the shopper got
+// at least as far as typing an email before leaving) are returned — a
+// session with none is unidentifiable and un-reachable, so it's filtered
+// out rather than shown as a blank row.
 import { hasValidSession } from './_lib/auth'
 import { listAbandonedCheckoutSessions } from './_lib/stripe-orders'
 
@@ -79,7 +84,12 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     }
   }
 
+  // Only sessions where the customer actually got as far as entering an
+  // email count as a usable "abandoned checkout" — without one there's no
+  // way to identify who it was or send them a reminder, so a session with
+  // no customer_details at all is just noise in this list.
   const checkouts = raw
+    .filter((s) => !!s.customer_details?.email)
     .sort((a, b) => Number(b.created || 0) - Number(a.created || 0))
     .slice(0, 200)
     .map((s) => {
