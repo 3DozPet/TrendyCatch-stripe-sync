@@ -51,6 +51,11 @@ body {
   background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); transition:.15s;
 }
 .topbar a:hover { background:rgba(255,255,255,.12); color:#fff; }
+.topbar .header-btn {
+  color:#dadcf0; font-size:13px; font-weight:600; padding:7px 13px; border-radius:8px;
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); transition:.15s;
+}
+.topbar .header-btn:hover { background:rgba(255,255,255,.12); color:#fff; border-color:rgba(255,255,255,.08); }
 
 /* ---- Shell / sidebar ---- */
 .shell { display:grid; grid-template-columns:232px minmax(0,1fr); min-height:calc(100vh - 60px); }
@@ -786,7 +791,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 </style>
 </head>
 <body>
-<div class="topbar"><span class="brandmark">T</span><strong>TrendyCatch</strong><span class="spacer"></span><a href="/" target="_blank" rel="noopener">View store ↗</a></div>
+<div class="topbar"><span class="brandmark">T</span><strong>TrendyCatch</strong><span class="spacer"></span><button id="changePwBtn" class="header-btn">Change password</button><button id="logoutBtn" class="header-btn">Log out</button><a href="/" target="_blank" rel="noopener">View store ↗</a></div>
 <div class="shell"><nav class="side" aria-label="Dashboard navigation"><div>
 <a class="active" href="#home"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></span>Home</a>
 <a href="#history"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/></svg></span>Orders</a>
@@ -812,8 +817,6 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   <div><h1>Home</h1><p class="heading-sub">Your TrendyCatch business at a glance</p></div>
   <div class="status">
     <span class="dot"></span><span id="statusText">Listening…</span>
-    <button id="changePwBtn" class="header-btn">Change password</button>
-    <button id="logoutBtn" class="header-btn">Log out</button>
   </div>
 </header>
 <div class="live-map-backdrop" id="liveMapBackdrop"></div>
