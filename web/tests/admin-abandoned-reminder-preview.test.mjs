@@ -6,11 +6,12 @@ const session={id:'cs_preview',customer_details:{email:'dana@example.com',name:'
   line_items:{data:[{quantity:1,description:'Glow serum',price:{product:{name:'Glow serum',images:['https://cdn.example.com/glow.jpg']}}}]}};
 const fetchFullCheckoutSession=async(key,id)=>{ if(id!=='cs_preview') throw new Error('not found'); return session; };
 const buildReminderEmailHtml=(s)=>`<p>preview for ${s.customer_details.email}</p>`;
+const withContactEmailFallback=async(db,session)=>session; // already has an email in this test; nothing to fall back to
 
 const {onRequestGet}=new Function(
-  'hasValidSession','fetchFullCheckoutSession','buildReminderEmailHtml',
+  'hasValidSession','fetchFullCheckoutSession','buildReminderEmailHtml','withContactEmailFallback',
   code+'; return {onRequestGet}',
-)(async()=>authorized, fetchFullCheckoutSession, buildReminderEmailHtml);
+)(async()=>authorized, fetchFullCheckoutSession, buildReminderEmailHtml, withContactEmailFallback);
 
 const env={ORDERS_KV:{},STRIPE_SECRET_KEY:'sk_1',STRIPE_SECRET_KEY_2:'sk_2'};
 const req=(qs)=>new Request(`https://trendycatch.us/admin-abandoned-reminder-preview?${qs}`);

@@ -37,6 +37,27 @@ export function buildReminderEmailHtml(session: any): string {
   </div>`
 }
 
+// Stripe never populates customer_details for a Checkout Session that never
+// completed (confirmed by hand against production: null on every real
+// abandoned session, list endpoint or single-session fetch alike) -- so
+// every place that needs an email for an abandoned session (the detail
+// view, the manual reminder button, its preview, and the automated sweep)
+// falls back to whatever create-checkout.ts recorded up front in
+// abandoned_checkout_contacts, from a signed-in customer's own session or
+// the storefront's "keep my cart" prompt. See migrations/0016. Mutates and
+// returns the same session object so callers can keep using
+// session.customer_details?.email as before.
+export async function withContactEmailFallback(db: D1Database | undefined, session: any, id: string): Promise<any> {
+  if (session.customer_details?.email || !db) return session
+  try {
+    const row = await db.prepare('SELECT email FROM abandoned_checkout_contacts WHERE session_id = ?').bind(id).first<{ email: string | null }>()
+    if (row?.email) session.customer_details = { ...(session.customer_details || {}), email: row.email }
+  } catch (error) {
+    console.error('Contact-email lookup failed:', error instanceof Error ? error.message : error)
+  }
+  return session
+}
+
 // Sends the reminder for one already-fetched full session (with line_items
 // expanded) and, on success, records the KV "already sent" marker. Throws on
 // failure rather than returning a Response, so callers decide how to report

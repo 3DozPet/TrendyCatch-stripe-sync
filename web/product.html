@@ -320,6 +320,33 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  /* "Keep my cart" email prompt — shown once (then remembered) just before
+     a guest is sent to Stripe's checkout page, so an abandoned cart has an
+     email to follow up on. Never blocks the purchase: Skip proceeds too. */
+  .cart-email-overlay {
+    position: fixed; inset: 0; background: rgba(43, 34, 48, 0.35); display: flex;
+    align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  .cart-email-card {
+    background: var(--card); border-radius: 16px; padding: 22px 24px; max-width: 360px; width: 100%;
+    box-shadow: 0 12px 40px rgba(43, 34, 48, 0.25);
+  }
+  .cart-email-card h3 { margin: 0 0 6px; font-size: 16px; color: var(--ink); }
+  .cart-email-card p { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .cart-email-card input {
+    width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 999px;
+    padding: 11px 16px; font-size: 14px; margin-bottom: 12px; font-family: inherit;
+  }
+  .cart-email-card .row { display: flex; align-items: center; gap: 14px; }
+  .cart-email-card button {
+    border: none; border-radius: 999px; padding: 11px 20px; background: var(--green); color: #fff;
+    font-size: 14px; font-weight: 700; cursor: pointer; flex: 1;
+  }
+  .cart-email-card .skip {
+    background: none; color: var(--muted); font-weight: 600; flex: none; padding: 11px 6px;
+    text-decoration: underline; font-size: 13px;
+  }
+
   .ltd-popup {
     position: fixed; inset: 0; background: rgba(43,34,48,0.55); z-index: 40; padding: 20px;
     display: none; align-items: center; justify-content: center;
@@ -784,6 +811,49 @@ function showToast(msg) {
 
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// Shown once per browser, right before the Stripe redirect, so an
+// abandoned cart has an email to send a reminder to (Stripe itself never
+// hands back what a shopper typed into its own hosted page unless they
+// complete the purchase — see migrations/0016_abandoned_checkout_contacts.sql).
+// Remembered in localStorage so a repeat buyer is never asked twice, and
+// Skip always proceeds straight to checkout — this never blocks a sale.
+function promptCartEmail() {
+  const remembered = localStorage.getItem("tc_email");
+  if (remembered) return Promise.resolve(remembered);
+  return new Promise((resolve) => {
+    const overlay = document.createElement("div");
+    overlay.className = "cart-email-overlay";
+    overlay.innerHTML = `
+      <div class="cart-email-card">
+        <h3>Don't lose your cart</h3>
+        <p>Add your email and we'll follow up if you don't finish checking out. Totally optional.</p>
+        <input type="email" inputmode="email" placeholder="you@example.com" autocomplete="email">
+        <div class="row">
+          <button type="button">Continue</button>
+          <button type="button" class="skip">Skip</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    const input = overlay.querySelector("input");
+    const finish = (value) => {
+      overlay.remove();
+      if (value) localStorage.setItem("tc_email", value);
+      resolve(value || null);
+    };
+    overlay.querySelector("button:not(.skip)").addEventListener("click", () => {
+      const value = input.value.trim();
+      finish(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : null);
+    });
+    overlay.querySelector(".skip").addEventListener("click", () => finish(null));
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) finish(null); });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") overlay.querySelector("button:not(.skip)").click();
+      if (e.key === "Escape") finish(null);
+    });
+    setTimeout(() => input.focus(), 0);
+  });
 }
 
 // Maps a variant label like "Blush Pink" or "Cloud White" to a CSS colour
@@ -1621,6 +1691,8 @@ async function handleBuy(btn) {
     codeBox.open = true;
   }
 
+  const contactEmail = await promptCartEmail();
+
   const originalText = btn.textContent;
   allBuyButtons().forEach((b) => {
     b.disabled = true;
@@ -1650,6 +1722,7 @@ async function handleBuy(btn) {
         metaFbp,
         addToCartEventId,
         externalId: window.__tcExternalId,
+        contactEmail,
       }),
     });
     const data = await res.json();

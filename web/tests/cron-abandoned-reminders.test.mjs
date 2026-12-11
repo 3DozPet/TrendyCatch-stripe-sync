@@ -2,24 +2,32 @@ import {stripTypeScriptTypes} from 'node:module'; import {readFileSync} from 'no
 const code=stripTypeScriptTypes(readFileSync('functions/cron-abandoned-reminders.ts','utf8').replace(/^import .*$/gm,'').replaceAll('export const ','const '));
 
 const baseCreated=1700000000;
+// Stripe itself never has customer_details for any of these (confirmed
+// against production -- it never captures it for an incomplete session),
+// so every email here has to come from abandoned_checkout_contacts.
 // account 1: Alice (no reminder sent yet, not recovered) -> should be sent.
 // account 1: Bob (already reminded) -> skipped.
-// account 1: no-email session -> skipped.
+// account 1: no contact-email row at all -> skipped.
 // account 2: Carol (already placed a paid order since) -> skipped as recovered.
 const sessionsByKey = {
   sk_1: [
-    {id:'cs_alice',created:baseCreated,currency:'aud',amount_total:2995,customer_details:{email:'alice@example.com',name:'Alice'}},
-    {id:'cs_bob',created:baseCreated+10,currency:'aud',amount_total:1995,customer_details:{email:'bob@example.com',name:'Bob'}},
+    {id:'cs_alice',created:baseCreated,currency:'aud',amount_total:2995,customer_details:null},
+    {id:'cs_bob',created:baseCreated+10,currency:'aud',amount_total:1995,customer_details:null},
     {id:'cs_noemail',created:baseCreated+20,currency:'aud',amount_total:999,customer_details:null},
   ],
   sk_2: [
-    {id:'cs_carol',created:baseCreated+30,currency:'usd',amount_total:4995,customer_details:{email:'carol@example.com',name:'Carol'}},
+    {id:'cs_carol',created:baseCreated+30,currency:'usd',amount_total:4995,customer_details:null},
   ],
 };
+const contactEmails = { cs_alice:'alice@example.com', cs_bob:'bob@example.com', cs_carol:'carol@example.com' };
 const listAbandonedCheckoutSessions=async(key)=>({sessions:sessionsByKey[key]||[],truncated:false});
 const fetchFullCheckoutSession=async(key,id)=>{
   for (const list of Object.values(sessionsByKey)) { const s=list.find(x=>x.id===id); if (s) return {...s, line_items:{data:[]}}; }
   throw new Error('not found');
+};
+const withContactEmailFallback=async(db,session,id)=>{
+  if (session.customer_details?.email || !contactEmails[id]) return session;
+  return {...session, customer_details:{...(session.customer_details||{}), email:contactEmails[id]}};
 };
 
 const kvStore={ 'abandoned_reminder:cs_bob': '2026-01-01T00:00:00.000Z' };
@@ -36,6 +44,10 @@ const sendAbandonedReminderEmail=async(env,session,id)=>{
 // Carol placed a paid order 2 days after her abandoned checkout -> recovered.
 const paidOrders=[{customer_email:'carol@example.com',created_at:new Date((baseCreated+30+2*24*3600)*1000).toISOString()}];
 const db={prepare(sql){return {bind(...args){return {async all(){
+  if (sql.includes('FROM abandoned_checkout_contacts')) {
+    const ids = args; // every bound param is a session id for this query
+    return {results: ids.filter((id) => contactEmails[id]).map((id) => ({ session_id: id, email: contactEmails[id] }))};
+  }
   if (sql.includes("FROM orders WHERE payment_status = 'paid' AND customer_email = ?")) {
     return {results: paidOrders.filter(o=>o.customer_email===args[0])};
   }
@@ -43,9 +55,9 @@ const db={prepare(sql){return {bind(...args){return {async all(){
 }}}}}};
 
 const {onRequestPost}=new Function(
-  'listAbandonedCheckoutSessions','fetchFullCheckoutSession','sendAbandonedReminderEmail',
+  'listAbandonedCheckoutSessions','fetchFullCheckoutSession','sendAbandonedReminderEmail','withContactEmailFallback',
   code+'; return {onRequestPost}',
-)(listAbandonedCheckoutSessions, fetchFullCheckoutSession, sendAbandonedReminderEmail);
+)(listAbandonedCheckoutSessions, fetchFullCheckoutSession, sendAbandonedReminderEmail, withContactEmailFallback);
 
 const env={ORDERS_KV:kv,ORDERS_DB:db,STRIPE_SECRET_KEY:'sk_1',STRIPE_SECRET_KEY_2:'sk_2',RESEND_API_KEY:'re_test',TRENDLER_AUTOMATION_KEY:'secret-key'};
 const url='https://trendycatch.us/cron-abandoned-reminders';

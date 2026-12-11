@@ -25,7 +25,7 @@
 // MAX_PER_RUN per call so one run can't blow through Resend's rate limit or
 // Cloudflare's per-request time limit.
 import { listAbandonedCheckoutSessions, fetchFullCheckoutSession } from './_lib/stripe-orders'
-import { sendAbandonedReminderEmail } from './_lib/abandoned-reminder'
+import { sendAbandonedReminderEmail, withContactEmailFallback } from './_lib/abandoned-reminder'
 
 interface Env {
   ORDERS_KV?: KVNamespace
@@ -47,6 +47,23 @@ function hasAutomationKey(request: Request, env: Env): boolean {
   const key = env.TRENDLER_AUTOMATION_KEY
   if (!key) return false
   return (request.headers.get('Authorization') || '') === `Bearer ${key}`
+}
+
+// Stripe's list endpoint never has customer_details for these (confirmed
+// against production), so the only emails a run can ever find come from
+// our own abandoned_checkout_contacts table -- batch-fetched once per
+// account's page of sessions rather than one D1 query per session.
+async function contactEmailsFor(db: D1Database, sessionIds: string[]): Promise<Map<string, string>> {
+  const map = new Map<string, string>()
+  if (!sessionIds.length) return map
+  const placeholders = sessionIds.map(() => '?').join(',')
+  const rows = await db.prepare(
+    `SELECT session_id, email FROM abandoned_checkout_contacts WHERE session_id IN (${placeholders})`,
+  ).bind(...sessionIds).all()
+  for (const row of (rows.results || []) as any[]) {
+    if (row.session_id && row.email) map.set(String(row.session_id), String(row.email).toLowerCase())
+  }
+  return map
 }
 
 async function alreadyRecovered(db: D1Database, email: string, createdMs: number): Promise<boolean> {
@@ -81,15 +98,17 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       failures.push(`[${account.label}] list failed: ${(error as Error).message}`)
       continue
     }
+    const contactEmails = await contactEmailsFor(env.ORDERS_DB, sessions.map((s) => s.id))
     for (const s of sessions) {
       if (sent.length >= MAX_PER_RUN) break outer
-      const email = (s.customer_details?.email || '').toLowerCase()
+      const email = (s.customer_details?.email || '').toLowerCase() || contactEmails.get(s.id) || ''
       if (!email) { skipped.noEmail++; continue }
       if (await env.ORDERS_KV.get(`abandoned_reminder:${s.id}`)) { skipped.alreadySent++; continue }
       const createdMs = Number(s.created || 0) * 1000
       if (await alreadyRecovered(env.ORDERS_DB, email, createdMs)) { skipped.recovered++; continue }
       try {
-        const full = await fetchFullCheckoutSession(account.key, s.id)
+        let full = await fetchFullCheckoutSession(account.key, s.id)
+        full = await withContactEmailFallback(env.ORDERS_DB, full, s.id)
         await sendAbandonedReminderEmail(env as any, full, s.id)
         sent.push(s.id)
       } catch (error) {

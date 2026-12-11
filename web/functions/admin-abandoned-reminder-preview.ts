@@ -8,10 +8,11 @@
 // email is sent and no KV marker is written.
 import { hasValidSession } from './_lib/auth'
 import { fetchFullCheckoutSession } from './_lib/stripe-orders'
-import { buildReminderEmailHtml } from './_lib/abandoned-reminder'
+import { buildReminderEmailHtml, withContactEmailFallback } from './_lib/abandoned-reminder'
 
 interface Env {
   ORDERS_KV?: KVNamespace
+  ORDERS_DB?: D1Database
   STRIPE_SECRET_KEY?: string
   STRIPE_SECRET_KEY_2?: string
 }
@@ -35,6 +36,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   let session: any
   try {
     session = await fetchFullCheckoutSession(key, id)
+    session = await withContactEmailFallback(env.ORDERS_DB, session, id)
   } catch (error) {
     return reply({ error: (error as Error).message || 'Could not reach Stripe' }, 502)
   }

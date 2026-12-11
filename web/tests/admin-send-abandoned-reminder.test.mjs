@@ -24,7 +24,8 @@ const sendAbandonedReminderEmail=async(env,session,id)=>{
   await env.ORDERS_KV.put(`abandoned_reminder:${id}`, sentAt);
   return {sentAt};
 };
-const {onRequestPost}=new Function('hasValidSession','fetchFullCheckoutSession','sendAbandonedReminderEmail',code+'; return {onRequestPost}')(async()=>authorized, fetchFullCheckoutSession, sendAbandonedReminderEmail);
+const withContactEmailFallback=async(db,session)=>session; // already has an email in this test; nothing to fall back to
+const {onRequestPost}=new Function('hasValidSession','fetchFullCheckoutSession','sendAbandonedReminderEmail','withContactEmailFallback',code+'; return {onRequestPost}')(async()=>authorized, fetchFullCheckoutSession, sendAbandonedReminderEmail, withContactEmailFallback);
 const env={ORDERS_KV:kv,STRIPE_SECRET_KEY:'sk_test_1',RESEND_API_KEY:'re_test'};
 const url='https://trendycatch.us/admin-send-abandoned-reminder';
 const req=(body,headers)=>new Request(url,{method:'POST',headers:{Origin:'https://trendycatch.us','Content-Type':'application/json',...headers},body:JSON.stringify(body)});

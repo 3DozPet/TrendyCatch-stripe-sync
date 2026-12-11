@@ -10,10 +10,11 @@
 // allowed, same as Shopify lets you resend.
 import { hasValidSession } from './_lib/auth'
 import { fetchFullCheckoutSession } from './_lib/stripe-orders'
-import { sendAbandonedReminderEmail } from './_lib/abandoned-reminder'
+import { sendAbandonedReminderEmail, withContactEmailFallback } from './_lib/abandoned-reminder'
 
 interface Env {
   ORDERS_KV?: KVNamespace
+  ORDERS_DB?: D1Database
   STRIPE_SECRET_KEY?: string
   STRIPE_SECRET_KEY_2?: string
   RESEND_API_KEY?: string
@@ -41,6 +42,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   let session: any
   try {
     session = await fetchFullCheckoutSession(key, id)
+    session = await withContactEmailFallback(env.ORDERS_DB, session, id)
   } catch (error) {
     return reply({ error: (error as Error).message || 'Could not reach Stripe' }, 502)
   }

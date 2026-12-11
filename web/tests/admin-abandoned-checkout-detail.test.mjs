@@ -7,10 +7,24 @@ const fullSession={
   shipping_details:{name:'Alice Example',address:{line1:'1 Example St',city:'Sydney',state:'NSW',postal_code:'2000',country:'AU'}},
   line_items:{data:[{quantity:2,description:'Gadget',price:{unit_amount:2495,product:{name:'Gadget',images:['https://example.com/g.png'],metadata:{product_id:'gadget-1'}}}}]},
 };
-const fetchFullCheckoutSession=async()=>fullSession;
+// A second session with no customer_details at all (Stripe never captures
+// it for an incomplete checkout) but WITH a row in abandoned_checkout_contacts
+// -- proves the fallback actually reaches the reply.
+const noDetailSession={
+  id:'cs_nodetail',created:1700000100,currency:'usd',amount_total:1999,customer_details:null,
+  line_items:{data:[]},
+};
+const fetchFullCheckoutSession=async(key,id)=>(id==='cs_nodetail'?noDetailSession:fullSession);
+const withContactEmailFallback=async(db,session,id)=>{
+  if (session.customer_details?.email || !db) return session;
+  const row=await db.prepare('SELECT email FROM abandoned_checkout_contacts WHERE session_id = ?').bind(id).first();
+  if (row?.email) session.customer_details={...(session.customer_details||{}),email:row.email};
+  return session;
+};
 const kvStore={}; const kv={get:async(k)=>kvStore[k]||null,put:async(k,v)=>{kvStore[k]=v;}};
-const {onRequestGet}=new Function('hasValidSession','fetchFullCheckoutSession',code+'; return {onRequestGet}')(async()=>authorized, fetchFullCheckoutSession);
-const env={ORDERS_KV:kv,STRIPE_SECRET_KEY:'sk_test_1'};
+const db={prepare(){return {bind(id){return {first:async()=>(id==='cs_nodetail'?{email:'dana@example.com'}:null)};}};}};
+const {onRequestGet}=new Function('hasValidSession','fetchFullCheckoutSession','withContactEmailFallback',code+'; return {onRequestGet}')(async()=>authorized, fetchFullCheckoutSession, withContactEmailFallback);
+const env={ORDERS_KV:kv,ORDERS_DB:db,STRIPE_SECRET_KEY:'sk_test_1'};
 const makeReq=(qs)=>new Request(`https://trendycatch.us/admin-abandoned-checkout-detail?${qs}`);
 
 assert.equal((await onRequestGet({request:makeReq('id=cs_abc123&account=account%201'),env})).status,401);
@@ -30,4 +44,8 @@ assert.equal(body.items[0].quantity,2);
 assert.equal(body.items[0].productId,'gadget-1');
 assert.equal(body.reminderSentAt,null);
 
-console.log('Auth/validation checks, address/line-item extraction, and reminder-flag read passed.');
+const res2=await onRequestGet({request:makeReq('id=cs_nodetail&account=account%201'),env});
+const body2=await res2.json();
+assert.equal(body2.customer.email,'dana@example.com','Stripe had nothing, so the abandoned_checkout_contacts fallback email should show here too');
+
+console.log('Auth/validation checks, address/line-item extraction, reminder-flag read, and the contact-email fallback passed.');

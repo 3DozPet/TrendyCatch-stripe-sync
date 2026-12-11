@@ -91,6 +91,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // instead of double-counting the tap.
     addToCartEventId?: string
     externalId?: string
+    // Captured client-side right before this call, either silently from a
+    // signed-in customer's own session (see the lookup below) or from the
+    // small "keep my cart" prompt shown to a guest just before the Stripe
+    // redirect. Used only so an abandoned-checkout reminder has an email to
+    // send to at all -- Stripe itself never hands back customer_details for
+    // a session that never completed, even on a single-session fetch (see
+    // abandoned_checkout_contacts in migrations/0016). Never trusted for
+    // anything that matters to the order itself, just this one lookup.
+    contactEmail?: string
   }
   try {
     body = await request.json()
@@ -390,10 +399,16 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // pre-filled with name/phone/shipping instead of a blank form. Never
   // blocks checkout: a lookup failure here just falls back to Stripe's
   // normal blank-form collection.
+  // Also doubles as the email this checkout is tied to for abandoned-cart
+  // purposes (see knownEmail below) — a signed-in shopper's email is known
+  // with zero extra friction, so it's used for that even when there's no
+  // saved stripe_customer_id to prefill with.
+  let signedInEmail: string | null = null
   if (env.ORDERS_KV && env.ORDERS_DB) {
     try {
       const email = await getCustomerSession(request, env.ORDERS_KV)
       if (email) {
+        signedInEmail = email
         const row = await env.ORDERS_DB.prepare("SELECT stripe_customer_id FROM customers WHERE email = ?").bind(email).first<{ stripe_customer_id: string | null }>()
         if (row?.stripe_customer_id) params.set("customer", row.stripe_customer_id)
       }
@@ -401,6 +416,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       console.error("Customer prefill lookup failed (checkout still proceeds):", err instanceof Error ? err.message : err)
     }
   }
+  // Prefer the signed-in customer's own email; otherwise fall back to
+  // whatever the guest "keep my cart" prompt sent, if it looks like an
+  // email at all (never trusted beyond this one informational lookup).
+  const guestEmail = typeof body.contactEmail === "string" ? body.contactEmail.trim() : ""
+  const knownEmail = signedInEmail || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail) ? guestEmail : null)
   // When the product has a bundle MOQ above 1, this first line item's unit
   // price already covers that many pieces (e.g. a 2-piece minimum), so the
   // description calls that out instead of looking like a single-piece price.
@@ -504,6 +524,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Remember which checkout the code is tied to, so it can't be used twice.
   if (stripeCouponId && env.ORDERS_KV) {
     await env.ORDERS_KV.put(couponKey, JSON.stringify({ ...couponRecord, status: "pending", sessionId: session.id, pendingAt: new Date().toISOString() }))
+  }
+
+  // Best-effort only: a failure here must never block the redirect to
+  // Stripe. See migrations/0016_abandoned_checkout_contacts.sql for why
+  // this is the only reliable way the abandoned-checkouts admin view and
+  // its reminder email ever get an email to show/send to.
+  if (knownEmail && env.ORDERS_DB) {
+    try {
+      await env.ORDERS_DB.prepare(
+        "INSERT OR REPLACE INTO abandoned_checkout_contacts (session_id, email, created_at) VALUES (?, ?, ?)",
+      ).bind(session.id, knownEmail, new Date().toISOString()).run()
+    } catch (err) {
+      console.error("Could not record abandoned-checkout contact email (checkout still proceeds):", err instanceof Error ? err.message : err)
+    }
   }
 
   return json({ url: session.url })
