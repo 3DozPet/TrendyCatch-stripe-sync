@@ -2717,6 +2717,8 @@ async function pollSubscribers() {
 
     const el = document.getElementById("subscriberList");
     const subs = data.subscribers || [];
+    latestSubscribers = subs;
+    renderCustomerSubscribeBadges();
     if (!subs.length) {
       el.innerHTML = `<div class="sub-row"><span class="sub-email">No signups yet</span></div>`;
       return;
@@ -3155,6 +3157,11 @@ function buildOrderEntry(order, items, opts) {
 // the inline order card (buildOrderEntry), the Customers panel's lifetime
 // totals, and the welcome-coupon records — one place instead of four.
 let latestCustomers = [];
+// Mirrors pollSubscribers()'s last fetch (see below) so the Customers panel
+// can show each customer's subscribe status without its own extra poll —
+// admin-subscribers.ts is already polled every 15s for the Email signups
+// panel, and re-fetching it again here would just double that KV read.
+let latestSubscribers = [];
 
 function odSection(parent, title) {
   const section = orderElement('div', null, 'od-section');
@@ -3922,6 +3929,33 @@ document.getElementById('manualOrderForm').addEventListener('submit', async (e) 
   }
 });
 
+// Welcome-coupon subscribe status for the Customers panel — reuses
+// latestSubscribers (kept current by pollSubscribers(), polled every 15s for
+// the Email signups panel) rather than its own fetch per customer, which
+// would multiply /admin-customer-coupon's KV reads by the customer count.
+function customerSubscribeBadgeInfo(email) {
+  const sub = latestSubscribers.find((s) => (s.email || '').trim().toLowerCase() === email);
+  if (!sub) return { label: 'Not signed up', cls: '' };
+  return sub.unsubscribed ? { label: 'Unsubscribed', cls: 'pay-unpaid' } : { label: 'Subscribed', cls: 'pay-paid' };
+}
+function customerSubscribeBadgeEl(email) {
+  const info = customerSubscribeBadgeInfo(email);
+  const b = orderElement('span', info.label, 'od-badge cust-sub-badge');
+  b.dataset.custEmail = email;
+  if (info.cls) b.classList.add(info.cls);
+  return b;
+}
+// Called whenever latestSubscribers refreshes (every 15s) so an existing
+// Customers list — which may have <details> rows a user has open — updates
+// its badges in place instead of waiting for refreshCustomers()'s own next
+// poll (or worse, rebuilding the whole list and losing that open/closed
+// state).
+function renderCustomerSubscribeBadges() {
+  document.querySelectorAll('#customersList .cust-sub-badge').forEach((old) => {
+    old.replaceWith(customerSubscribeBadgeEl(old.dataset.custEmail));
+  });
+}
+
 async function refreshCustomers() {
   const list = document.getElementById('customersList');
   const openEmails = new Set(Array.from(list.querySelectorAll('details[data-email]')).filter(d=>d.open).map(d=>d.dataset.email));
@@ -3943,6 +3977,7 @@ async function refreshCustomers() {
       const matched = latestOrders.filter(o => (o.customer_email || '').trim().toLowerCase() === email);
       const custSummary = orderElement('summary');
       custSummary.append(orderElement('span', `${c.name || c.email || 'Customer'} · ${c.email || ''} · ${c.orderCount} order${c.orderCount===1?'':'s'} · ${c.currency || ''} ${spent.toFixed(2)}`, 'summary-text'));
+      custSummary.append(customerSubscribeBadgeEl(email));
       if (matched.length) {
         const custViewBtn = orderElement('button', 'View details ↗'); custViewBtn.type = 'button'; custViewBtn.className = 'header-btn'; custViewBtn.style.flex = 'none';
         custViewBtn.addEventListener('click', (e) => {
