@@ -87,13 +87,15 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     }
   }
 
-  // confirmation_email_sent / shipping_email_sent order_events are the same
-  // sends the email thread above already shows in full (subject + body) —
-  // keep the richer thread entry and drop the plain duplicate line, but
-  // only once the thread actually loaded; if it failed, these bare lines
-  // are the only record of "something was sent" left to show.
+  // confirmation_email_sent / shipping_email_sent / delivery_followup_sent
+  // order_events are the same sends the email thread above already shows in
+  // full (subject + body) — keep the richer thread entry and drop the
+  // plain duplicate line, but only once the thread actually loaded; if it
+  // failed, these bare lines are the only record of "something was sent"
+  // left to show.
+  const DUPLICATE_WITH_THREAD = new Set(["confirmation_email_sent", "shipping_email_sent", "delivery_followup_sent"])
   const final = gotThread
-    ? entries.filter((e) => !(e.kind === "event" && (e.eventType === "confirmation_email_sent" || e.eventType === "shipping_email_sent")))
+    ? entries.filter((e) => !(e.kind === "event" && DUPLICATE_WITH_THREAD.has(e.eventType)))
     : entries
 
   final.sort((a, b) => Date.parse(String(a.createdAt || "")) - Date.parse(String(b.createdAt || "")))
