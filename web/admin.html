@@ -2795,12 +2795,34 @@ function printableAddressLines(raw) {
 // sized for a common 4x6" shipping label (or a 2x3" if you're after
 // something smaller to print it on — the layout is simple enough for
 // either, just change the @page size below to suit your label stock).
-function printOrderSticker(order) {
+// Each line item gets its own small barcode box -- the PRODUCT's barcode
+// (looked up from dashboardProducts by product_id), not the order/shipping
+// one above. Separate on purpose: the big CODE128 at the top identifies
+// the ORDER/parcel for carrier scanning, while these small ones let
+// warehouse staff scan to confirm the right product(s) are going into that
+// parcel before it's sealed -- two different things scanned at two
+// different points in the packing process.
+function stickerItemBoxes(items) {
+  return (items || []).map((item, i) => {
+    const product = (item.product_id && dashboardProducts.find((p) => p.id === item.product_id)) || null;
+    const barcode = product && product.barcode ? String(product.barcode) : '';
+    const svgId = `stickerItemBarcode${i}`;
+    const inner = barcode
+      ? `<svg id="${svgId}" data-barcode="${escapeHtml(barcode)}"></svg>`
+      : '<div class="item-nobarcode">No barcode on file</div>';
+    return `<div class="item-box">
+      <div class="item-line">${item.quantity || 1} × ${escapeHtml(item.title || 'Item')}${item.variant ? ' — ' + escapeHtml(item.variant) : ''}</div>
+      ${inner}
+    </div>`;
+  }).join('');
+}
+function printOrderSticker(order, items) {
   const win = window.open('', '_blank', 'width=420,height=620');
   if (!win) { alert('Your browser blocked the popup — allow popups for this site to print stickers.'); return; }
   const orderNo = orderNumberLabel(order.order_number) || order.id;
   const addressLines = printableAddressLines(order.shipping_address_json);
   const name = order.shipping_name || order.customer_name || '';
+  const itemBoxes = stickerItemBoxes(items);
   win.document.write(`<!DOCTYPE html><html><head><title>Delivery label — ${orderNo}</title>
   <style>
     @page { size: 4in 6in; margin: 0.2in; }
@@ -2811,6 +2833,11 @@ function printOrderSticker(order) {
     .addr { font-size: 15px; line-height: 1.5; }
     .order { margin-top: 18px; font-size: 13px; color: #444; }
     svg { margin-top: 14px; }
+    .items-label { margin-top: 20px; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #888; border-top: 1px dashed #ccc; padding-top: 12px; }
+    .item-box { border: 1px solid #ccc; border-radius: 6px; padding: 8px 10px; margin-top: 8px; }
+    .item-line { font-size: 12px; font-weight: 600; }
+    .item-box svg { margin-top: 6px; }
+    .item-nobarcode { font-size: 11px; color: #999; margin-top: 4px; }
     @media print { button { display: none; } }
   </style></head><body>
     <div class="from">From: TrendyCatch &middot; support@trendycatch.us</div>
@@ -2819,9 +2846,15 @@ function printOrderSticker(order) {
     <div class="addr">${addressLines.map((l) => escapeHtml(l)).join('<br>')}</div>
     <div class="order">Order ${escapeHtml(orderNo)}</div>
     <svg id="stickerBarcode"></svg>
+    ${itemBoxes ? `<div class="items-label">Products in this order</div>${itemBoxes}` : ''}
     <script src="https://unpkg.com/jsbarcode@3.11.6/dist/JsBarcode.all.min.js" crossorigin=""><\/script>
     <script>
       JsBarcode('#stickerBarcode', ${JSON.stringify(String(orderNo))}, { format: 'CODE128', height: 44, displayValue: true, margin: 0, fontSize: 12 });
+      document.querySelectorAll('svg[data-barcode]').forEach((svg) => {
+        const value = svg.getAttribute('data-barcode');
+        const format = /^\\d{12,13}$/.test(value) ? (value.length === 13 ? 'EAN13' : 'UPC') : 'CODE128';
+        try { JsBarcode(svg, value, { format, height: 32, displayValue: true, margin: 0, fontSize: 10 }); } catch (e) {}
+      });
       window.onload = () => setTimeout(() => window.print(), 200);
     <\/script>
   </body></html>`);
@@ -3477,7 +3510,7 @@ function openOrderDetailModal(order, items) {
 
   const stickerBtn = orderElement('button', '🖨️ Print delivery label');
   stickerBtn.type = 'button';
-  stickerBtn.addEventListener('click', () => printOrderSticker(order));
+  stickerBtn.addEventListener('click', () => printOrderSticker(order, items));
   actionsRow.append(stickerBtn);
   lifecycleSection.append(actionsRow);
 
