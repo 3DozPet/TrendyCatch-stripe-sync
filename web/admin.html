@@ -860,6 +860,10 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 .od-timeline-risk { border-left:3px solid #c0392b; background:#fdeceb; }
 .od-section { margin-bottom:18px; }
 .od-section h4 { margin:0 0 8px; font-size:12px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); }
+.od-section-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.od-section-heading h4 { margin:0; }
+.od-track-actions { display:flex; align-items:center; gap:8px; }
+.od-track-last-checked { font-size:11.5px; color:var(--muted); white-space:nowrap; }
 .od-track-box { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; font-size:13.5px; color:var(--muted); }
 .od-coupon-row { display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--ink-2); flex-wrap:wrap; }
 .od-coupon-row code { background:var(--surface-2); border:1px solid var(--border); border-radius:6px; padding:2px 7px; font-size:12.5px; }
@@ -2987,9 +2991,9 @@ function appendShipmentTracking(parent, order, headingTag) {
   if (headingTag) parent.append(orderElement(headingTag, 'Shipment tracking'));
   parent.append(box);
   const refresh = () => {
-    if (!order.tracking_number) { box.textContent = 'No tracking number saved yet.'; return; }
-    if (!window.TCTrackWidget) { box.textContent = 'Tracking widget unavailable.'; return; }
-    window.TCTrackWidget.fetchAndRender(box, order.tracking_number);
+    if (!order.tracking_number) { box.textContent = 'No tracking number saved yet.'; return Promise.resolve(); }
+    if (!window.TCTrackWidget) { box.textContent = 'Tracking widget unavailable.'; return Promise.resolve(); }
+    return window.TCTrackWidget.fetchAndRender(box, order.tracking_number);
   };
   refresh();
   return refresh;
@@ -3156,9 +3160,15 @@ function buildOrderEntry(order, items, opts) {
 // totals, and the welcome-coupon records — one place instead of four.
 let latestCustomers = [];
 
-function odSection(parent, title) {
+function odSection(parent, title, actions) {
   const section = orderElement('div', null, 'od-section');
-  section.append(orderElement('h4', title));
+  if (actions) {
+    const heading = orderElement('div', null, 'od-section-heading');
+    heading.append(orderElement('h4', title), actions);
+    section.append(heading);
+  } else {
+    section.append(orderElement('h4', title));
+  }
   parent.append(section);
   return section;
 }
@@ -3471,7 +3481,26 @@ function openOrderDetailModal(order, items) {
   // Shipment tracking — the same visual stepper customers see on the public
   // trendycatch.us tracker (track-widget.js), so staff and customers look at
   // an identical view instead of the admin side showing a raw 17TRACK link.
-  const refreshTrackBox = appendShipmentTracking(odSection(body, 'Shipment tracking'), order);
+  // Manual "check now" — the automatic registration (fix for the old
+  // frozen-on-Shipped bug) and the 4-hourly cron sweep both keep this
+  // updated on their own, but staff handling a live "where's my order?"
+  // question need to force a check on this one order right now rather
+  // than wait on either of those. Hits the exact same live /track-order
+  // lookup the widget already uses on every load — no extra 17TRACK quota
+  // either way (quota is spent on registering a number, never on reading
+  // its status).
+  const trackLastChecked = orderElement('span', 'Checked just now', 'od-track-last-checked');
+  const trackRefreshBtn = orderElement('button', 'Refresh'); trackRefreshBtn.type = 'button'; trackRefreshBtn.className = 'header-btn';
+  const trackActions = orderElement('div', null, 'od-track-actions');
+  trackActions.append(trackLastChecked, trackRefreshBtn);
+  const refreshTrackBox = appendShipmentTracking(odSection(body, 'Shipment tracking', trackActions), order);
+  trackRefreshBtn.addEventListener('click', async () => {
+    trackRefreshBtn.disabled = true; trackRefreshBtn.textContent = 'Refreshing…';
+    try { await refreshTrackBox(); } finally {
+      trackRefreshBtn.disabled = false; trackRefreshBtn.textContent = 'Refresh';
+      trackLastChecked.textContent = 'Checked just now';
+    }
+  });
 
   // Delivered toggle + return status — both hit /admin-order-status, the
   // additive-columns endpoint from migration 0004.
