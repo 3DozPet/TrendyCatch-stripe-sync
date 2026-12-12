@@ -1,8 +1,9 @@
 import { hasValidSession } from './_lib/auth'
 import { sendOrderEmail } from './_lib/order-email'
 import { logActivity } from './_lib/activity-log'
+import { registerTrack17Number } from './_lib/track17'
 
-interface Env { ORDERS_KV?: KVNamespace; ORDERS_DB?: D1Database; RESEND_API_KEY?: string }
+interface Env { ORDERS_KV?: KVNamespace; ORDERS_DB?: D1Database; RESEND_API_KEY?: string; TRACK17_API_KEY?: string }
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
@@ -24,7 +25,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   return reply({ orders, items: items.results || [], limit: 100 })
 }
 
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUntil }) => {
   if (!env.ORDERS_KV || !env.ORDERS_DB) return reply({ error: 'Order storage is not configured' }, 503)
   if (!(await hasValidSession(request, env.ORDERS_KV))) return reply({ error: 'Unauthorized' }, 401)
   const origin = request.headers.get('Origin')
@@ -69,6 +70,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   ]
   await env.ORDERS_DB.batch(stmts)
   await logActivity(env, 'robbie@trendycatch.us', 'order_fulfillment_updated', `order:${input.id}`, { status: input.status, trackingNumber: number || undefined, autoArchived: autoArchive || undefined })
+
+  // Submit the tracking number to 17TRACK's own register endpoint as soon as
+  // it's saved, so 17TRACK starts pulling real courier updates right away
+  // instead of only on the first time someone happens to view this order's
+  // tracking widget. Fire-and-forget via waitUntil — never blocks or fails
+  // this save (see _lib/track17.ts for why this call exists at all: without
+  // it, 17TRACK has no record of the parcel and the widget stays frozen on
+  // "Shipped" forever, however the order actually ships).
+  if (input.status === 'fulfilled' && trackingChanged) waitUntil(registerTrack17Number(env, number))
 
   // Everything (tracking, customer notification) is handled right here on
   // this dashboard — no separate "send confirmation" click required.
