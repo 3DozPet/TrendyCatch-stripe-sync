@@ -20,7 +20,7 @@
 // Same auth pattern as cron-abandoned-reminders.ts / cron-delivery-followup.ts
 // -- protected by TRENDLER_AUTOMATION_KEY, meant to be called by an external
 // scheduler, no admin session involved.
-import { registerTrack17Numbers } from './_lib/track17'
+import { registerTrack17NumbersWithFallbacks } from './_lib/track17'
 
 interface Env {
   ORDERS_KV?: KVNamespace
@@ -110,7 +110,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     }
   }
 
-  if (notFound.length) await registerTrack17Numbers(env, notFound)
+  if (notFound.length) await registerTrack17NumbersWithFallbacks(env, notFound)
 
   let deliveredCount = 0
   if (deliveredAtByNumber.size) {

@@ -1,7 +1,7 @@
 import { hasValidSession } from './_lib/auth'
 import { sendOrderEmail } from './_lib/order-email'
 import { logActivity } from './_lib/activity-log'
-import { registerTrack17Number } from './_lib/track17'
+import { registerTrack17NumberWithFallbacks } from './_lib/track17'
 
 interface Env { ORDERS_KV?: KVNamespace; ORDERS_DB?: D1Database; RESEND_API_KEY?: string; TRACK17_API_KEY?: string }
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
@@ -78,7 +78,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUnti
   // this save (see _lib/track17.ts for why this call exists at all: without
   // it, 17TRACK has no record of the parcel and the widget stays frozen on
   // "Shipped" forever, however the order actually ships).
-  if (input.status === 'fulfilled' && trackingChanged) waitUntil(registerTrack17Number(env, number))
+  if (input.status === 'fulfilled' && trackingChanged) waitUntil(registerTrack17NumberWithFallbacks(env, number))
 
   // Everything (tracking, customer notification) is handled right here on
   // this dashboard — no separate "send confirmation" click required.

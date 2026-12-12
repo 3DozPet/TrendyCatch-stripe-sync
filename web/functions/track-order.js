@@ -12,7 +12,7 @@
 // returning empty, and that used to mean it silently never got registered
 // at all -- registering is cheap and idempotent, so it's always the safe
 // thing to try here.
-import { registerTrack17Number } from "./_lib/track17";
+import { registerTrack17NumberWithFallbacks } from "./_lib/track17";
 
 export async function onRequestPost({ request, env, waitUntil }) {
   const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
@@ -21,7 +21,7 @@ export async function onRequestPost({ request, env, waitUntil }) {
   let input; try { input=await request.json(); } catch { return json({error:"Please enter a tracking number."},400); }
   const n=typeof input.number==="string"?input.number.trim():"";
   if(!/^[a-zA-Z0-9-]{5,100}$/.test(n)) return json({error:"Please check your tracking number and try again."},400);
-  const register=()=>{ if(typeof waitUntil==="function") waitUntil(registerTrack17Number(env,n)); else return registerTrack17Number(env,n); };
+  const register=()=>{ if(typeof waitUntil==="function") waitUntil(registerTrack17NumberWithFallbacks(env,n)); else return registerTrack17NumberWithFallbacks(env,n); };
   const settingUpMessage={message:"We've just started live tracking for this parcel with the courier. Check back in a few hours for updates.",updates:[]};
   try {
     const response=await fetch("https://api.17track.net/track/v2.4/gettrackinfo",{method:"POST",headers:{"Content-Type":"application/json","17token":env.TRACK17_API_KEY},body:JSON.stringify([{number:n}])});
