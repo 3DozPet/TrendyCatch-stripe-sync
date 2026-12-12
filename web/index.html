@@ -633,6 +633,27 @@ async function loadPixels() {
     window.__tcFbq = window.fbq;
   }
 
+  // Advanced matching: identify every visitor with a persistent anonymous
+  // external_id (no PII) to raise event match quality. Generated
+  // unconditionally — this used to live inside the `if (config.tiktokPixelCode)`
+  // block below since it was originally added only to raise TikTok's match
+  // quality, but window.__tcExternalId is also forwarded to Meta's server-side
+  // Conversions API calls (see fireViewContent/fireAddToCart/
+  // fireInitiateCheckout and create-checkout.ts). An ad blocker that stops
+  // analytics.tiktok.com from loading (common, and independent of whether
+  // Meta's own pixel loads) used to silently take Meta's external_id down
+  // with it too, even though Meta had nothing to do with TikTok's pixel.
+  try {
+    let tcExternalId = localStorage.getItem("tc_external_id");
+    if (!tcExternalId) {
+      tcExternalId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      localStorage.setItem("tc_external_id", tcExternalId);
+    }
+    window.__tcExternalId = tcExternalId;
+  } catch (e) {
+    // localStorage unavailable (private browsing, blocked cookies, etc.) — skip external_id
+  }
+
   if (config.tiktokPixelCode) {
     /* eslint-disable */
     !function (w, d, t) {
@@ -649,21 +670,10 @@ async function loadPixels() {
     /* eslint-enable */
     window.__tcTtq = window.ttq;
 
-    // Advanced matching: identify every visitor with a persistent anonymous
-    // external_id (no PII) to raise TikTok's Event Match Quality coverage.
+    // Advanced matching: hand TikTok the same external_id generated above.
     // Upgraded to include email once the visitor gives it (see signupForm
     // handler below) — TikTok's pixel hashes these client-side.
-    try {
-      let tcExternalId = localStorage.getItem("tc_external_id");
-      if (!tcExternalId) {
-        tcExternalId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-        localStorage.setItem("tc_external_id", tcExternalId);
-      }
-      window.__tcExternalId = tcExternalId;
-      window.__tcTtq.identify({ external_id: tcExternalId });
-    } catch (e) {
-      // localStorage unavailable (private browsing, blocked cookies, etc.) — skip external_id
-    }
+    if (window.__tcExternalId) window.__tcTtq.identify({ external_id: window.__tcExternalId });
   }
 
   if (config.ga4MeasurementId) {
