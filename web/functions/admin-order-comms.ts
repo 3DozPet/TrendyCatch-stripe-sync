@@ -63,10 +63,12 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   })
 
   let emailError: string | null = null
+  let gotThread = false
   if (order.customer_email) {
     try {
       const cookie = request.headers.get("Cookie") || ""
       const thread = await fetchThreadForAddress(url.origin, cookie, order.customer_email)
+      gotThread = true
       for (const t of thread) {
         entries.push({
           kind: "email",
@@ -84,8 +86,17 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     }
   }
 
-  entries.sort((a, b) => Date.parse(String(a.createdAt || "")) - Date.parse(String(b.createdAt || "")))
-  return json({ entries, emailError })
+  // confirmation_email_sent / shipping_email_sent order_events are the same
+  // sends the email thread above already shows in full (subject + body) —
+  // keep the richer thread entry and drop the plain duplicate line, but
+  // only once the thread actually loaded; if it failed, these bare lines
+  // are the only record of "something was sent" left to show.
+  const final = gotThread
+    ? entries.filter((e) => !(e.kind === "event" && (e.eventType === "confirmation_email_sent" || e.eventType === "shipping_email_sent")))
+    : entries
+
+  final.sort((a, b) => Date.parse(String(a.createdAt || "")) - Date.parse(String(b.createdAt || "")))
+  return json({ entries: final, emailError })
 }
 
 // Finds the full two-way thread for one customer address, reusing
