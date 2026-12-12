@@ -1346,18 +1346,6 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   <div style="max-width:720px;margin:0 auto;" id="activityLogList"></div>
 </section>
 
-</div></div>
-
-<div class="modal-overlay" id="emailModal" hidden>
-  <div class="modal-box">
-    <div class="modal-head">
-      <div><h3 id="emailModalSubject">Email preview</h3><p id="emailModalMeta"></p></div>
-      <button class="modal-close" type="button" id="emailModalClose" aria-label="Close preview">×</button>
-    </div>
-    <div class="modal-body"><iframe id="emailModalFrame" sandbox="" title="Email preview"></iframe></div>
-  </div>
-</div>
-
 <section class="panel history-panel" id="orderdetail" aria-label="Order detail">
   <div class="history-head">
     <div>
@@ -1371,6 +1359,18 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
     <aside id="odSidebar"></aside>
   </div>
 </section>
+
+</div></div>
+
+<div class="modal-overlay" id="emailModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><h3 id="emailModalSubject">Email preview</h3><p id="emailModalMeta"></p></div>
+      <button class="modal-close" type="button" id="emailModalClose" aria-label="Close preview">×</button>
+    </div>
+    <div class="modal-body"><iframe id="emailModalFrame" sandbox="" title="Email preview"></iframe></div>
+  </div>
+</div>
 
 <div class="modal-overlay" id="manualOrderModal" hidden>
   <div class="modal-box">
