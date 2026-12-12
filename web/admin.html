@@ -2986,9 +2986,13 @@ async function renderCrossSellPreview(parent, order, items) {
 // Shared "Shipment tracking" box — same visual stepper customers see on the
 // public tracker, fed from the order's own tracking_number. Used by both the
 // inline order card and the order detail modal so every view matches.
-function appendShipmentTracking(parent, order, headingTag) {
+function appendShipmentTracking(parent, order, headingTag, actions) {
   const box = orderElement('div', null, 'od-track-box');
-  if (headingTag) parent.append(orderElement(headingTag, 'Shipment tracking'));
+  if (headingTag) {
+    const heading = orderElement(headingTag, 'Shipment tracking');
+    if (actions) { const row = orderElement('div', null, 'od-section-heading'); row.append(heading, actions); parent.append(row); }
+    else parent.append(heading);
+  }
   parent.append(box);
   const refresh = () => {
     if (!order.tracking_number) { box.textContent = 'No tracking number saved yet.'; return Promise.resolve(); }
@@ -3150,7 +3154,27 @@ function buildOrderEntry(order, items, opts) {
       refreshInlineTrackBox();
     } catch(err) { result.textContent=err.message || 'Unable to save'; } finally {button.disabled=false;} });
   entry.append(form);
-  var refreshInlineTrackBox = appendShipmentTracking(entry, order, 'h4');
+  const inlineTrackLastChecked = orderElement('span', 'Checked just now', 'od-track-last-checked');
+  const inlineTrackRefreshBtn = orderElement('button', 'Refresh'); inlineTrackRefreshBtn.type = 'button'; inlineTrackRefreshBtn.className = 'header-btn';
+  const inlineTrackActions = orderElement('div', null, 'od-track-actions');
+  inlineTrackActions.append(inlineTrackLastChecked, inlineTrackRefreshBtn);
+  var refreshInlineTrackBox = appendShipmentTracking(entry, order, 'h4', inlineTrackActions);
+  inlineTrackRefreshBtn.addEventListener('click', async () => {
+    inlineTrackRefreshBtn.disabled = true; inlineTrackRefreshBtn.textContent = 'Refreshing…';
+    try {
+      const fresh = await refetchOrderData(order.id);
+      if (fresh) {
+        order.fulfillment_status = fresh.fulfillment_status; order.tracking_number = fresh.tracking_number;
+        order.tracking_carrier = fresh.tracking_carrier; order.tracking_url = fresh.tracking_url;
+        order.delivered_at = fresh.delivered_at; order.updated_at = fresh.updated_at;
+        select.value = order.fulfillment_status; number.value = order.tracking_number || '';
+        const freshBadge = statusBadgeEl(lifecycleBadgeInfo(order)); summary.querySelector('.od-badge')?.replaceWith(freshBadge);
+      }
+      await refreshInlineTrackBox();
+    } finally {
+      inlineTrackRefreshBtn.disabled = false; inlineTrackRefreshBtn.textContent = 'Refresh'; inlineTrackLastChecked.textContent = 'Checked just now';
+    }
+  });
   return entry;
 }
 
@@ -3496,7 +3520,17 @@ function openOrderDetailModal(order, items) {
   const refreshTrackBox = appendShipmentTracking(odSection(body, 'Shipment tracking', trackActions), order);
   trackRefreshBtn.addEventListener('click', async () => {
     trackRefreshBtn.disabled = true; trackRefreshBtn.textContent = 'Refreshing…';
-    try { await refreshTrackBox(); } finally {
+    try {
+      const fresh = await refetchOrderData(order.id);
+      if (fresh) {
+        order.fulfillment_status = fresh.fulfillment_status; order.tracking_number = fresh.tracking_number;
+        order.tracking_carrier = fresh.tracking_carrier; order.tracking_url = fresh.tracking_url;
+        order.delivered_at = fresh.delivered_at; order.updated_at = fresh.updated_at;
+        select.value = order.fulfillment_status; number.value = order.tracking_number || '';
+        badgesRefresh();
+      }
+      await refreshTrackBox();
+    } finally {
       trackRefreshBtn.disabled = false; trackRefreshBtn.textContent = 'Refresh';
       trackLastChecked.textContent = 'Checked just now';
     }
@@ -3660,6 +3694,27 @@ document.getElementById('odBack').addEventListener('click', (e) => {
 });
 
 let latestOrders = [], latestItems = [];
+// Pulls this one order fresh from the server and updates the in-memory
+// copies (latestOrders/latestItems) so a stale local `order` object -- e.g.
+// after someone else edited it, or after a save whose result this view
+// never saw -- doesn't keep showing old fulfilment/tracking data. Used by
+// the Shipment tracking "Refresh" button, which is meant to be a genuine
+// "get me the current truth" action: current saved order data AND a fresh
+// live 17TRACK check, not just the live check alone.
+async function refetchOrderData(id) {
+  try {
+    const response = await fetch('/admin-order-history', { cache: 'no-store' });
+    if (!response.ok) return null;
+    const data = await response.json();
+    const fresh = (data.orders || []).find((o) => o.id === id);
+    if (!fresh) return null;
+    const idx = latestOrders.findIndex((o) => o.id === id);
+    if (idx !== -1) latestOrders[idx] = fresh; else latestOrders.push(fresh);
+    const freshItems = (data.items || []).filter((i) => i.order_id === id);
+    latestItems = latestItems.filter((i) => i.order_id !== id).concat(freshItems);
+    return fresh;
+  } catch { return null; }
+}
 // "Show archived" is off by default (archived orders hidden), same as
 // Shopify's own Orders list — archiving only changes what's shown here, it
 // never touches the underlying order, so this is a pure client-side filter
