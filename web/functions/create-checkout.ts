@@ -203,6 +203,32 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   const currency = CURRENCY_BY_COUNTRY[country]
 
+  // Email, resolved once up front so both the Meta/TikTok Conversions API
+  // calls below (which need it to raise event match quality — Meta's own
+  // match-quality panel flags AddToCart/InitiateCheckout as "update
+  // recommended" specifically for missing email) and the Stripe Customer
+  // prefill further down (which needs `params`, not built until later) can
+  // share the same lookup instead of computing it twice.
+  // Prefer the signed-in customer's own email; otherwise fall back to
+  // whatever the guest "keep my cart" prompt sent, if it looks like an
+  // email at all (never trusted beyond this one informational lookup).
+  let signedInEmail: string | null = null
+  let stripeCustomerIdForPrefill: string | null = null
+  if (env.ORDERS_KV && env.ORDERS_DB) {
+    try {
+      const email = await getCustomerSession(request, env.ORDERS_KV)
+      if (email) {
+        signedInEmail = email
+        const row = await env.ORDERS_DB.prepare("SELECT stripe_customer_id FROM customers WHERE email = ?").bind(email).first<{ stripe_customer_id: string | null }>()
+        if (row?.stripe_customer_id) stripeCustomerIdForPrefill = row.stripe_customer_id
+      }
+    } catch (err) {
+      console.error("Customer prefill lookup failed (checkout still proceeds):", err instanceof Error ? err.message : err)
+    }
+  }
+  const guestEmail = typeof body.contactEmail === "string" ? body.contactEmail.trim() : ""
+  const knownEmail = signedInEmail || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail) ? guestEmail : null)
+
   // Server-side Meta InitiateCheckout, fired the moment a Checkout Session is
   // about to be created — this is the one funnel step the browser can't be
   // fully trusted to report alone (an ad blocker or Safari's ITP can drop the
@@ -245,6 +271,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         fbc: metaFbc,
         fbp: metaFbp,
         externalId,
+        email: knownEmail || undefined,
         value: chargeAmount,
         currency,
         contents: orderContents,
@@ -274,6 +301,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           fbc: metaFbc,
           fbp: metaFbp,
           externalId,
+          email: knownEmail || undefined,
           value: chargeAmount,
           currency,
           contents: orderContents,
@@ -288,6 +316,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           eventName: "AddToCart",
           eventId: addToCartEventId,
           externalId,
+          email: knownEmail || undefined,
           url: landingUrl || siteUrl,
           ip: clientIp,
           userAgent: clientUserAgent,
@@ -393,34 +422,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // Stripe Tax is switched on.
   if (country === "EU") params.set("automatic_tax[enabled]", "true")
 
-  // If the shopper is signed in (password or magic-link account, either
-  // way — see customer-auth.ts) and has a saved default address, hand
+  // If the shopper is signed in and has a saved stripe_customer_id, hand
   // Stripe that Customer object so its own hosted Checkout page shows up
   // pre-filled with name/phone/shipping instead of a blank form. Never
-  // blocks checkout: a lookup failure here just falls back to Stripe's
-  // normal blank-form collection.
-  // Also doubles as the email this checkout is tied to for abandoned-cart
-  // purposes (see knownEmail below) — a signed-in shopper's email is known
-  // with zero extra friction, so it's used for that even when there's no
-  // saved stripe_customer_id to prefill with.
-  let signedInEmail: string | null = null
-  if (env.ORDERS_KV && env.ORDERS_DB) {
-    try {
-      const email = await getCustomerSession(request, env.ORDERS_KV)
-      if (email) {
-        signedInEmail = email
-        const row = await env.ORDERS_DB.prepare("SELECT stripe_customer_id FROM customers WHERE email = ?").bind(email).first<{ stripe_customer_id: string | null }>()
-        if (row?.stripe_customer_id) params.set("customer", row.stripe_customer_id)
-      }
-    } catch (err) {
-      console.error("Customer prefill lookup failed (checkout still proceeds):", err instanceof Error ? err.message : err)
-    }
-  }
-  // Prefer the signed-in customer's own email; otherwise fall back to
-  // whatever the guest "keep my cart" prompt sent, if it looks like an
-  // email at all (never trusted beyond this one informational lookup).
-  const guestEmail = typeof body.contactEmail === "string" ? body.contactEmail.trim() : ""
-  const knownEmail = signedInEmail || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail) ? guestEmail : null)
+  // blocks checkout: a lookup failure (see signedInEmail/knownEmail above,
+  // resolved up front now so the Meta/TikTok calls can use it too) just
+  // falls back to Stripe's normal blank-form collection.
+  if (stripeCustomerIdForPrefill) params.set("customer", stripeCustomerIdForPrefill)
   // When the product has a bundle MOQ above 1, this first line item's unit
   // price already covers that many pieces (e.g. a 2-piece minimum), so the
   // description calls that out instead of looking like a single-piece price.
