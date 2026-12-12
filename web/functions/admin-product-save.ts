@@ -20,7 +20,7 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
 const CURRENCIES = ['AU', 'NZ', 'US', 'CA', 'EU'] as const
-const CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'video', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo', 'barcode'])
+const CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'video', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo', 'barcode', 'stock', 'sku'])
 
 // A valid, scannable EAN-13 under GS1's 200-299 "restricted circulation /
 // internal use" prefix range -- not a registered retail GTIN (that needs an
@@ -40,6 +40,18 @@ function generateBarcode(): string {
 
 function slugify(title: string): string {
   return title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'product'
+}
+
+// A readable, assigned-automatically SKU -- "TC-RAZOR-HOLDER-4821" style --
+// so every product gets one without anyone having to type it in. Not
+// guaranteed globally unique (no DB round-trip to check), but the random
+// suffix makes a collision practically impossible, and it's never used as
+// a lookup key (the product's own id already is) -- it's a label for
+// warehouse/fulfilment use, same role as the barcode.
+function generateSku(title: string, id: string): string {
+  const base = (title ? slugify(title) : id).toUpperCase().replace(/-/g, '').slice(0, 14)
+  const suffix = String(Math.floor(1000 + Math.random() * 9000))
+  return `TC-${base}-${suffix}`
 }
 
 // { AU: 10, NZ: '', US: null, ... } -> { AU: 10, NZ: 10, US: 10, ... },
@@ -152,6 +164,20 @@ async function handlePost({ request, env }: { request: Request; env: Env }): Pro
   const barcodeDigits = typeof input.barcode === 'string' ? input.barcode.replace(/[^0-9]/g, '').slice(0, 14) : ''
   if (barcodeDigits && barcodeDigits.length < 6) return reply({ error: 'Barcode looks too short -- leave it blank to auto-generate one instead.' }, 400)
 
+  // A quantity on hand, or no stock tracking at all for this product (blank).
+  // Unlike barcode/SKU, the modal always shows the current value, so there's
+  // no "leave blank to keep what's there" ambiguity -- blank here always
+  // means "not tracking a count."
+  let stock: number | null = null
+  if (typeof input.stock === 'string' && input.stock.trim() !== '') {
+    const n = Number(input.stock)
+    if (!Number.isFinite(n) || n < 0 || !Number.isInteger(n)) return reply({ error: 'Stock must be a whole number, 0 or more.' }, 400)
+    stock = n
+  } else if (typeof input.stock === 'number' && Number.isFinite(input.stock)) {
+    if (input.stock < 0 || !Number.isInteger(input.stock)) return reply({ error: 'Stock must be a whole number, 0 or more.' }, 400)
+    stock = input.stock
+  }
+
   const hidden = input.hidden === true
 
   let seo: { title?: string; description?: string } | undefined
@@ -194,21 +220,30 @@ async function handlePost({ request, env }: { request: Request; env: Env }): Pro
   // (new product, or an existing one that's never had one saved) or, when
   // editing a product that already has one, whatever's already on file, so
   // leaving the field untouched in the modal never silently reassigns it.
+  // SKU is never sent by the client at all -- same carry-forward-or-assign
+  // rule, just with no manual override.
   let barcode = barcodeDigits
-  if (!barcode && !isNew) {
+  let sku = ''
+  if (!isNew) {
     const existingRow = await env.ORDERS_DB.prepare('SELECT data_json FROM products WHERE id = ?').bind(id).first()
     if (existingRow) {
-      try { const existingProduct = JSON.parse((existingRow as any).data_json); if (typeof existingProduct.barcode === 'string' && existingProduct.barcode) barcode = existingProduct.barcode } catch {}
+      try {
+        const existingProduct = JSON.parse((existingRow as any).data_json)
+        if (!barcode && typeof existingProduct.barcode === 'string' && existingProduct.barcode) barcode = existingProduct.barcode
+        if (typeof existingProduct.sku === 'string' && existingProduct.sku) sku = existingProduct.sku
+      } catch {}
     }
   }
   if (!barcode) barcode = generateBarcode()
+  if (!sku) sku = generateSku(title, id)
 
-  const product: Record<string, unknown> = { id, title, hook, images: cleanImages, variant, prices, barcode, ...extra }
+  const product: Record<string, unknown> = { id, title, hook, images: cleanImages, variant, prices, barcode, sku, ...extra }
   if (video) product.video = video
   if (compareAt) product.compareAt = compareAt
   if (variants && variants.length) product.variants = variants
   if (hidden) product.hidden = true
   if (seo) product.seo = seo
+  if (stock != null) product.stock = stock
 
   const now = new Date().toISOString()
   if (isNew) {
