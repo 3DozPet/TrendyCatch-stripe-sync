@@ -2743,7 +2743,7 @@ function printOrderSticker(order) {
   const orderNo = orderNumberLabel(order.order_number) || order.id;
   const addressLines = printableAddressLines(order.shipping_address_json);
   const name = order.shipping_name || order.customer_name || '';
-  win.document.write(`<!DOCTYPE html><html><head><title>Sticker — ${orderNo}</title>
+  win.document.write(`<!DOCTYPE html><html><head><title>Delivery label — ${orderNo}</title>
   <style>
     @page { size: 4in 6in; margin: 0.2in; }
     body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 14px; }
@@ -3417,7 +3417,7 @@ function openOrderDetailModal(order, items) {
   });
   actionsRow.append(archiveBtn);
 
-  const stickerBtn = orderElement('button', '🖨️ Print sticker');
+  const stickerBtn = orderElement('button', '🖨️ Print delivery label');
   stickerBtn.type = 'button';
   stickerBtn.addEventListener('click', () => printOrderSticker(order));
   actionsRow.append(stickerBtn);
