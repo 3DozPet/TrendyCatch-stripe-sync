@@ -2,6 +2,16 @@
 // recognise the number yet (it was saved on the order but never submitted to
 // 17TRACK's own register endpoint), this registers it now -- see
 // _lib/track17.ts for why that step was missing and what it fixes.
+//
+// Registration is attempted on every path that comes back without real
+// milestones -- not just a clean "accepted: []" response, but also when
+// 17TRACK's gettrackinfo call itself errors for this number (non-OK
+// response, or a non-zero `code`). A number 17TRACK can't auto-detect a
+// carrier for (an unusual format, or a small regional courier it only
+// partly recognises) can error out at the lookup step rather than just
+// returning empty, and that used to mean it silently never got registered
+// at all -- registering is cheap and idempotent, so it's always the safe
+// thing to try here.
 import { registerTrack17Number } from "./_lib/track17";
 
 export async function onRequestPost({ request, env, waitUntil }) {
@@ -11,11 +21,13 @@ export async function onRequestPost({ request, env, waitUntil }) {
   let input; try { input=await request.json(); } catch { return json({error:"Please enter a tracking number."},400); }
   const n=typeof input.number==="string"?input.number.trim():"";
   if(!/^[a-zA-Z0-9-]{5,100}$/.test(n)) return json({error:"Please check your tracking number and try again."},400);
+  const register=()=>{ if(typeof waitUntil==="function") waitUntil(registerTrack17Number(env,n)); else return registerTrack17Number(env,n); };
+  const settingUpMessage={message:"We've just started live tracking for this parcel with the courier. Check back in a few hours for updates.",updates:[]};
   try {
     const response=await fetch("https://api.17track.net/track/v2.4/gettrackinfo",{method:"POST",headers:{"Content-Type":"application/json","17token":env.TRACK17_API_KEY},body:JSON.stringify([{number:n}])});
-    if(!response.ok) return json({error:"Tracking is temporarily unavailable. Please try again later."},503);
+    if(!response.ok){ await register(); return json(settingUpMessage); }
     const data=await response.json();
-    if(data.code!==0) return json({error:"Tracking is temporarily unavailable. Please try again later."},503);
+    if(data.code!==0){ await register(); return json(settingUpMessage); }
     const shipments=Array.isArray(data.data?.accepted)?data.data.accepted:[];
     if(!shipments.length){
       // Not (yet) registered with 17TRACK -- register it now so the courier
@@ -23,9 +35,8 @@ export async function onRequestPost({ request, env, waitUntil }) {
       // "Shipped" forever. 17TRACK still needs time to pull the first
       // update from the carrier, so this request itself can't return
       // anything newer yet.
-      if(typeof waitUntil==="function") waitUntil(registerTrack17Number(env,n));
-      else await registerTrack17Number(env,n);
-      return json({message:"We've just started live tracking for this parcel with the courier. Check back in a few hours for updates.",updates:[]});
+      await register();
+      return json(settingUpMessage);
     }
     const labels={Arrival:"Received by courier",AvailableForPickup:"Available for pickup",OutForDelivery:"Out for delivery",Delivered:"Delivered"};
     const updates=[];
@@ -41,5 +52,12 @@ export async function onRequestPost({ request, env, waitUntil }) {
     }
     updates.sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));
     return json({message:updates.length?"Latest delivery updates":"Destination tracking updates are not available yet. Please check again later.",updates});
-  } catch { return json({error:"Tracking is temporarily unavailable. Please try again later."},503); }
+  } catch {
+    // A network-level failure reaching 17TRACK at all. Still attempt
+    // registration (best-effort, debounced) in case this parcel has never
+    // been registered either -- but don't claim we just started tracking
+    // it, since we can't even confirm 17TRACK received anything this time.
+    await register();
+    return json({error:"Tracking is temporarily unavailable. Please try again later."},503);
+  }
 }
