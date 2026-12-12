@@ -33,6 +33,9 @@ interface Env {
 // else, so this table can never be used to stash arbitrary data in D1.
 const SETTINGS: Record<string, { default: string; kind: 'bool' | 'number' | 'text' }> = {
   abandoned_reminders_enabled: { default: 'true', kind: 'bool' },
+  // Mirrors abandoned_reminders_enabled's pattern — see
+  // cron-delivery-followup.ts, the only place that reads it.
+  delivery_followup_enabled: { default: 'true', kind: 'bool' },
   tax_rate_au_percent: { default: '10', kind: 'number' },
   tax_rate_nz_percent: { default: '15', kind: 'number' },
   ad_spend_buffer_per_sale: { default: '10', kind: 'number' },

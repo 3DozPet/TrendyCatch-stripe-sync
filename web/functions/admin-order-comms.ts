@@ -31,6 +31,7 @@ const EVENT_LABELS: Record<string, string> = {
   stripe_risk_flag: "Stripe flagged this payment",
   confirmation_email_sent: "Order confirmation sent",
   shipping_email_sent: "Shipping notice sent",
+  delivery_followup_sent: "Delivery follow-up sent",
   trendler_queue_dismissed: "Removed from supplier queue",
 }
 

@@ -10,7 +10,7 @@ export interface OrderEmailEnv {
   RESEND_API_KEY?: string
 }
 
-export type OrderEmailKind = 'confirmation' | 'shipped' | 'refunded'
+export type OrderEmailKind = 'confirmation' | 'shipped' | 'refunded' | 'delivered'
 
 export interface OrderEmailResult {
   ok: boolean
@@ -121,14 +121,25 @@ async function buildEmailHtml(order: Record<string, unknown>, items: Array<Recor
     ? `Your order${order.customer_name ? ', ' + escapeHtml(String(order.customer_name)) : ''} is on its way!`
     : kind === 'refunded'
     ? `Your refund is on its way${order.customer_name ? ', ' + escapeHtml(String(order.customer_name)) : ''}`
+    : kind === 'delivered'
+    ? `How's everything${order.customer_name ? ', ' + escapeHtml(String(order.customer_name)) : ''}?`
     : `Thanks for your order${order.customer_name ? ', ' + escapeHtml(String(order.customer_name)) : ''}!`
 
-  // Cross-sell only on the shipped email, not the order confirmation — a
-  // customer who's just paid doesn't need upsell copy in the same breath as
-  // their receipt, but one whose order is already on its way is in a good
-  // spot to be shown something else while they wait.
+  // A short, no-pressure check-in once the order should have arrived — not
+  // a review-site link (the store doesn't have one wired up), just an easy
+  // way for the customer to flag a problem before it becomes a chargeback,
+  // and a prompt to reply directly if something's wrong.
+  const deliveredFollowUpHtml = kind === 'delivered'
+    ? `<p>Your order ${escapeHtml(orderDisplayId(order))} should have arrived by now. We'd love to hear how it's going — if anything's missing, damaged, or not quite right, just reply to this email and we'll sort it out.</p>`
+    : ''
+
+  // Cross-sell on the shipped email and the post-delivery follow-up, not
+  // the order confirmation — a customer who's just paid doesn't need
+  // upsell copy in the same breath as their receipt, but one whose order
+  // is already on its way, or who's had it a few days, is in a good spot
+  // to be shown something else.
   let crossSellHtml = ''
-  if (kind === 'shipped') {
+  if (kind === 'shipped' || kind === 'delivered') {
     const excludeIds = new Set(items.map((i) => String(i.product_id || '')).filter(Boolean))
     crossSellHtml = await buildCrossSellHtml(order, excludeIds)
   }
@@ -136,6 +147,7 @@ async function buildEmailHtml(order: Record<string, unknown>, items: Array<Recor
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#222;">
     <h2 style="margin-bottom:4px;">${heading}</h2>
     <p style="color:#666;margin-top:0;">Order ${escapeHtml(orderDisplayId(order))}${order.created_at ? ' · ' + escapeHtml(String(order.created_at)) : ''}</p>
+    ${deliveredFollowUpHtml}
     <ul style="padding-left:18px;">${itemRows}</ul>
     <p><strong>Total: ${currency} ${total}</strong></p>
     ${addressHtml ? `<p><strong>Shipping to:</strong><br>${addressHtml}</p>` : ''}
@@ -179,6 +191,8 @@ export async function sendOrderEmail(env: OrderEmailEnv, orderId: string, kind: 
     ? `Your TrendyCatch order ${displayId} has shipped`
     : kind === 'refunded'
     ? `Your TrendyCatch order ${displayId} has been refunded`
+    : kind === 'delivered'
+    ? `How's your TrendyCatch order ${displayId} going?`
     : `Your TrendyCatch order ${displayId} confirmation`
 
   let resendResponse: Response
@@ -202,7 +216,7 @@ export async function sendOrderEmail(env: OrderEmailEnv, orderId: string, kind: 
   const now = new Date().toISOString()
   await env.ORDERS_DB
     .prepare('INSERT INTO order_events (order_id, event_type, created_at, detail_json) VALUES (?, ?, ?, ?)')
-    .bind(orderId, kind === 'shipped' ? 'shipping_email_sent' : kind === 'refunded' ? 'refund_email_sent' : 'confirmation_email_sent', now, JSON.stringify({ to: customerEmail, subject, html }))
+    .bind(orderId, kind === 'shipped' ? 'shipping_email_sent' : kind === 'refunded' ? 'refund_email_sent' : kind === 'delivered' ? 'delivery_followup_sent' : 'confirmation_email_sent', now, JSON.stringify({ to: customerEmail, subject, html }))
     .run()
 
   return { ok: true }
