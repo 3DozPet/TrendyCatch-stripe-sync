@@ -1295,6 +1295,12 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
           <label class="settings-toggle"><input type="checkbox" id="setAbandonedReminders"><span class="settings-toggle-track"></span></label>
         </div>
       </div>
+      <div class="settings-row">
+        <div><div class="settings-row-label">Post-delivery follow-up</div><div class="settings-row-sub">Emails a customer ~5 days after an order is marked Delivered, asking how it's going and inviting a reply if anything's wrong &mdash; skipped for any order with a return in progress</div></div>
+        <div class="settings-row-value">
+          <label class="settings-toggle"><input type="checkbox" id="setDeliveryFollowup"><span class="settings-toggle-track"></span></label>
+        </div>
+      </div>
     </div>
 
     <div class="settings-card">
@@ -4971,6 +4977,7 @@ async function initSettingsPanel() {
     document.getElementById('setGeneralCurrency').textContent = data.general.currencyNote;
 
     document.getElementById('setAbandonedReminders').checked = data.settings.abandoned_reminders_enabled !== 'false';
+    document.getElementById('setDeliveryFollowup').checked = data.settings.delivery_followup_enabled !== 'false';
     document.getElementById('setOrderAutoArchive').checked = data.settings.order_auto_archive_enabled === 'true';
     document.getElementById('setTaxAu').value = data.settings.tax_rate_au_percent;
     document.getElementById('setTaxNz').value = data.settings.tax_rate_nz_percent;
@@ -5012,6 +5019,14 @@ document.getElementById('setAbandonedReminders').addEventListener('change', asyn
   const checkbox = e.target;
   checkbox.disabled = true;
   try { await saveOneSetting('abandoned_reminders_enabled', checkbox.checked ? 'true' : 'false'); }
+  catch (err) { checkbox.checked = !checkbox.checked; alert(err.message || 'Could not save'); }
+  finally { checkbox.disabled = false; }
+});
+
+document.getElementById('setDeliveryFollowup').addEventListener('change', async (e) => {
+  const checkbox = e.target;
+  checkbox.disabled = true;
+  try { await saveOneSetting('delivery_followup_enabled', checkbox.checked ? 'true' : 'false'); }
   catch (err) { checkbox.checked = !checkbox.checked; alert(err.message || 'Could not save'); }
   finally { checkbox.disabled = false; }
 });
