@@ -103,3 +103,76 @@ export async function registerTrack17Numbers(env: Track17Env, numbers: string[])
   }
   return { attempted: clean.length }
 }
+
+// Carrier codes to try explicitly whenever plain (auto-detect) registration
+// doesn't get a number tracking. 17TRACK's auto-detection works from the
+// number's format alone and can't always place a smaller/regional last-mile
+// courier -- confirmed directly on a real stuck order: the exact same
+// number that 17TRACK's own dashboard showed as "No data yet" under plain
+// auto-detect registration returned full delivered history the moment it
+// was registered with carrier 100555 (Intelcom (CA)) specified. Add a line
+// here whenever a new courier turns up that auto-detect can't resolve --
+// from then on every order that uses it registers correctly automatically,
+// with nobody needing to type a carrier in by hand.
+const FALLBACK_CARRIER_CODES: number[] = [
+  100555, // Intelcom (CA) -- AliExpress/supplier labels sometimes spell this "Intelcon Express"
+]
+
+async function registerWithCarrier(env: Track17Env, numbers: string[], carrier: number): Promise<void> {
+  if (!env.TRACK17_API_KEY || !numbers.length) return
+  const toTry: string[] = []
+  for (const n of numbers) {
+    const key = `tracking:register-attempted:${await numberKey(n)}:${carrier}`
+    if (env.ORDERS_KV) {
+      try {
+        if (await env.ORDERS_KV.get(key)) continue
+      } catch {
+        // KV read failed -- fall through and try anyway.
+      }
+    }
+    toTry.push(n)
+  }
+  if (!toTry.length) return
+  const BATCH_SIZE = 40
+  for (let i = 0; i < toTry.length; i += BATCH_SIZE) {
+    const batch = toTry.slice(i, i + BATCH_SIZE)
+    try {
+      await fetch("https://api.17track.net/track/v2.4/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "17token": env.TRACK17_API_KEY },
+        body: JSON.stringify(batch.map((number) => ({ number, carrier }))),
+      })
+    } catch {
+      // Best-effort per batch.
+    }
+  }
+  if (env.ORDERS_KV) {
+    for (const n of toTry) {
+      try {
+        await env.ORDERS_KV.put(`tracking:register-attempted:${await numberKey(n)}:${carrier}`, "1", { expirationTtl: RETRY_AFTER_SECONDS })
+      } catch {
+        // Non-fatal.
+      }
+    }
+  }
+}
+
+// Drop-in replacements for the two functions above that also try every
+// known fallback carrier code, each debounced separately per (number,
+// carrier) pair so a number already resolved by plain auto-detect isn't
+// re-registered pointlessly. Safe and cheap to call for every number --
+// the fallback attempts only add real API/quota cost for the minority of
+// numbers plain auto-detect can't place at all.
+export async function registerTrack17NumberWithFallbacks(env: Track17Env, number: string): Promise<void> {
+  await registerTrack17Number(env, number)
+  const n = typeof number === "string" ? number.trim() : ""
+  if (!/^[A-Za-z0-9-]{5,100}$/.test(n)) return
+  for (const carrier of FALLBACK_CARRIER_CODES) await registerWithCarrier(env, [n], carrier)
+}
+
+export async function registerTrack17NumbersWithFallbacks(env: Track17Env, numbers: string[]): Promise<{ attempted: number }> {
+  const result = await registerTrack17Numbers(env, numbers)
+  const clean = Array.from(new Set(numbers.map((n) => (typeof n === "string" ? n.trim() : "")).filter((n) => /^[A-Za-z0-9-]{5,100}$/.test(n))))
+  for (const carrier of FALLBACK_CARRIER_CODES) await registerWithCarrier(env, clean, carrier)
+  return result
+}

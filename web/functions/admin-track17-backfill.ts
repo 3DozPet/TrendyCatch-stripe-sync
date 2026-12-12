@@ -16,7 +16,7 @@
 // once (e.g. after shipping a fresh batch) — it will mostly just re-confirm
 // numbers 17TRACK already has.
 import { hasValidSession } from './_lib/auth'
-import { registerTrack17Numbers } from './_lib/track17'
+import { registerTrack17NumbersWithFallbacks } from './_lib/track17'
 
 interface Env { ORDERS_KV?: KVNamespace; ORDERS_DB?: D1Database; TRACK17_API_KEY?: string }
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
@@ -30,6 +30,6 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     `SELECT DISTINCT tracking_number FROM orders WHERE tracking_number IS NOT NULL AND tracking_number != '' AND fulfillment_status = 'fulfilled'`
   ).all()
   const numbers = (rows.results || []).map((r: any) => r.tracking_number as string).filter(Boolean)
-  const { attempted } = await registerTrack17Numbers(env, numbers)
+  const { attempted } = await registerTrack17NumbersWithFallbacks(env, numbers)
   return reply({ ok: true, found: numbers.length, attempted })
 }
