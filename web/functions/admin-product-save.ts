@@ -20,7 +20,23 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
 const CURRENCIES = ['AU', 'NZ', 'US', 'CA', 'EU'] as const
-const CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'video', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo'])
+const CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'video', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo', 'barcode'])
+
+// A valid, scannable EAN-13 under GS1's 200-299 "restricted circulation /
+// internal use" prefix range -- not a registered retail GTIN (that needs an
+// actual purchased GS1 company prefix), but any barcode scanner reads it
+// fine, which is all a warehouse/fulfilment label needs. Mirrors the
+// client-side generator in admin.html's "Generate" button, as a fallback
+// for whenever a product is saved with no barcode at all (so every product
+// always ends up with one, not just the ones created through the modal).
+function generateBarcode(): string {
+  let body = '20'
+  for (let i = 0; i < 10; i++) body += Math.floor(Math.random() * 10)
+  let sum = 0
+  for (let i = 0; i < 12; i++) sum += Number(body[i]) * (i % 2 === 0 ? 1 : 3)
+  const check = (10 - (sum % 10)) % 10
+  return body + String(check)
+}
 
 function slugify(title: string): string {
   return title.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'product'
@@ -117,6 +133,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     }
   }
 
+  // Digits only -- a barcode is numeric whether it's one we generated or a
+  // real UPC/EAN the supplier gave. Anything shorter than 6 digits isn't a
+  // real barcode, so it's rejected rather than silently saved as one.
+  const barcodeDigits = typeof input.barcode === 'string' ? input.barcode.replace(/[^0-9]/g, '').slice(0, 14) : ''
+  if (barcodeDigits && barcodeDigits.length < 6) return reply({ error: 'Barcode looks too short -- leave it blank to auto-generate one instead.' }, 400)
+
   const hidden = input.hidden === true
 
   let seo: { title?: string; description?: string } | undefined
@@ -155,7 +177,20 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     }
   }
 
-  const product: Record<string, unknown> = { id, title, hook, images: cleanImages, variant, prices, ...extra }
+  // A blank barcode always gets one -- either the auto-generated fallback
+  // (new product, or an existing one that's never had one saved) or, when
+  // editing a product that already has one, whatever's already on file, so
+  // leaving the field untouched in the modal never silently reassigns it.
+  let barcode = barcodeDigits
+  if (!barcode && !isNew) {
+    const existingRow = await env.ORDERS_DB.prepare('SELECT data_json FROM products WHERE id = ?').bind(id).first()
+    if (existingRow) {
+      try { const existingProduct = JSON.parse((existingRow as any).data_json); if (typeof existingProduct.barcode === 'string' && existingProduct.barcode) barcode = existingProduct.barcode } catch {}
+    }
+  }
+  if (!barcode) barcode = generateBarcode()
+
+  const product: Record<string, unknown> = { id, title, hook, images: cleanImages, variant, prices, barcode, ...extra }
   if (video) product.video = video
   if (compareAt) product.compareAt = compareAt
   if (variants && variants.length) product.variants = variants
