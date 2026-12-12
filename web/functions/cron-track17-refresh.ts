@@ -74,18 +74,27 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   // retries every known carrier code for any number the plain auto-detect
   // lookup can't resolve -- the same carrier-ambiguity problem that stops
   // registration also stops a plain lookup from finding an already-
-  // registered number's milestones (confirmed directly on a real stuck
-  // order).
+  // registered number's status (confirmed directly on a real stuck order).
+  //
+  // Delivered detection: track_info.latest_status.status is 17TRACK's own
+  // computed top-level status ("Delivered" once it is), with
+  // track_info.latest_event carrying that status change's own timestamp --
+  // confirmed directly against the live API on 2026-12-12. This sweep used
+  // to look for track_info.time_metrics.milestone[].key_stage === 'Delivered',
+  // but that field doesn't exist in 17TRACK's real response at all, which
+  // means delivered_at was never being set by this path for ANY order, not
+  // just carrier-ambiguous ones -- the actual root cause of orders staying
+  // stuck showing "Shipped" long after they'd been delivered.
   const found = await lookupTrack17WithFallbacks(env, numbers)
   const deliveredAtByNumber = new Map<string, string>()
   const notFound: string[] = []
   for (const n of numbers) {
     const shipment = found.get(n)
     if (!shipment) { notFound.push(n); continue }
-    const milestones = shipment?.track_info?.time_metrics?.milestone
-    if (!Array.isArray(milestones)) continue
-    const delivered = milestones.find((m: any) => m?.key_stage === 'Delivered' && typeof m.time_utc === 'string' && !Number.isNaN(Date.parse(m.time_utc)))
-    if (delivered) deliveredAtByNumber.set(n, new Date(delivered.time_utc).toISOString())
+    if (shipment?.track_info?.latest_status?.status !== 'Delivered') continue
+    const time = shipment?.track_info?.latest_event?.time_utc || shipment?.track_info?.latest_event?.time_iso
+    if (typeof time !== 'string' || Number.isNaN(Date.parse(time))) continue
+    deliveredAtByNumber.set(n, new Date(time).toISOString())
   }
 
   if (notFound.length) await registerTrack17NumbersWithFallbacks(env, notFound)

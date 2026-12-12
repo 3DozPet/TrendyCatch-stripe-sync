@@ -5,6 +5,16 @@
 // up, and registerTrack17NumberWithFallbacks does the same for registration.
 // Between the two, this covers both the "never registered" bug and the
 // "registered but carrier-ambiguous so lookups still come back empty" one.
+//
+// Event parsing: confirmed directly against 17TRACK's live API on 2026-12-12
+// (via a one-off debug endpoint, since no test fixture was available) that
+// the real per-stage event history lives at
+// track_info.tracking.providers[].events[], each with a `stage` field
+// (Delivered, OutForDelivery, Arrival, AvailableForPickup, ...) -- NOT at
+// track_info.time_metrics.milestone[].key_stage, which this file used to
+// read and which doesn't exist in the actual response at all. That's why
+// every order, not just carrier-ambiguous ones, was showing "not available
+// yet" here even when 17TRACK's own dashboard had it marked Delivered.
 import { registerTrack17NumberWithFallbacks, lookupTrack17WithFallbacks } from "./_lib/track17";
 
 export async function onRequestPost({ request, env, waitUntil }) {
@@ -31,13 +41,17 @@ export async function onRequestPost({ request, env, waitUntil }) {
     }
     const labels={Arrival:"Received by courier",AvailableForPickup:"Available for pickup",OutForDelivery:"Out for delivery",Delivered:"Delivered"};
     const updates=[];
-    const milestones=shipment?.track_info?.time_metrics?.milestone;
-    if(Array.isArray(milestones)){
-      for(const m of milestones){
-        if(!Object.hasOwn(labels,m?.key_stage)) continue;
-        const time=m.time_utc||m.time_iso;
-        if(typeof time!=="string" || !/^\d{4}-\d{2}-\d{2}T/.test(time) || Number.isNaN(Date.parse(time))) continue;
-        if(!updates.some(x=>x.stage===m.key_stage)) updates.push({stage:m.key_stage,label:labels[m.key_stage],time:new Date(time).toISOString()});
+    const providers=shipment?.track_info?.tracking?.providers;
+    if(Array.isArray(providers)){
+      for(const p of providers){
+        const events=p?.events;
+        if(!Array.isArray(events)) continue;
+        for(const e of events){
+          if(!Object.hasOwn(labels,e?.stage)) continue;
+          const time=e.time_utc||e.time_iso;
+          if(typeof time!=="string" || !/^\d{4}-\d{2}-\d{2}T/.test(time) || Number.isNaN(Date.parse(time))) continue;
+          if(!updates.some(x=>x.stage===e.stage)) updates.push({stage:e.stage,label:labels[e.stage],time:new Date(time).toISOString()});
+        }
       }
     }
     updates.sort((a,b)=>Date.parse(b.time)-Date.parse(a.time));
