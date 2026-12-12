@@ -2802,6 +2802,11 @@ function printableAddressLines(raw) {
 // warehouse staff scan to confirm the right product(s) are going into that
 // parcel before it's sealed -- two different things scanned at two
 // different points in the packing process.
+//
+// No product name or variant text on the label -- on purpose, so a courier
+// or anyone else handling the parcel can't tell what's inside just by
+// reading it. Only the barcode (which means nothing without looking it up
+// in the dashboard) and the quantity, which doesn't reveal the product.
 function stickerItemBoxes(items) {
   return (items || []).map((item, i) => {
     const product = (item.product_id && dashboardProducts.find((p) => p.id === item.product_id)) || null;
@@ -2811,7 +2816,7 @@ function stickerItemBoxes(items) {
       ? `<svg id="${svgId}" data-barcode="${escapeHtml(barcode)}"></svg>`
       : '<div class="item-nobarcode">No barcode on file</div>';
     return `<div class="item-box">
-      <div class="item-line">${item.quantity || 1} × ${escapeHtml(item.title || 'Item')}${item.variant ? ' — ' + escapeHtml(item.variant) : ''}</div>
+      <div class="item-line">Qty ${item.quantity || 1}</div>
       ${inner}
     </div>`;
   }).join('');
