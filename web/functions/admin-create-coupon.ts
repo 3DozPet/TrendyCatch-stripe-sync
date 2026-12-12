@@ -1,15 +1,17 @@
 // POST /admin-create-coupon — lets the dashboard issue a one-off, customer-
 // specific discount code: either a percent off (with an optional dollar cap)
 // or a flat dollar amount off. Distinct from the automatic welcome coupon
-// (one per new subscriber, fixed 10%-off-first-$30, issued by /subscribe) —
+// (one per new subscriber, fixed 5%-off-first-$30, issued by /subscribe) —
 // this one is admin-initiated, any amount, any customer, any time.
 //
 // Stores straight into the same `coupon:<code>` KV shape /create-checkout
 // already reads, but with explicit discountType/value/maxDiscount fields on
 // the record. A coupon record with NO discountType (every code issued by
 // /subscribe before this endpoint existed) still falls back to the original
-// hardcoded 10%/$30 welcome-coupon math in create-checkout.ts — this never
-// touches or reinterprets those.
+// hardcoded 5%/$30 welcome-coupon math in create-checkout.ts — this never
+// touches or reinterprets those. (Admin-created coupons here also don't set
+// expiresAt, so the 30-day welcome-coupon expiry added in create-checkout.ts
+// doesn't apply to these — they're admin-controlled, not auto-expiring.)
 //
 // Code format: "TC-" + 8 chars, matching the longer half of create-checkout's
 // existing `/^(TC-[A-Z0-9]{8}|[A-Z0-9]{6})$/` validation (that pattern already
