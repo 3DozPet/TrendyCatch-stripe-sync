@@ -354,6 +354,14 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .product-thumb-preview { width:60px; height:60px; border-radius:8px; object-fit:cover; border:1px solid var(--border); background:var(--surface-2); margin-top:6px; }
 .product-draft-badge { display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); background:var(--surface-2); border:1px solid var(--border); border-radius:5px; padding:2px 6px; margin-left:8px; vertical-align:middle; }
 .product-draft-badge[hidden] { display:none; }
+.product-meta { display:flex; flex-direction:column; gap:3px; align-items:flex-end; flex:none; margin-right:4px; font-size:11px; }
+.product-barcode { font-family:ui-monospace, "SF Mono", Menlo, monospace; color:var(--muted); white-space:nowrap; }
+.product-barcode-none { color:var(--danger, #c0392b); font-family:inherit; }
+.product-stock { font-weight:600; white-space:nowrap; padding:1px 7px; border-radius:5px; }
+.product-stock-ok { color:var(--success, #1a9c63); background:rgba(26,156,99,.1); }
+.product-stock-low { color:#b8860b; background:rgba(184,134,11,.12); }
+.product-stock-out { color:var(--danger, #c0392b); background:rgba(192,57,43,.1); }
+.product-stock-unset { color:var(--muted); background:var(--surface-2); }
 .pm-head-actions { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .pm-head-actions .header-btn { font-size:12.5px; padding:6px 11px; }
 .pm-more-wrap { position:relative; }
@@ -1537,6 +1545,13 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
               <svg id="pmBarcodePreview" style="margin-top:10px;max-width:100%;"></svg>
               <p style="font-size:12px;color:var(--muted);margin:8px 0 0;">Generated codes are valid, scannable EAN-13s (prefix 20x, GS1's reserved internal-use range) &mdash; fine for your own warehouse/fulfilment labels, but not a registered retail GTIN, so don't use one to list on Amazon or another marketplace that checks real barcodes.</p>
             </div>
+            <div class="pm-card">
+              <h4>Stock</h4>
+              <div class="mo-field"><label for="pmStock">Quantity on hand</label><input id="pmStock" type="number" min="0" step="1" placeholder="e.g. 50"></div>
+              <p style="font-size:12px;color:var(--muted);margin:8px 0 0;">Leave blank if you're not tracking a count for this product. 10 or under shows as "Low stock" in the Products list so you know to reorder; 0 shows as "Out of stock".</p>
+              <div class="mo-field" style="margin-top:12px;"><label for="pmSku">SKU</label><input id="pmSku" type="text" maxlength="60" readonly style="background:var(--surface-2);color:var(--muted);"></div>
+              <p style="font-size:12px;color:var(--muted);margin:8px 0 0;">Generated automatically the first time this product is saved &mdash; you don't need to set it yourself.</p>
+            </div>
             <div class="pm-card" id="pmHandleCard" hidden>
               <h4>Product ID</h4>
               <div class="pm-handle" id="pmHandleText"></div>
@@ -1573,7 +1588,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
       <div class="pm-card">
         <h4>1. Columns</h4>
         <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">
-          <code>title</code> (required), <code>hook</code>, <code>price_au</code> (required), <code>price_nz</code>, <code>price_us</code>, <code>price_ca</code>, <code>price_eu</code>, <code>compare_au</code>, <code>compare_nz</code>, <code>compare_us</code>, <code>compare_ca</code>, <code>compare_eu</code>, <code>images</code> (separate multiple URLs with a <code>|</code>), <code>video</code>, <code>barcode</code>, <code>hidden</code> (yes/no). Column order doesn't matter, and names just need to roughly match &mdash; "Price", "AU $" and "price_au" all work.
+          <code>title</code> (required), <code>hook</code>, <code>price_au</code> (required), <code>price_nz</code>, <code>price_us</code>, <code>price_ca</code>, <code>price_eu</code>, <code>compare_au</code>, <code>compare_nz</code>, <code>compare_us</code>, <code>compare_ca</code>, <code>compare_eu</code>, <code>images</code> (separate multiple URLs with a <code>|</code>), <code>video</code>, <code>barcode</code>, <code>stock</code> (a quantity &mdash; leave blank to not track it), <code>hidden</code> (yes/no). Column order doesn't matter, and names just need to roughly match &mdash; "Price", "AU $" and "price_au" all work. Barcode and SKU are assigned automatically for any row that doesn't give one.
         </p>
         <button type="button" id="buDownloadTemplate" class="header-btn">Download CSV template</button>
       </div>
@@ -3925,10 +3940,24 @@ async function refreshProducts() {
       const img = (p.images && p.images[0]) ? `<img class="product-thumb" src="${escapeHtml(p.images[0])}" alt="" loading="lazy">` : '<div class="product-thumb placeholder">No photo</div>';
       const price = p.prices && p.prices.AU != null ? `$${Number(p.prices.AU).toFixed(2)}` : '—';
       const was = p.compareAt && p.compareAt.AU != null ? `<span class="was">$${Number(p.compareAt.AU).toFixed(2)}</span>` : '';
+      const barcodeBadge = p.barcode
+        ? `<span class="product-barcode">${escapeHtml(p.barcode)}</span>`
+        : '<span class="product-barcode product-barcode-none">No barcode</span>';
+      let stockBadge;
+      if (p.stock == null || p.stock === '') {
+        stockBadge = '<span class="product-stock product-stock-unset">Stock not set</span>';
+      } else {
+        const n = Number(p.stock);
+        stockBadge = !Number.isFinite(n) ? ''
+          : n <= 0 ? '<span class="product-stock product-stock-out">Out of stock</span>'
+          : n <= 10 ? `<span class="product-stock product-stock-low">Low stock (${n})</span>`
+          : `<span class="product-stock product-stock-ok">In stock (${n})</span>`;
+      }
       return `<div class="product-row" data-product-id="${escapeHtml(p.id || '')}">
         ${img}
         <div class="product-info"><div class="product-title">${escapeHtml(p.title || p.id || 'Untitled')}${p.hidden ? '<span class="product-draft-badge">Draft</span>' : ''}</div><div class="product-id">${escapeHtml(p.id || '')}</div></div>
         <div class="product-price">${was}${price}</div>
+        <div class="product-meta">${stockBadge}${barcodeBadge}</div>
         <div class="product-actions"><button type="button" class="header-btn product-edit-btn" data-product-id="${escapeHtml(p.id || '')}">Edit</button></div>
       </div>`;
     }).join('');
@@ -3943,7 +3972,7 @@ async function refreshProducts() {
 refreshProducts();
 
 // ---- Product add/edit modal ----
-const PRODUCT_CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'video', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo', 'barcode']);
+const PRODUCT_CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'video', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo', 'barcode', 'stock', 'sku']);
 
 // A valid, scannable EAN-13 under GS1's 200-299 "restricted circulation /
 // internal use" prefix range -- never a registered retail GTIN (there's no
@@ -4054,6 +4083,8 @@ function openProductModal(product) {
     document.getElementById('pmVideo').value = product.video || '';
     document.getElementById('pmBarcode').value = product.barcode || '';
     renderBarcodePreview('pmBarcodePreview', product.barcode || '');
+    document.getElementById('pmStock').value = product.stock != null ? product.stock : '';
+    document.getElementById('pmSku').value = product.sku || '(assigned on save)';
     pmClearVariantRows();
     (product.variants || []).forEach((v) => pmAddVariantRow(v));
     document.getElementById('pmHidden').checked = !!product.hidden;
@@ -4079,6 +4110,8 @@ function openProductModal(product) {
     document.getElementById('pmId').value = '';
     document.getElementById('pmBarcode').value = '';
     renderBarcodePreview('pmBarcodePreview', '');
+    document.getElementById('pmStock').value = '';
+    document.getElementById('pmSku').value = '(assigned on save)';
     pmClearVariantRows();
     document.getElementById('pmHandleCard').hidden = true;
     document.getElementById('pmViewLink').hidden = true;
@@ -4250,8 +4283,8 @@ document.getElementById('buClose').addEventListener('click', closeBulkUploadModa
 document.getElementById('bulkUploadModal').addEventListener('click', (e) => { if (e.target.id === 'bulkUploadModal') closeBulkUploadModal(); });
 
 document.getElementById('buDownloadTemplate').addEventListener('click', () => {
-  const header = 'title,hook,price_au,price_nz,price_us,price_ca,price_eu,compare_au,compare_nz,compare_us,compare_ca,compare_eu,images,video,barcode,hidden';
-  const example = '"Example Product","A short one-line tagline",24.95,,,,,,,,,,"https://example.com/photo1.jpg|https://example.com/photo2.jpg",,,no';
+  const header = 'title,hook,price_au,price_nz,price_us,price_ca,price_eu,compare_au,compare_nz,compare_us,compare_ca,compare_eu,images,video,barcode,stock,hidden';
+  const example = '"Example Product","A short one-line tagline",24.95,,,,,,,,,,"https://example.com/photo1.jpg|https://example.com/photo2.jpg",,,,no';
   const blob = new Blob([header + '\n' + example + '\n'], { type: 'text/csv' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -4297,6 +4330,7 @@ const BU_HEADER_ALIASES = {
   images: ['images', 'image', 'imageurls', 'imageurl', 'photo', 'photos'],
   video: ['video', 'videourl'],
   barcode: ['barcode', 'upc', 'ean', 'gtin'],
+  stock: ['stock', 'stockqty', 'quantity', 'qty', 'inventory', 'inventoryqty', 'stockquantity'],
   hidden: ['hidden', 'draft', 'status'],
 };
 function buNormalizeHeader(h) { return String(h || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
@@ -4329,11 +4363,13 @@ function buRowsToProducts(rows) {
     else if (isNaN(Number(priceAu)) || Number(priceAu) < 0) errors.push('AU price is not a valid number');
     const images = get('images').split(/[|;\n]+/).map((s) => s.trim()).filter(Boolean);
     const hiddenRaw = get('hidden').toLowerCase();
+    const stockRaw = get('stock');
+    if (stockRaw && (isNaN(Number(stockRaw)) || Number(stockRaw) < 0)) errors.push('Stock is not a valid number');
     out.push({
       title, hook: get('hook'),
       prices: { AU: priceAu, NZ: get('pricenz'), US: get('priceus'), CA: get('priceca'), EU: get('priceeu') },
       compareAt: { AU: get('compareau'), NZ: get('comparenz'), US: get('compareus'), CA: get('compareca'), EU: get('compareeu') },
-      images, video: get('video'), barcode: get('barcode'),
+      images, video: get('video'), barcode: get('barcode'), stock: stockRaw,
       hidden: ['true', 'yes', 'draft', '1'].includes(hiddenRaw),
       errors,
     });
@@ -4348,12 +4384,13 @@ function buRenderPreview() {
   const validCount = bulkUploadRows.filter((r) => !r.errors.length).length;
   const errorCount = bulkUploadRows.length - validCount;
   status.textContent = `${bulkUploadRows.length} row${bulkUploadRows.length === 1 ? '' : 's'} found — ${validCount} ready to upload${errorCount ? `, ${errorCount} with errors (will be skipped)` : ''}.`;
-  const th = '<tr style="background:var(--surface-2);text-align:left;"><th style="padding:6px 8px;">Title</th><th style="padding:6px 8px;">AU $</th><th style="padding:6px 8px;">Images</th><th style="padding:6px 8px;">Barcode</th><th style="padding:6px 8px;">Status</th></tr>';
+  const th = '<tr style="background:var(--surface-2);text-align:left;"><th style="padding:6px 8px;">Title</th><th style="padding:6px 8px;">AU $</th><th style="padding:6px 8px;">Images</th><th style="padding:6px 8px;">Barcode</th><th style="padding:6px 8px;">Stock</th><th style="padding:6px 8px;">Status</th></tr>';
   const body = bulkUploadRows.map((r) => `<tr style="border-top:1px solid var(--border-strong);${r.errors.length ? 'opacity:.6;' : ''}">
     <td style="padding:6px 8px;">${escapeHtml(r.title || '(no title)')}</td>
     <td style="padding:6px 8px;">${escapeHtml(r.prices.AU || '—')}</td>
     <td style="padding:6px 8px;">${r.images.length}</td>
     <td style="padding:6px 8px;">${escapeHtml(r.barcode || 'auto')}</td>
+    <td style="padding:6px 8px;">${escapeHtml(r.stock || '—')}</td>
     <td style="padding:6px 8px;color:${r.errors.length ? 'var(--danger, #c0392b)' : 'var(--success, #1a9c63)'};">${r.errors.length ? escapeHtml(r.errors.join('; ')) : 'Ready ✓'}</td>
   </tr>`).join('');
   table.innerHTML = th + body;
@@ -4363,6 +4400,7 @@ function buRowSaveBody(row) {
   return {
     title: row.title, hook: row.hook || '', variant: '', variants: [],
     images: row.images.join('\n'), video: row.video || '', barcode: row.barcode || '',
+    stock: row.stock || '',
     prices: row.prices, compareAt: row.compareAt, hidden: !!row.hidden,
     seo: {}, extraJson: '',
   };
@@ -4449,6 +4487,7 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
       images: document.getElementById('pmImages').value,
       video: document.getElementById('pmVideo').value,
       barcode: document.getElementById('pmBarcode').value,
+      stock: document.getElementById('pmStock').value,
       prices: readCurrencyFields('pmPrice'),
       compareAt: readCurrencyFields('pmCompare'),
       hidden: document.getElementById('pmHidden').checked,
