@@ -1,0 +1,25 @@
+name: Refresh 17TRACK shipment status
+
+# Cloudflare Pages Functions have no built-in cron trigger (that's a Workers
+# feature), so this is the scheduler for cron-track17-refresh.ts -- it just
+# curls that endpoint on a timer, the same pattern already used for
+# abandoned-cart reminders and the post-delivery follow-up email (see
+# abandoned-reminders.yml / delivery-followup.yml).
+#
+# Reuses the same repo secret as those workflows: TRENDLER_ABANDONED_REMINDER_KEY,
+# set to the exact value of the TRENDLER_AUTOMATION_KEY secret configured in
+# Cloudflare Pages for this project. Nothing new to add in GitHub.
+on:
+  schedule:
+    - cron: '26 */4 * * *' # every 4 hours, a few minutes past the hour
+  workflow_dispatch: {} # lets you trigger a run by hand from the Actions tab
+
+jobs:
+  refresh-tracking:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the 17TRACK refresh sweep endpoint
+        run: |
+          curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer ${{ secrets.TRENDLER_ABANDONED_REMINDER_KEY }}" \
+            https://trendycatch.us/cron-track17-refresh
