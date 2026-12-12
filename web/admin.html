@@ -919,13 +919,13 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 <div class="topbar"><span class="brandmark">T</span><strong>TrendyCatch</strong><span class="spacer"></span><a href="/" target="_blank" rel="noopener">View store ↗</a></div>
 <div class="shell"><nav class="side" aria-label="Dashboard navigation"><div>
 <a class="active" href="#home"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></span>Home</a>
+<a href="#trendler"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8l9 5v9M21 8l-9 5"/><path d="M7 13.5L17 7.5"/></svg></span>Trendler</a>
 <a href="#history"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/></svg></span>Orders</a>
 <a class="nav-sub" href="#drafts">Drafts</a>
 <a class="nav-sub" href="#shippinglabels">Shipping labels</a>
 <a class="nav-sub" href="#abandoned">Abandoned checkouts</a>
 <a href="#orders"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>Live alerts</a>
 <a href="#ordermap"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg></span>Order map</a>
-<a href="#trendler"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8l9 5v9M21 8l-9 5"/><path d="M7 13.5L17 7.5"/></svg></span>Trendler</a>
 <a href="#custpanel"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5"/></svg></span>Customers</a>
 <a href="#products"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>Products</a>
 <a href="#analytics"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M12 20V4M20 20v-7"/></svg></span>Analytics</a>
@@ -1172,11 +1172,24 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 </p>
 <div class="tq-stats" id="trendlerStats"></div>
 
+<div class="trendler-subnav" style="margin:18px 0 4px;">
+  <label for="trendlerView" style="font-weight:600;font-size:13.5px;">View
+    <select id="trendlerView" style="margin-left:8px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:13.5px;">
+      <option value="queue">Fulfilment queue</option>
+      <option value="links">Supplier links</option>
+      <option value="discover">Find new products</option>
+    </select>
+  </label>
+</div>
+
+<div id="trendlerViewQueue" class="trendler-view">
 <div class="section-heading" style="margin:22px 0 10px;"><div><h2>Fulfilment queue</h2><p>Unfulfilled orders, one card per order — each line item shows its mapped supplier link if one exists</p></div></div>
 <p id="trendlerQueueStatus" role="status">Loading…</p>
 <div id="trendlerQueueList"></div>
+</div>
 
-<div class="section-heading" style="margin:30px 0 10px;"><div><h2>Supplier links</h2><p>Map a product (and variant, if it has one) to the page you buy it from</p></div></div>
+<div id="trendlerViewLinks" class="trendler-view" hidden>
+<div class="section-heading" style="margin:22px 0 10px;"><div><h2>Supplier links</h2><p>Map a product (and variant, if it has one) to the page you buy it from</p></div></div>
 <form id="supplierMappingForm" class="history-form" style="max-width:1100px;">
   <div style="display:flex; align-items:flex-end; gap:10px;">
     <label>Product
@@ -1209,8 +1222,10 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 </form>
 <p id="smListStatus" role="status">Loading…</p>
 <div class="sm-card"><div id="smList"></div></div>
+</div>
 
-<div class="section-heading" style="margin:30px 0 10px;"><div><h2>Find new products</h2><p>A daily search turns up trending products with potential in AU/NZ/US/CA from AliExpress, Shein, Alibaba/1688 and other China-export suppliers (never EPROLO — too expensive). Review each candidate below before it goes live.</p></div></div>
+<div id="trendlerViewDiscover" class="trendler-view" hidden>
+<div class="section-heading" style="margin:22px 0 10px;"><div><h2>Find new products</h2><p>A daily search turns up trending products with potential in AU/NZ/US/CA from AliExpress, Shein, Alibaba/1688 and other China-export suppliers (never EPROLO — too expensive). Review each candidate below before it goes live.</p></div></div>
 <p class="tq-disclaimer">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>
   <span>Nothing here goes live on its own. Approving a card commits it straight to the site's product list (live within a minute or two); rejecting just discards it. Descriptions are written in English only and prices are targeted at $20–50 with at least 30% profit built in, same as the rest of the store's pricing rule.</span>
@@ -1247,6 +1262,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 <div class="section-heading" style="margin:22px 0 10px;"><div><h2>Waiting for review</h2><p>Newest first</p></div></div>
 <p id="discListStatus" role="status">Loading…</p>
 <div id="discList" style="display:flex; flex-direction:column; gap:12px;"></div>
+</div>
 </section>
 
 <section class="panel" id="custpanel">
@@ -4175,7 +4191,19 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !documen
 let trendlerProducts = []; // raw products.json, reused for the mapping form's dropdowns
 let trendlerProductsLoaded = false;
 
+// Switches which of the three Trendler sections (Fulfilment queue, Supplier
+// links, Find new products) is visible, so they read as separate windows
+// instead of one long stacked scroll. Each section keeps its own data/state
+// underneath — this only toggles [hidden], nothing is reloaded on switch.
+function setTrendlerView(view) {
+  const views = { queue: 'trendlerViewQueue', links: 'trendlerViewLinks', discover: 'trendlerViewDiscover' };
+  for (const [key, id] of Object.entries(views)) {
+    document.getElementById(id).hidden = key !== view;
+  }
+}
+
 function initTrendlerPanel() {
+  document.getElementById('trendlerView').addEventListener('change', (e) => setTrendlerView(e.target.value));
   document.getElementById('trendlerRefresh').addEventListener('click', () => {
     loadTrendlerQueue();
     loadSupplierMappings();
