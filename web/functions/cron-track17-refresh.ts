@@ -83,9 +83,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         headers: { 'Content-Type': 'application/json', '17token': env.TRACK17_API_KEY },
         body: JSON.stringify(batch.map((number) => ({ number }))),
       })
-      if (!response.ok) continue
+      if (!response.ok) { for (const n of batch) notFound.push(n); continue }
       const data: any = await response.json()
-      if (data.code !== 0) continue
+      if (data.code !== 0) { for (const n of batch) notFound.push(n); continue }
       const accepted = Array.isArray(data.data?.accepted) ? data.data.accepted : []
       const acceptedNumbers = new Set<string>()
       for (const s of accepted) {
@@ -102,7 +102,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       // viewed yet, so it never hit the lazy register path).
       for (const n of batch) if (!acceptedNumbers.has(n)) notFound.push(n)
     } catch {
-      // Best-effort per batch -- keep going with the rest.
+      // Best-effort per batch -- still try to register these numbers (the
+      // most common reason a lookup errors here is that 17TRACK has no
+      // record of the number at all, e.g. couldn't auto-detect a carrier
+      // for it), then keep going with the rest.
+      for (const n of batch) notFound.push(n)
     }
   }
 
