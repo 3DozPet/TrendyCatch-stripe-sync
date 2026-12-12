@@ -834,6 +834,21 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 .od-badge.st-return_received { background:var(--warn-soft); color:var(--warn); border-color:rgba(180,112,10,.25); }
 .od-badge.st-refunded { background:#f1ecfe; color:#7c3aed; border-color:rgba(124,58,237,.25); }
 .od-badge.st-cancelled { background:#fdeceb; color:#c0392b; border-color:rgba(192,57,43,.25); }
+.od-badge.risk-elevated { background:var(--warn-soft); color:var(--warn); border-color:rgba(180,112,10,.25); }
+.od-badge.risk-highest { background:#fdeceb; color:#c0392b; border-color:rgba(192,57,43,.25); }
+/* Small red "something happened here since you last looked" dot — on the
+   order row's summary line, and reused nowhere else. */
+.od-activity-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#e0392b; margin-left:6px; flex:none; box-shadow:0 0 0 2px rgba(224,57,43,.15); }
+/* Timeline — merged order_events + email thread, newest first. */
+.od-timeline { display:flex; flex-direction:column; gap:10px; }
+.od-timeline-row { padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); }
+.od-timeline-row p { margin:4px 0 0; font-size:13.5px; line-height:1.45; }
+.od-timeline-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+.od-timeline-head strong { font-size:13.5px; }
+.od-timeline-out { border-left:3px solid #2563eb; }
+.od-timeline-in { border-left:3px solid #1a9c63; }
+.od-timeline-event { border-left:3px solid var(--border-strong); }
+.od-timeline-risk { border-left:3px solid #c0392b; background:#fdeceb; }
 .od-section { margin-bottom:18px; }
 .od-section h4 { margin:0 0 8px; font-size:12px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; color:var(--muted); }
 .od-track-box { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:14px 16px; font-size:13.5px; color:var(--muted); }
@@ -2822,6 +2837,28 @@ function lifecycleBadgeInfo(order) {
   return { label: 'Unfulfilled', cls: 'st-unfulfilled' };
 }
 function statusBadgeEl(info) { const b = orderElement('span', info.label, 'od-badge'); b.classList.add('od-badge-lifecycle'); if (info.cls) b.classList.add(info.cls); return b; }
+// Stripe's own fraud read on the charge (captured once at sync time — see
+// stripe-orders.ts). "normal" is the overwhelming majority of orders and
+// isn't worth a badge; only elevated/highest show anything.
+function riskBadgeInfo(order) {
+  const level = (order.stripe_risk_level || '').toLowerCase();
+  if (level === 'highest') return { label: `⚠ High fraud risk (Stripe)${order.stripe_risk_score != null ? ' · ' + order.stripe_risk_score : ''}`, cls: 'risk-highest' };
+  if (level === 'elevated') return { label: `⚠ Elevated fraud risk (Stripe)${order.stripe_risk_score != null ? ' · ' + order.stripe_risk_score : ''}`, cls: 'risk-elevated' };
+  return null;
+}
+// Has anything happened on this order (a status change, a sent/received
+// email, a fraud flag — anything logged to order_events) since it was last
+// opened here? Drives the small red "new activity" dot on the order row.
+function hasNewActivity(order) {
+  if (!order.last_event_at) return false;
+  if (!order.admin_last_viewed_at) return true;
+  return Date.parse(order.last_event_at) > Date.parse(order.admin_last_viewed_at);
+}
+function activityDotEl(title) {
+  const dot = orderElement('span', null, 'od-activity-dot');
+  dot.title = title || 'New activity on this order';
+  return dot;
+}
 // Updates the lifecycle badge on every inline card showing this order
 // (Order history list, and the same order nested inside Customers) after a
 // status change made from the order detail modal — without refetching or
@@ -2884,6 +2921,9 @@ function buildOrderEntry(order, items, opts) {
   const summaryText = orderElement('span', `${order.customer_name || 'Customer'} · ${order.currency} ${total.toFixed(2)}`, 'summary-text');
   summary.append(summaryText, statusBadgeEl(lifecycleBadgeInfo(order)));
   if (order.archived_at) { const archivedBadge = orderElement('span', 'Archived', 'od-badge'); archivedBadge.style.background = 'var(--muted-soft)'; summary.append(archivedBadge); }
+  const riskInfo = riskBadgeInfo(order);
+  if (riskInfo) summary.append(statusBadgeEl(riskInfo));
+  if (hasNewActivity(order)) summary.append(activityDotEl());
   const viewDetailsBtn = orderElement('button','View details ↗'); viewDetailsBtn.type='button'; viewDetailsBtn.className='header-btn'; viewDetailsBtn.style.flex='none';
   viewDetailsBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openOrderDetailModal(order, items); });
   summary.append(viewDetailsBtn);
@@ -2966,7 +3006,17 @@ function openOrderDetailModal(order, items) {
   // Badges
   const badges = orderElement('div', null, 'od-badges');
   badges.append(statusBadgeEl(paymentBadgeInfo(order)), statusBadgeEl(lifecycleBadgeInfo(order)));
+  const riskBadge = riskBadgeInfo(order);
+  if (riskBadge) badges.append(statusBadgeEl(riskBadge));
   body.append(badges);
+
+  // Opening this page is what clears its "new activity" dot on the order
+  // row. Best-effort and silent — a failed ping just means the dot shows a
+  // little longer, never worth bothering the user about.
+  order.admin_last_viewed_at = new Date().toISOString();
+  fetch('/admin-order-status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id, viewed: true }) })
+    .then(() => { document.querySelectorAll(`[data-order-id="${CSS.escape(order.id)}"] .od-activity-dot`).forEach((el) => el.remove()); })
+    .catch(() => {});
 
   // Customer & shipping — Shopify shows this as a card beside the order,
   // not inline in the main content, so it goes in the sidebar here too.
@@ -3298,9 +3348,95 @@ function openOrderDetailModal(order, items) {
   actionsRow.append(archiveBtn);
   lifecycleSection.append(actionsRow);
 
+  // Timeline — every order_events row (status changes, coupons, Stripe
+  // fraud flags, sent confirmation/shipped emails) merged with the
+  // customer's email thread (sent + received), newest first. Loaded after
+  // everything else above so the rest of the page is usable immediately —
+  // this is the one part of the page that waits on an extra request.
+  const timelineSection = odSection(body, 'Timeline');
+  loadOrderTimeline(timelineSection, order.id);
+
   if (location.hash !== '#orderdetail') history.pushState(null, '', '#orderdetail');
   showPanel('orderdetail');
   document.querySelector('.content').scrollTo({ top: 0 });
+}
+// Builds the Timeline section's content: order_events + the customer's
+// email thread, merged and sorted server-side by /admin-order-comms,
+// rendered here newest first (same convention as Shopify's own order
+// timeline).
+async function loadOrderTimeline(section, orderId) {
+  const status = orderElement('p', 'Loading…', 'meta');
+  section.append(status);
+  let data;
+  try {
+    const r = await fetch(`/admin-order-comms?orderId=${encodeURIComponent(orderId)}`);
+    if (reloadIfUnauthorized(r.status)) return;
+    data = await r.json();
+    if (!r.ok) throw new Error(data.error || 'Unable to load timeline');
+  } catch (err) {
+    status.textContent = err.message || 'Unable to load timeline';
+    return;
+  }
+  status.remove();
+  const entries = Array.isArray(data.entries) ? data.entries.slice().reverse() : [];
+  if (!entries.length) {
+    section.append(orderElement('p', 'Nothing logged for this order yet.', 'meta'));
+    return;
+  }
+  const list = orderElement('div', null, 'od-timeline');
+  for (const entry of entries) list.append(timelineEntryEl(entry));
+  section.append(list);
+  if (data.emailError) {
+    const note = orderElement('p', `Couldn't load this customer's email thread: ${data.emailError}`, 'meta');
+    note.style.marginTop = '8px';
+    section.append(note);
+  }
+}
+function timelineEntryEl(entry) {
+  const row = orderElement('div', null, 'od-timeline-row');
+  if (entry.kind === 'email') {
+    const dirLabel = entry.direction === 'out' ? '→ Sent' : '← Received';
+    row.classList.add(entry.direction === 'out' ? 'od-timeline-out' : 'od-timeline-in');
+    const head = orderElement('div', null, 'od-timeline-head');
+    head.append(orderElement('strong', `${dirLabel}${entry.subject ? ': ' + entry.subject : ''}`), orderElement('span', timeAgo(entry.createdAt), 'meta'));
+    row.append(head);
+    if (entry.direction === 'in') row.append(orderElement('p', `From ${entry.from || 'customer'}`, 'meta'));
+    if (entry.text) {
+      const snippet = String(entry.text).trim().slice(0, 300);
+      row.append(orderElement('p', snippet + (entry.text.length > 300 ? '…' : '')));
+    }
+    if (entry.attachments) row.append(orderElement('p', `${entry.attachments} attachment${entry.attachments === 1 ? '' : 's'}`, 'meta'));
+    return row;
+  }
+  row.classList.add('od-timeline-event');
+  if (entry.eventType === 'stripe_risk_flag') row.classList.add('od-timeline-risk');
+  const head = orderElement('div', null, 'od-timeline-head');
+  head.append(orderElement('strong', entry.label || entry.eventType), orderElement('span', timeAgo(entry.createdAt), 'meta'));
+  row.append(head);
+  const detailText = describeTimelineDetail(entry.eventType, entry.detail);
+  if (detailText) row.append(orderElement('p', detailText, 'meta'));
+  return row;
+}
+// Plain-language version of each event_type's detail_json, so the timeline
+// reads like a sentence rather than showing raw field names.
+function describeTimelineDetail(eventType, detail) {
+  detail = detail || {};
+  if (eventType === 'stripe_risk_flag') {
+    return `Risk level: ${detail.riskLevel || 'unknown'}${detail.riskScore != null ? ` (score ${detail.riskScore})` : ''}${detail.message ? ' — ' + detail.message : ''}`;
+  }
+  if (eventType === 'manual_fulfillment_update') {
+    const parts = [`status → ${detail.status || '?'}`];
+    if (detail.trackingNumber) parts.push(`tracking ${detail.trackingNumber}`);
+    return parts.join(' · ');
+  }
+  if (eventType === 'order_status_update') {
+    const parts = [];
+    if ('delivered' in detail) parts.push(detail.delivered ? 'marked delivered' : 'delivered flag cleared');
+    if ('returnStatus' in detail) parts.push(`return → ${detail.returnStatus || 'none'}`);
+    if ('archived' in detail) parts.push(detail.archived ? 'archived' : 'unarchived');
+    return parts.join(' · ');
+  }
+  return '';
 }
 let odReturnPanel = 'history';
 document.getElementById('odBack').addEventListener('click', (e) => {

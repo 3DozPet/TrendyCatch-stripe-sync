@@ -17,12 +17,34 @@ export async function recordOrderHistory(db: D1Database, session: any): Promise<
   const shipping = session.collected_information?.shipping_details ?? session.shipping_details ?? null
   const created = new Date((session.created ?? Date.now() / 1000) * 1000).toISOString()
   const now = new Date().toISOString()
-  const stmts = [db.prepare(`INSERT OR IGNORE INTO orders (id, stripe_session_id, created_at, customer_name, customer_email, customer_phone, shipping_name, shipping_address_json, billing_address_json, currency, total_minor, payment_status, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
+  // Stripe's own fraud read on the charge, present when the session is
+  // fetched with `expand[]=payment_intent.latest_charge` (both the live
+  // webhook and the backfill path do this now). risk_level ("normal" /
+  // "elevated" / "highest") is on every account; risk_score (0-100) only on
+  // accounts with Radar for Fraud Teams, so it's commonly null.
+  const outcome = session.payment_intent?.latest_charge?.outcome ?? null
+  const riskLevel = typeof outcome?.risk_level === 'string' ? outcome.risk_level : null
+  const riskScore = typeof outcome?.risk_score === 'number' ? outcome.risk_score : null
+  const outcomeMessage = typeof outcome?.seller_message === 'string' ? outcome.seller_message : null
+  // recordOrderHistory is called repeatedly for the same session (webhook
+  // retries, re-running the backfill) and relies on INSERT OR IGNORE to
+  // stay safe — but order_events has no such unique key, so without this
+  // check a retry would log the same risk flag again on every rerun.
+  const alreadyExists = Boolean(await db.prepare(`SELECT id FROM orders WHERE id = ?`).bind(session.id).first())
+  const stmts = [db.prepare(`INSERT OR IGNORE INTO orders (id, stripe_session_id, created_at, customer_name, customer_email, customer_phone, shipping_name, shipping_address_json, billing_address_json, currency, total_minor, payment_status, updated_at, stripe_risk_level, stripe_risk_score, stripe_outcome_message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(
     session.id, session.id, created, customer.name ?? null, customer.email ?? null, customer.phone ?? null,
     shipping?.name ?? null, shipping?.address ? JSON.stringify(shipping.address) : null,
     customer.address ? JSON.stringify(customer.address) : null, String(session.currency ?? '').toUpperCase(),
-    session.amount_total ?? 0, session.payment_status, now,
+    session.amount_total ?? 0, session.payment_status, now, riskLevel, riskScore, outcomeMessage,
   )]
+  // Flag it in the order's own timeline too, so an elevated/highest-risk
+  // charge is visible without having to go looking for it — "normal" is the
+  // overwhelming majority of orders and isn't worth a timeline line.
+  if (!alreadyExists && riskLevel && riskLevel !== 'normal') {
+    stmts.push(db.prepare(`INSERT INTO order_events (order_id, event_type, created_at, detail_json) VALUES (?, 'stripe_risk_flag', ?, ?)`).bind(
+      session.id, created, JSON.stringify({ riskLevel, riskScore, message: outcomeMessage }),
+    ))
+  }
   for (const item of session.line_items.data) {
     if (typeof item.id !== 'string') throw new Error('Missing Stripe line item ID')
     const product = typeof item.price?.product === 'object' ? item.price.product : null
@@ -92,6 +114,10 @@ export async function fetchFullCheckoutSession(secretKey: string, sessionId: str
   const params = new URLSearchParams()
   params.append('expand[]', 'line_items.data.price.product')
   params.append('expand[]', 'customer_details')
+  // Two-level expand (payment_intent -> its latest_charge) to read the
+  // charge's fraud outcome below — fine on a single-resource GET; the
+  // nested-expand caveat above only applies to the LIST endpoint.
+  params.append('expand[]', 'payment_intent.latest_charge')
   const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${sessionId}?${params.toString()}`, {
     headers: { Authorization: `Bearer ${secretKey}` },
   })
