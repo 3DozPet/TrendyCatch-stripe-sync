@@ -214,8 +214,21 @@ async function gettrackinfoRaw(env: Track17Env, numbers: string[], carrier?: num
   return out
 }
 
-function hasMilestones(shipment: any): boolean {
-  return Array.isArray(shipment?.track_info?.time_metrics?.milestone) && shipment.track_info.time_metrics.milestone.length > 0
+// NOTE: 17TRACK's real gettrackinfo response has no `time_metrics.milestone`
+// field at all -- confirmed directly against the live API on 2026-12-12 (a
+// dashboard-confirmed Delivered order's own gettrackinfo response showed
+// `time_metrics` with only day-count fields, no `milestone`). The actual
+// per-stage event history lives at track_info.tracking.providers[].events[],
+// each with a `stage` (Delivered, OutForDelivery, Arrival, ...), not
+// `key_stage`. See track-order.js and cron-track17-refresh.ts for where
+// that's parsed; this just needs to know whether a shipment has anything
+// real to show yet.
+function hasRealStatus(shipment: any): boolean {
+  const status = shipment?.track_info?.latest_status?.status
+  if (typeof status === "string" && status && status !== "NotFound") return true
+  const providers = shipment?.track_info?.tracking?.providers
+  if (!Array.isArray(providers)) return false
+  return providers.some((p: any) => Array.isArray(p?.events) && p.events.length > 0)
 }
 
 // Looks up every number's live status. For any number that comes back with
@@ -231,7 +244,7 @@ export async function lookupTrack17WithFallbacks(env: Track17Env, numbers: strin
   const plain = await gettrackinfoRaw(env, clean)
   let unresolved = clean.filter((n) => {
     const match = plain.find((s) => typeof s?.number === "string" && s.number.toUpperCase() === n.toUpperCase())
-    if (match && hasMilestones(match)) { result.set(n.toUpperCase(), match); return false }
+    if (match && hasRealStatus(match)) { result.set(n.toUpperCase(), match); return false }
     return true
   })
   for (const carrier of FALLBACK_CARRIER_CODES) {
@@ -239,7 +252,7 @@ export async function lookupTrack17WithFallbacks(env: Track17Env, numbers: strin
     const withCarrier = await gettrackinfoRaw(env, unresolved, carrier)
     unresolved = unresolved.filter((n) => {
       const match = withCarrier.find((s) => typeof s?.number === "string" && s.number.toUpperCase() === n.toUpperCase())
-      if (match && hasMilestones(match)) { result.set(n.toUpperCase(), match); return false }
+      if (match && hasRealStatus(match)) { result.set(n.toUpperCase(), match); return false }
       return true
     })
   }
