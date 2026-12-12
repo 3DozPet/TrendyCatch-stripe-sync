@@ -1261,7 +1261,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 </section>
 
 <section class="panel" id="products">
-  <div class="section-heading" style="margin-top:0;"><div><h2>Products</h2><p>Catalog currently listed on the store &mdash; add, edit or remove a product here, no GitHub needed</p></div><div style="display:flex;gap:8px;align-items:center;"><span id="productsBarcodeStatus" style="font-size:12.5px;color:var(--muted);"></span><button id="productsGenerateBarcodes" type="button" class="header-btn">Generate missing barcodes</button><button id="productsAdd" type="button" class="header-btn">Add product</button></div></div>
+  <div class="section-heading" style="margin-top:0;"><div><h2>Products</h2><p>Catalog currently listed on the store &mdash; add, edit or remove a product here, no GitHub needed</p></div><div style="display:flex;gap:8px;align-items:center;"><span id="productsBarcodeStatus" style="font-size:12.5px;color:var(--muted);"></span><button id="productsGenerateBarcodes" type="button" class="header-btn">Generate missing barcodes</button><button id="productsBulkUploadBtn" type="button" class="header-btn">Bulk upload</button><button id="productsAdd" type="button" class="header-btn">Add product</button></div></div>
   <div style="max-width:720px;margin:0 auto;" id="productsList"></div>
 </section>
 
@@ -1563,10 +1563,53 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   </div>
 </div>
 
+<div class="modal-overlay" id="bulkUploadModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <div><h3>Bulk upload products</h3><p>From a CSV, an Excel file, or a public Google Sheet &mdash; nothing is saved until you review and confirm</p></div>
+      <button class="modal-close" type="button" id="buClose" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="pm-card">
+        <h4>1. Columns</h4>
+        <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">
+          <code>title</code> (required), <code>hook</code>, <code>price_au</code> (required), <code>price_nz</code>, <code>price_us</code>, <code>price_ca</code>, <code>price_eu</code>, <code>compare_au</code>, <code>compare_nz</code>, <code>compare_us</code>, <code>compare_ca</code>, <code>compare_eu</code>, <code>images</code> (separate multiple URLs with a <code>|</code>), <code>video</code>, <code>barcode</code>, <code>hidden</code> (yes/no). Column order doesn't matter, and names just need to roughly match &mdash; "Price", "AU $" and "price_au" all work.
+        </p>
+        <button type="button" id="buDownloadTemplate" class="header-btn">Download CSV template</button>
+      </div>
+      <div class="pm-card">
+        <h4>2. Upload a file</h4>
+        <input type="file" id="buFile" accept=".csv,.xlsx,.xls">
+        <p style="font-size:12.5px;color:var(--muted);margin:8px 0 0;">Supported: .csv, .xlsx, .xls</p>
+      </div>
+      <div class="pm-card">
+        <h4>Or load from a Google Sheet</h4>
+        <div class="mo-field"><label for="buSheetLink">Sheet link</label><input id="buSheetLink" type="text" placeholder="https://docs.google.com/spreadsheets/d/..."></div>
+        <p style="font-size:12.5px;color:var(--muted);margin:6px 0 10px;">The sheet needs to be shared as "Anyone with the link can view" &mdash; we read it as a plain CSV export, no Google sign-in involved. If it won't load (private sheet, or Google blocks the request), use File &gt; Download &gt; .csv and upload that file above instead.</p>
+        <button type="button" id="buFetchSheet" class="header-btn">Load from Sheet</button>
+      </div>
+      <div id="buPreviewSection" hidden>
+        <div class="pm-card">
+          <h4>3. Review before uploading</h4>
+          <div id="buPreviewStatus" style="font-size:13px;margin-bottom:10px;"></div>
+          <div style="max-height:320px;overflow:auto;border:1px solid var(--border-strong);border-radius:8px;">
+            <table id="buPreviewTable" style="width:100%;border-collapse:collapse;font-size:12.5px;"></table>
+          </div>
+          <div class="mo-actions" style="margin-top:14px;">
+            <button type="button" id="buSubmit">Upload valid rows</button>
+            <span id="buSubmitStatus" role="status"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <button class="enable-sound" id="soundBtn">🔇 Enable order sound</button>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://unpkg.com/jsbarcode@3.11.6/dist/JsBarcode.all.min.js" crossorigin=""></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" crossorigin=""></script>
 <script src="/track-widget.js"></script>
 <script>
 let soundEnabled = false;
@@ -4187,6 +4230,208 @@ document.getElementById('productsGenerateBarcodes').addEventListener('click', as
   btn.disabled = false;
   status.textContent = failed ? `Done — ${done - failed} updated, ${failed} failed.` : `Done — ${done} product${done === 1 ? '' : 's'} given a barcode.`;
   await refreshProducts();
+});
+
+// ---- Bulk upload products (CSV / Excel / public Google Sheet) ----
+let bulkUploadRows = [];
+
+function openBulkUploadModal() {
+  document.getElementById('buFile').value = '';
+  document.getElementById('buSheetLink').value = '';
+  document.getElementById('buPreviewSection').hidden = true;
+  document.getElementById('buPreviewStatus').textContent = '';
+  document.getElementById('buSubmitStatus').textContent = '';
+  bulkUploadRows = [];
+  document.getElementById('bulkUploadModal').hidden = false;
+}
+function closeBulkUploadModal() { document.getElementById('bulkUploadModal').hidden = true; }
+document.getElementById('productsBulkUploadBtn').addEventListener('click', openBulkUploadModal);
+document.getElementById('buClose').addEventListener('click', closeBulkUploadModal);
+document.getElementById('bulkUploadModal').addEventListener('click', (e) => { if (e.target.id === 'bulkUploadModal') closeBulkUploadModal(); });
+
+document.getElementById('buDownloadTemplate').addEventListener('click', () => {
+  const header = 'title,hook,price_au,price_nz,price_us,price_ca,price_eu,compare_au,compare_nz,compare_us,compare_ca,compare_eu,images,video,barcode,hidden';
+  const example = '"Example Product","A short one-line tagline",24.95,,,,,,,,,,"https://example.com/photo1.jpg|https://example.com/photo2.jpg",,,no';
+  const blob = new Blob([header + '\n' + example + '\n'], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'product-bulk-upload-template.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+
+// Minimal RFC4180-ish CSV parser: handles quoted fields, embedded commas,
+// escaped quotes ("" inside a quoted field) and both \n and \r\n line endings.
+function parseCsv(text) {
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else { inQuotes = false; } }
+      else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = '';
+    } else field += c;
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows.filter((r) => r.some((c) => String(c).trim() !== ''));
+}
+
+const BU_HEADER_ALIASES = {
+  title: ['title', 'name', 'product', 'producttitle'],
+  hook: ['hook', 'tagline', 'shortdescription', 'shorttagline', 'description'],
+  priceau: ['priceau', 'price', 'au', 'aus', 'ausprice', 'aud'],
+  pricenz: ['pricenz', 'nz', 'nzd'],
+  priceus: ['priceus', 'us', 'usd'],
+  priceca: ['priceca', 'ca', 'cad'],
+  priceeu: ['priceeu', 'eu', 'eur'],
+  compareau: ['compareau', 'compareatau', 'compareat', 'compare', 'comparesprice'],
+  comparenz: ['comparenz', 'compareatnz'],
+  compareus: ['compareus', 'compareatus'],
+  compareca: ['compareca', 'compareatca'],
+  compareeu: ['compareeu', 'compareateu'],
+  images: ['images', 'image', 'imageurls', 'imageurl', 'photo', 'photos'],
+  video: ['video', 'videourl'],
+  barcode: ['barcode', 'upc', 'ean', 'gtin'],
+  hidden: ['hidden', 'draft', 'status'],
+};
+function buNormalizeHeader(h) { return String(h || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function buBuildHeaderIndex(headerRow) {
+  const normalized = headerRow.map(buNormalizeHeader);
+  const idx = {};
+  for (const [key, aliases] of Object.entries(BU_HEADER_ALIASES)) {
+    for (const alias of aliases) {
+      const i = normalized.indexOf(alias);
+      if (i !== -1) { idx[key] = i; break; }
+    }
+  }
+  return idx;
+}
+// Turns parsed spreadsheet rows (array-of-arrays, header row first) into
+// product-shaped objects ready for the preview table and for upload --
+// doesn't touch the server at all, so a bad file costs nothing to try.
+function buRowsToProducts(rows) {
+  if (!rows.length) return [];
+  const idx = buBuildHeaderIndex(rows[0]);
+  const out = [];
+  for (let r = 1; r < rows.length; r++) {
+    const cells = rows[r];
+    const get = (key) => (idx[key] != null ? String(cells[idx[key]] ?? '').trim() : '');
+    const title = get('title');
+    const priceAu = get('priceau');
+    const errors = [];
+    if (!title) errors.push('Missing title');
+    if (!priceAu) errors.push('Missing AU price');
+    else if (isNaN(Number(priceAu)) || Number(priceAu) < 0) errors.push('AU price is not a valid number');
+    const images = get('images').split(/[|;\n]+/).map((s) => s.trim()).filter(Boolean);
+    const hiddenRaw = get('hidden').toLowerCase();
+    out.push({
+      title, hook: get('hook'),
+      prices: { AU: priceAu, NZ: get('pricenz'), US: get('priceus'), CA: get('priceca'), EU: get('priceeu') },
+      compareAt: { AU: get('compareau'), NZ: get('comparenz'), US: get('compareus'), CA: get('compareca'), EU: get('compareeu') },
+      images, video: get('video'), barcode: get('barcode'),
+      hidden: ['true', 'yes', 'draft', '1'].includes(hiddenRaw),
+      errors,
+    });
+  }
+  return out;
+}
+function buRenderPreview() {
+  const section = document.getElementById('buPreviewSection');
+  const status = document.getElementById('buPreviewStatus');
+  const table = document.getElementById('buPreviewTable');
+  section.hidden = false;
+  const validCount = bulkUploadRows.filter((r) => !r.errors.length).length;
+  const errorCount = bulkUploadRows.length - validCount;
+  status.textContent = `${bulkUploadRows.length} row${bulkUploadRows.length === 1 ? '' : 's'} found — ${validCount} ready to upload${errorCount ? `, ${errorCount} with errors (will be skipped)` : ''}.`;
+  const th = '<tr style="background:var(--surface-2);text-align:left;"><th style="padding:6px 8px;">Title</th><th style="padding:6px 8px;">AU $</th><th style="padding:6px 8px;">Images</th><th style="padding:6px 8px;">Barcode</th><th style="padding:6px 8px;">Status</th></tr>';
+  const body = bulkUploadRows.map((r) => `<tr style="border-top:1px solid var(--border-strong);${r.errors.length ? 'opacity:.6;' : ''}">
+    <td style="padding:6px 8px;">${escapeHtml(r.title || '(no title)')}</td>
+    <td style="padding:6px 8px;">${escapeHtml(r.prices.AU || '—')}</td>
+    <td style="padding:6px 8px;">${r.images.length}</td>
+    <td style="padding:6px 8px;">${escapeHtml(r.barcode || 'auto')}</td>
+    <td style="padding:6px 8px;color:${r.errors.length ? 'var(--danger, #c0392b)' : 'var(--success, #1a9c63)'};">${r.errors.length ? escapeHtml(r.errors.join('; ')) : 'Ready ✓'}</td>
+  </tr>`).join('');
+  table.innerHTML = th + body;
+  document.getElementById('buSubmit').disabled = validCount === 0;
+}
+function buRowSaveBody(row) {
+  return {
+    title: row.title, hook: row.hook || '', variant: '', variants: [],
+    images: row.images.join('\n'), video: row.video || '', barcode: row.barcode || '',
+    prices: row.prices, compareAt: row.compareAt, hidden: !!row.hidden,
+    seo: {}, extraJson: '',
+  };
+}
+async function buReadFileAsRows(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (ext === 'csv') return parseCsv(await file.text());
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: 'array' });
+  const sheet = wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(sheet, { header: 1, raw: false, defval: '' });
+}
+document.getElementById('buFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const status = document.getElementById('buPreviewStatus');
+  try {
+    const rows = await buReadFileAsRows(file);
+    bulkUploadRows = buRowsToProducts(rows);
+    buRenderPreview();
+  } catch (err) {
+    document.getElementById('buPreviewSection').hidden = false;
+    status.textContent = `Could not read that file: ${err.message || 'unknown error'}`;
+  }
+});
+function buGoogleSheetCsvUrl(link) {
+  const m = String(link || '').match(/\/d\/([a-zA-Z0-9-_]+)/);
+  if (!m) return null;
+  const gidMatch = link.match(/[#&]gid=([0-9]+)/);
+  return `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv&gid=${gidMatch ? gidMatch[1] : '0'}`;
+}
+document.getElementById('buFetchSheet').addEventListener('click', async () => {
+  const link = document.getElementById('buSheetLink').value.trim();
+  const status = document.getElementById('buPreviewStatus');
+  const url = buGoogleSheetCsvUrl(link);
+  document.getElementById('buPreviewSection').hidden = false;
+  if (!url) { status.textContent = 'That doesn\'t look like a Google Sheets link.'; return; }
+  status.textContent = 'Loading from Google Sheets…';
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Sheet not reachable — make sure sharing is "Anyone with the link can view".');
+    const text = await res.text();
+    bulkUploadRows = buRowsToProducts(parseCsv(text));
+    buRenderPreview();
+  } catch (err) {
+    status.textContent = `Could not load that sheet (${err.message || 'blocked or private'}) — try File > Download > .csv and upload the file instead.`;
+  }
+});
+document.getElementById('buSubmit').addEventListener('click', async () => {
+  const btn = document.getElementById('buSubmit');
+  const status = document.getElementById('buSubmitStatus');
+  const valid = bulkUploadRows.filter((r) => !r.errors.length);
+  if (!valid.length) return;
+  btn.disabled = true;
+  let done = 0, failed = 0;
+  for (const row of valid) {
+    status.textContent = `Uploading ${done + 1} / ${valid.length}…`;
+    try {
+      const res = await fetch('/admin-product-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(buRowSaveBody(row)) });
+      if (reloadIfUnauthorized(res.status)) return;
+      if (!res.ok) failed += 1;
+    } catch { failed += 1; }
+    done += 1;
+  }
+  btn.disabled = false;
+  status.textContent = failed ? `Done — ${done - failed} created, ${failed} failed.` : `Done — ${done} product${done === 1 ? '' : 's'} created.`;
+  await refreshProducts();
+  setTimeout(closeBulkUploadModal, 1200);
 });
 
 document.getElementById('productForm').addEventListener('submit', async (e) => {
