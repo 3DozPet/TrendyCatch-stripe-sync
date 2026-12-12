@@ -1261,7 +1261,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 </section>
 
 <section class="panel" id="products">
-  <div class="section-heading" style="margin-top:0;"><div><h2>Products</h2><p>Catalog currently listed on the store &mdash; add, edit or remove a product here, no GitHub needed</p></div><button id="productsAdd" type="button" class="header-btn">Add product</button></div>
+  <div class="section-heading" style="margin-top:0;"><div><h2>Products</h2><p>Catalog currently listed on the store &mdash; add, edit or remove a product here, no GitHub needed</p></div><div style="display:flex;gap:8px;align-items:center;"><span id="productsBarcodeStatus" style="font-size:12.5px;color:var(--muted);"></span><button id="productsGenerateBarcodes" type="button" class="header-btn">Generate missing barcodes</button><button id="productsAdd" type="button" class="header-btn">Add product</button></div></div>
   <div style="max-width:720px;margin:0 auto;" id="productsList"></div>
 </section>
 
@@ -1527,6 +1527,16 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
               <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;"><input type="checkbox" id="pmHidden"> Hide from storefront (Draft)</label>
               <p style="font-size:12px;color:var(--muted);margin:8px 0 0;">A hidden product stays in the catalog here but is left out of the live site's product listing.</p>
             </div>
+            <div class="pm-card">
+              <h4>Barcode</h4>
+              <div class="mo-field"><label for="pmBarcode">UPC / EAN (digits only)</label><input id="pmBarcode" type="text" inputmode="numeric" maxlength="14" placeholder="e.g. 2001234567895"></div>
+              <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+                <button type="button" id="pmGenerateBarcode" class="header-btn">Generate</button>
+                <span style="font-size:12px;color:var(--muted);">or type a real one from the supplier</span>
+              </div>
+              <svg id="pmBarcodePreview" style="margin-top:10px;max-width:100%;"></svg>
+              <p style="font-size:12px;color:var(--muted);margin:8px 0 0;">Generated codes are valid, scannable EAN-13s (prefix 20x, GS1's reserved internal-use range) &mdash; fine for your own warehouse/fulfilment labels, but not a registered retail GTIN, so don't use one to list on Amazon or another marketplace that checks real barcodes.</p>
+            </div>
             <div class="pm-card" id="pmHandleCard" hidden>
               <h4>Product ID</h4>
               <div class="pm-handle" id="pmHandleText"></div>
@@ -1556,6 +1566,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 <button class="enable-sound" id="soundBtn">🔇 Enable order sound</button>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://unpkg.com/jsbarcode@3.11.6/dist/JsBarcode.all.min.js" crossorigin=""></script>
 <script src="/track-widget.js"></script>
 <script>
 let soundEnabled = false;
@@ -2711,6 +2722,53 @@ function printableAddress(raw) {
   if (!raw) return 'Not provided';
   try { const a=JSON.parse(raw); return [a.line1,a.line2,a.city,a.state,a.postal_code,a.country].filter(Boolean).join(', ') || 'Not provided'; } catch { return 'Address unavailable'; }
 }
+// Same address, but as separate lines (street / city+state+postcode /
+// country) for a delivery sticker rather than one comma-joined string.
+function printableAddressLines(raw) {
+  if (!raw) return [];
+  try {
+    const a = JSON.parse(raw);
+    const line2 = [a.city, a.state, a.postal_code].filter(Boolean).join(', ');
+    return [a.line1, a.line2, line2, a.country].filter(Boolean);
+  } catch { return []; }
+}
+// Opens a small print-ready window with a delivery/packing sticker for one
+// order: recipient address plus a scannable barcode of the order number,
+// sized for a common 4x6" shipping label (or a 2x3" if you're after
+// something smaller to print it on — the layout is simple enough for
+// either, just change the @page size below to suit your label stock).
+function printOrderSticker(order) {
+  const win = window.open('', '_blank', 'width=420,height=620');
+  if (!win) { alert('Your browser blocked the popup — allow popups for this site to print stickers.'); return; }
+  const orderNo = orderNumberLabel(order.order_number) || order.id;
+  const addressLines = printableAddressLines(order.shipping_address_json);
+  const name = order.shipping_name || order.customer_name || '';
+  win.document.write(`<!DOCTYPE html><html><head><title>Sticker — ${orderNo}</title>
+  <style>
+    @page { size: 4in 6in; margin: 0.2in; }
+    body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 14px; }
+    .from { font-size: 11px; color: #666; border-bottom: 1px solid #ccc; padding-bottom: 8px; margin-bottom: 14px; }
+    .to-label { font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #888; margin-bottom: 4px; }
+    .name { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+    .addr { font-size: 15px; line-height: 1.5; }
+    .order { margin-top: 18px; font-size: 13px; color: #444; }
+    svg { margin-top: 14px; }
+    @media print { button { display: none; } }
+  </style></head><body>
+    <div class="from">From: TrendyCatch &middot; support@trendycatch.us</div>
+    <div class="to-label">Ship to</div>
+    <div class="name">${escapeHtml(name)}</div>
+    <div class="addr">${addressLines.map((l) => escapeHtml(l)).join('<br>')}</div>
+    <div class="order">Order ${escapeHtml(orderNo)}</div>
+    <svg id="stickerBarcode"></svg>
+    <script src="https://unpkg.com/jsbarcode@3.11.6/dist/JsBarcode.all.min.js" crossorigin=""><\/script>
+    <script>
+      JsBarcode('#stickerBarcode', ${JSON.stringify(String(orderNo))}, { format: 'CODE128', height: 44, displayValue: true, margin: 0, fontSize: 12 });
+      window.onload = () => setTimeout(() => window.print(), 200);
+    <\/script>
+  </body></html>`);
+  win.document.close();
+}
 function orderField(parent, label, value) { const p=orderElement('p'); const strong=orderElement('strong',label+': '); p.append(strong, document.createTextNode(value || 'Not provided')); parent.append(p); }
 // Order IDs are full Stripe checkout session IDs (cs_live_a1B2c3...) under
 // the hood — accurate, but reads as noise in a list of orders. The backend
@@ -3358,6 +3416,11 @@ function openOrderDetailModal(order, items) {
     } catch (err) { alert(err.message || 'Unable to save'); } finally { archiveBtn.disabled = false; }
   });
   actionsRow.append(archiveBtn);
+
+  const stickerBtn = orderElement('button', '🖨️ Print sticker');
+  stickerBtn.type = 'button';
+  stickerBtn.addEventListener('click', () => printOrderSticker(order));
+  actionsRow.append(stickerBtn);
   lifecycleSection.append(actionsRow);
 
   // Timeline — every order_events row (status changes, coupons, Stripe
@@ -3837,7 +3900,29 @@ async function refreshProducts() {
 refreshProducts();
 
 // ---- Product add/edit modal ----
-const PRODUCT_CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'video', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo']);
+const PRODUCT_CORE_KEYS = new Set(['id', 'title', 'hook', 'images', 'video', 'variant', 'variants', 'prices', 'compareAt', 'hidden', 'seo', 'barcode']);
+
+// A valid, scannable EAN-13 under GS1's 200-299 "restricted circulation /
+// internal use" prefix range -- never a registered retail GTIN (there's no
+// such thing without buying a real GS1 company prefix), but every barcode
+// scanner reads it fine, which is all a warehouse/fulfilment label needs.
+function generateEan13() {
+  let body = '20';
+  for (let i = 0; i < 10; i++) body += Math.floor(Math.random() * 10);
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(body[i]) * (i % 2 === 0 ? 1 : 3);
+  const check = (10 - (sum % 10)) % 10;
+  return body + String(check);
+}
+function renderBarcodePreview(svgId, value) {
+  const svg = document.getElementById(svgId);
+  if (!svg) return;
+  if (!value) { svg.replaceChildren(); return; }
+  try {
+    const format = /^\d{12,13}$/.test(value) ? (value.length === 13 ? 'EAN13' : 'UPC') : 'CODE128';
+    JsBarcode(svg, value, { format, height: 46, displayValue: true, margin: 6, fontSize: 12 });
+  } catch (e) { svg.replaceChildren(); }
+}
 function fillCurrencyFields(prefix, map) {
   for (const c of ['AU', 'NZ', 'US', 'CA', 'EU']) {
     document.getElementById(prefix + c).value = map && map[c] != null ? map[c] : '';
@@ -3924,6 +4009,8 @@ function openProductModal(product) {
     document.getElementById('pmVariant').value = product.variant || '';
     document.getElementById('pmImages').value = (product.images || []).join('\n');
     document.getElementById('pmVideo').value = product.video || '';
+    document.getElementById('pmBarcode').value = product.barcode || '';
+    renderBarcodePreview('pmBarcodePreview', product.barcode || '');
     pmClearVariantRows();
     (product.variants || []).forEach((v) => pmAddVariantRow(v));
     document.getElementById('pmHidden').checked = !!product.hidden;
@@ -3947,6 +4034,8 @@ function openProductModal(product) {
     document.getElementById('productModalTitle').childNodes[0].textContent = 'Add product';
     document.getElementById('pmDraftBadge').hidden = true;
     document.getElementById('pmId').value = '';
+    document.getElementById('pmBarcode').value = '';
+    renderBarcodePreview('pmBarcodePreview', '');
     pmClearVariantRows();
     document.getElementById('pmHandleCard').hidden = true;
     document.getElementById('pmViewLink').hidden = true;
@@ -3966,6 +4055,12 @@ document.getElementById('productsAdd').addEventListener('click', () => openProdu
 document.getElementById('pmClose').addEventListener('click', closeProductModal);
 document.getElementById('productModal').addEventListener('click', (e) => { if (e.target.id === 'productModal') closeProductModal(); });
 document.getElementById('pmImages').addEventListener('input', updateImagePreview);
+document.getElementById('pmGenerateBarcode').addEventListener('click', () => {
+  const value = generateEan13();
+  document.getElementById('pmBarcode').value = value;
+  renderBarcodePreview('pmBarcodePreview', value);
+});
+document.getElementById('pmBarcode').addEventListener('input', (e) => renderBarcodePreview('pmBarcodePreview', e.target.value.trim()));
 
 // ---- Photo / video upload (straight into R2, via /admin-media-upload) ----
 async function pmUploadFile(file, statusEl) {
@@ -4049,6 +4144,51 @@ document.getElementById('pmDuplicate').addEventListener('click', () => {
   openProductModal({ ...product, id: undefined, title: `${product.title} (copy)` });
 });
 
+// Rebuilds the same body shape /admin-product-save expects (as the modal's
+// submit handler does below) straight from an already-loaded product
+// object, for the bulk "Generate missing barcodes" pass -- no need to open
+// the modal for every product just to resend its own fields unchanged.
+function productSaveBody(product, barcodeOverride) {
+  const extra = {};
+  for (const [k, v] of Object.entries(product)) if (!PRODUCT_CORE_KEYS.has(k)) extra[k] = v;
+  return {
+    id: product.id,
+    title: product.title || '',
+    hook: product.hook || '',
+    variant: product.variant || '',
+    variants: product.variants || [],
+    images: (product.images || []).join('\n'),
+    video: product.video || '',
+    barcode: barcodeOverride != null ? barcodeOverride : (product.barcode || ''),
+    prices: product.prices || {},
+    compareAt: product.compareAt || {},
+    hidden: !!product.hidden,
+    seo: product.seo || {},
+    extraJson: Object.keys(extra).length ? JSON.stringify(extra) : '',
+  };
+}
+document.getElementById('productsGenerateBarcodes').addEventListener('click', async () => {
+  const btn = document.getElementById('productsGenerateBarcodes');
+  const status = document.getElementById('productsBarcodeStatus');
+  const missing = (dashboardProducts || []).filter((p) => !p.barcode);
+  if (!missing.length) { status.textContent = 'Every product already has a barcode.'; setTimeout(() => { status.textContent = ''; }, 3000); return; }
+  if (!confirm(`Generate a barcode for ${missing.length} product${missing.length === 1 ? '' : 's'} that don't have one yet?`)) return;
+  btn.disabled = true;
+  let done = 0, failed = 0;
+  for (const product of missing) {
+    status.textContent = `Generating ${done + 1} / ${missing.length}…`;
+    try {
+      const res = await fetch('/admin-product-save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(productSaveBody(product, generateEan13())) });
+      if (reloadIfUnauthorized(res.status)) return;
+      if (!res.ok) failed += 1;
+    } catch { failed += 1; }
+    done += 1;
+  }
+  btn.disabled = false;
+  status.textContent = failed ? `Done — ${done - failed} updated, ${failed} failed.` : `Done — ${done} product${done === 1 ? '' : 's'} given a barcode.`;
+  await refreshProducts();
+});
+
 document.getElementById('productForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('pmSubmit');
@@ -4063,6 +4203,7 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
       variants: pmReadVariantRows(),
       images: document.getElementById('pmImages').value,
       video: document.getElementById('pmVideo').value,
+      barcode: document.getElementById('pmBarcode').value,
       prices: readCurrencyFields('pmPrice'),
       compareAt: readCurrencyFields('pmCompare'),
       hidden: document.getElementById('pmHidden').checked,
