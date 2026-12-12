@@ -20,7 +20,7 @@
 // Same auth pattern as cron-abandoned-reminders.ts / cron-delivery-followup.ts
 // -- protected by TRENDLER_AUTOMATION_KEY, meant to be called by an external
 // scheduler, no admin session involved.
-import { registerTrack17NumbersWithFallbacks } from './_lib/track17'
+import { registerTrack17NumbersWithFallbacks, lookupTrack17WithFallbacks } from './_lib/track17'
 
 interface Env {
   ORDERS_KV?: KVNamespace
@@ -29,10 +29,8 @@ interface Env {
   TRENDLER_AUTOMATION_KEY?: string
 }
 
-// 17TRACK's gettrackinfo accepts up to 40 numbers per call. MAX_PER_RUN caps
-// total work per invocation (a handful of batched API calls plus one D1
+// Caps total work per invocation (a handful of batched API calls plus one D1
 // batch) well under Cloudflare Pages Functions' execution limits.
-const BATCH_SIZE = 40
 const MAX_PER_RUN = 200
 
 const reply = (body: unknown, status = 200) =>
@@ -72,42 +70,22 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
   const numbers = Array.from(orderIdsByNumber.keys())
 
+  // lookupTrack17WithFallbacks handles the batching itself and already
+  // retries every known carrier code for any number the plain auto-detect
+  // lookup can't resolve -- the same carrier-ambiguity problem that stops
+  // registration also stops a plain lookup from finding an already-
+  // registered number's milestones (confirmed directly on a real stuck
+  // order).
+  const found = await lookupTrack17WithFallbacks(env, numbers)
   const deliveredAtByNumber = new Map<string, string>()
   const notFound: string[] = []
-
-  for (let i = 0; i < numbers.length; i += BATCH_SIZE) {
-    const batch = numbers.slice(i, i + BATCH_SIZE)
-    try {
-      const response = await fetch('https://api.17track.net/track/v2.4/gettrackinfo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', '17token': env.TRACK17_API_KEY },
-        body: JSON.stringify(batch.map((number) => ({ number }))),
-      })
-      if (!response.ok) { for (const n of batch) notFound.push(n); continue }
-      const data: any = await response.json()
-      if (data.code !== 0) { for (const n of batch) notFound.push(n); continue }
-      const accepted = Array.isArray(data.data?.accepted) ? data.data.accepted : []
-      const acceptedNumbers = new Set<string>()
-      for (const s of accepted) {
-        const num = typeof s?.number === 'string' ? s.number.toUpperCase() : ''
-        if (num) acceptedNumbers.add(num)
-        const milestones = s?.track_info?.time_metrics?.milestone
-        if (!Array.isArray(milestones)) continue
-        const delivered = milestones.find((m: any) => m?.key_stage === 'Delivered' && typeof m.time_utc === 'string' && !Number.isNaN(Date.parse(m.time_utc)))
-        if (delivered && num) deliveredAtByNumber.set(num, new Date(delivered.time_utc).toISOString())
-      }
-      // Not in "accepted" at all -- 17TRACK still has no record of this
-      // number (shouldn't normally happen once _lib/track17.ts has been
-      // live a while, but covers an order whose tracking widget nobody has
-      // viewed yet, so it never hit the lazy register path).
-      for (const n of batch) if (!acceptedNumbers.has(n)) notFound.push(n)
-    } catch {
-      // Best-effort per batch -- still try to register these numbers (the
-      // most common reason a lookup errors here is that 17TRACK has no
-      // record of the number at all, e.g. couldn't auto-detect a carrier
-      // for it), then keep going with the rest.
-      for (const n of batch) notFound.push(n)
-    }
+  for (const n of numbers) {
+    const shipment = found.get(n)
+    if (!shipment) { notFound.push(n); continue }
+    const milestones = shipment?.track_info?.time_metrics?.milestone
+    if (!Array.isArray(milestones)) continue
+    const delivered = milestones.find((m: any) => m?.key_stage === 'Delivered' && typeof m.time_utc === 'string' && !Number.isNaN(Date.parse(m.time_utc)))
+    if (delivered) deliveredAtByNumber.set(n, new Date(delivered.time_utc).toISOString())
   }
 
   if (notFound.length) await registerTrack17NumbersWithFallbacks(env, notFound)
