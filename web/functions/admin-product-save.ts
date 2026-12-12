@@ -68,7 +68,21 @@ function normalizeCurrencyMap(input: any): Record<string, number> | null | 'inva
   return out
 }
 
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+// Temporary: a 500 from this route was showing up as Cloudflare's generic
+// "Worker threw exception" page instead of our own JSON error, which hides
+// what actually failed. This wraps the whole handler so a real exception
+// (not one of our own validation replies) comes back as JSON with the
+// error message, so it can be diagnosed from the browser console/network
+// tab instead of guessing -- remove this wrapper once the cause is fixed.
+export const onRequestPost: PagesFunction<Env> = async (context) => {
+  try {
+    return await handlePost(context)
+  } catch (err: any) {
+    return reply({ error: 'Unexpected server error', detail: String((err && err.stack) || err) }, 500)
+  }
+}
+
+async function handlePost({ request, env }: { request: Request; env: Env }): Promise<Response> {
   if (!env.ORDERS_KV || !env.ORDERS_DB) return reply({ error: 'Product storage is not configured' }, 503)
   if (!(await hasValidSession(request, env.ORDERS_KV))) return reply({ error: 'Unauthorized' }, 401)
   const origin = request.headers.get('Origin')
