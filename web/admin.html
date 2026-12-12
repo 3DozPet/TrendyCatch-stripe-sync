@@ -805,9 +805,24 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 .modal-body { flex:1; overflow:auto; background:var(--surface-2); }
 .modal-body iframe { width:100%; min-height:380px; height:55vh; border:0; background:#fff; display:block; }
 
-/* ---- Order detail modal (the "click a customer/order, see everything" view) ---- */
-#orderDetailModal .modal-box { max-width:720px; }
-#orderDetailModal .modal-body { padding:18px 20px 22px; background:var(--surface); }
+/* ---- Order detail (the "click a customer/order, see everything" view) ----
+   This used to be a small centered modal; it's now a full-page panel like
+   Order history / Drafts (same pattern Shopify's own order page uses —
+   takes over the content area instead of popping up a small box). */
+.od-back-link { display:inline-block; margin-bottom:8px; font-size:13px; font-weight:700; color:var(--accent-strong); text-decoration:none; }
+.od-back-link:hover { text-decoration:underline; }
+#odBody { max-width:1040px; margin:0 auto; }
+#orderdetail.history-panel .history-head { max-width:1040px; margin-left:auto; margin-right:auto; }
+/* Two-column layout: main order content on the left, a slim customer
+   sidebar on the right — same arrangement as Shopify's own order page. */
+.od-grid { display:grid; grid-template-columns:minmax(0,1fr) 300px; gap:28px; align-items:start; }
+#odSidebar { display:flex; flex-direction:column; gap:14px; }
+.od-sidebar-card { background:var(--surface); border:1px solid var(--border-strong); border-radius:12px; padding:16px; }
+.od-sidebar-card h4 { margin:0 0 10px; font-size:13px; font-weight:700; color:var(--ink-2); text-transform:uppercase; letter-spacing:.03em; }
+.od-sidebar-card + .od-sidebar-card { margin-top:0; }
+@media (max-width:860px) {
+  .od-grid { grid-template-columns:1fr; }
+}
 .od-badges { display:flex; flex-wrap:wrap; gap:8px; margin:2px 0 16px; }
 .od-badge { font-size:11.5px; font-weight:700; padding:5px 12px; border-radius:999px; white-space:nowrap; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--ink-2); }
 .od-badge.pay-paid { background:var(--success-soft); color:var(--success); border-color:rgba(26,156,99,.25); }
@@ -1343,15 +1358,19 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   </div>
 </div>
 
-<div class="modal-overlay" id="orderDetailModal" hidden>
-  <div class="modal-box">
-    <div class="modal-head">
-      <div><h3 id="odTitle">Order</h3><p id="odSubtitle"></p></div>
-      <button class="modal-close" type="button" id="odClose" aria-label="Close order details">×</button>
+<section class="panel history-panel" id="orderdetail" aria-label="Order detail">
+  <div class="history-head">
+    <div>
+      <a href="#history" class="od-back-link" id="odBack">← Back to orders</a>
+      <h2 id="odTitle">Order</h2>
+      <p id="odSubtitle"></p>
     </div>
-    <div class="modal-body" id="odBody"></div>
   </div>
-</div>
+  <div id="odBody" class="od-grid">
+    <div id="odMain"></div>
+    <aside id="odSidebar"></aside>
+  </div>
+</section>
 
 <div class="modal-overlay" id="manualOrderModal" hidden>
   <div class="modal-box">
@@ -2926,21 +2945,34 @@ function odSection(parent, title) {
 }
 
 function openOrderDetailModal(order, items) {
-  const modal = document.getElementById('orderDetailModal');
+  // Remember which panel we were on (Order history, Drafts, Customers…) so
+  // the "Back to orders" link returns there instead of always Order history.
+  // Opening another order from inside this same page (e.g. "Customer
+  // history") must not overwrite that with 'orderdetail' itself.
+  const odActivePanel = (document.querySelector('.content > .panel.active') || {}).id || 'history';
+  if (odActivePanel !== 'orderdetail') odReturnPanel = odActivePanel;
   const total = Number(order.total_minor || 0) / 100;
   document.getElementById('odTitle').textContent = `${orderNumberLabel(order.order_number) || 'Order'} · ${order.customer_name || 'Customer'}`;
   document.getElementById('odSubtitle').textContent = `${order.currency} ${total.toFixed(2)} · ${timeAgo(order.created_at)}`;
 
-  const body = document.getElementById('odBody');
+  // Shopify's order page runs two columns: the order itself (payment,
+  // items, actions…) on the left, and a slim customer card on the right.
+  // `body` is the main (left) column; `sidebar` holds the customer card.
+  const body = document.getElementById('odMain');
+  const sidebar = document.getElementById('odSidebar');
   body.replaceChildren();
+  sidebar.replaceChildren();
 
   // Badges
   const badges = orderElement('div', null, 'od-badges');
   badges.append(statusBadgeEl(paymentBadgeInfo(order)), statusBadgeEl(lifecycleBadgeInfo(order)));
   body.append(badges);
 
-  // Customer & shipping
-  const custSection = odSection(body, 'Customer & shipping');
+  // Customer & shipping — Shopify shows this as a card beside the order,
+  // not inline in the main content, so it goes in the sidebar here too.
+  const custSection = orderElement('div', null, 'od-sidebar-card');
+  sidebar.append(custSection);
+  custSection.append(orderElement('h4', 'Customer & shipping'));
   orderIdField(custSection, order);
   orderField(custSection, 'Email', order.customer_email);
   orderField(custSection, 'Phone', order.customer_phone);
@@ -3041,7 +3073,9 @@ function openOrderDetailModal(order, items) {
   // Customer history — lifetime total paid + every order on file for this
   // email, so switching to the Customers panel to see "have they ordered
   // before, how much have they spent" is never necessary.
-  const historySection = odSection(body, 'Customer history');
+  const historySection = orderElement('div', null, 'od-sidebar-card');
+  sidebar.append(historySection);
+  historySection.append(orderElement('h4', 'Customer history'));
   const email = (order.customer_email || '').trim().toLowerCase();
   const customerSummary = latestCustomers.find((c) => (c.email || '').trim().toLowerCase() === email);
   const histIntro = orderElement('p');
@@ -3264,12 +3298,17 @@ function openOrderDetailModal(order, items) {
   actionsRow.append(archiveBtn);
   lifecycleSection.append(actionsRow);
 
-  modal.hidden = false;
+  if (location.hash !== '#orderdetail') history.pushState(null, '', '#orderdetail');
+  showPanel('orderdetail');
+  document.querySelector('.content').scrollTo({ top: 0 });
 }
-function closeOrderDetailModal() { document.getElementById('orderDetailModal').hidden = true; }
-document.getElementById('odClose').addEventListener('click', closeOrderDetailModal);
-document.getElementById('orderDetailModal').addEventListener('click', (e) => { if (e.target.id === 'orderDetailModal') closeOrderDetailModal(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.getElementById('orderDetailModal').hidden) closeOrderDetailModal(); });
+let odReturnPanel = 'history';
+document.getElementById('odBack').addEventListener('click', (e) => {
+  e.preventDefault();
+  const target = odReturnPanel || 'history';
+  if (location.hash !== '#' + target) history.pushState(null, '', '#' + target);
+  showPanel(target);
+});
 
 let latestOrders = [], latestItems = [];
 // "Show archived" is off by default (archived orders hidden), same as
