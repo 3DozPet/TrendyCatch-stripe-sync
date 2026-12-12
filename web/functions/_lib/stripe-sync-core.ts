@@ -106,7 +106,7 @@ export async function handleStripeOrderSync(
   const session = await stripeGet(
     account.stripeSecretKey,
     `/v1/checkout/sessions/${sessionSummary.id}`,
-    "expand[]=line_items.data.price.product&expand[]=customer_details",
+    "expand[]=line_items.data.price.product&expand[]=customer_details&expand[]=payment_intent.latest_charge",
   )
 
   // Durable history is written before the alert feed and Shopify sync. A batch

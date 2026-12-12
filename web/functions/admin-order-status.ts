@@ -68,14 +68,35 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     eventDetail.archived = input.archived
   }
 
+  // { viewed: true } — just opened this order's detail page. Updates
+  // admin_last_viewed_at (which clears its "new activity" dot on the order
+  // row) but deliberately isn't logged to order_events or eventDetail:
+  // opening the page isn't itself an event, and logging one would
+  // immediately re-trip the dot it was just meant to clear.
+  if ('viewed' in input) {
+    if (input.viewed !== true) return reply({ error: 'viewed must be true' }, 400)
+    sets.push('admin_last_viewed_at = ?')
+    params.push(now)
+  }
+
   if (!sets.length) return reply({ error: 'Nothing to update' }, 400)
 
-  const sql = `UPDATE orders SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`
-  await env.ORDERS_DB.batch([
-    env.ORDERS_DB.prepare(sql).bind(...params, now, input.id),
-    env.ORDERS_DB.prepare('INSERT INTO order_events (order_id, event_type, created_at, detail_json) VALUES (?, ?, ?, ?)').bind(input.id, 'order_status_update', now, JSON.stringify(eventDetail)),
-  ])
-  await logActivity(env, 'robbie@trendycatch.us', 'order_status_updated', `order:${input.id}`, eventDetail)
+  const hasRealChange = Object.keys(eventDetail).length > 0
+  // A pure { viewed: true } ping shouldn't bump updated_at — nothing about
+  // the order itself changed, and other things (exports, "changed since X"
+  // checks) read updated_at as meaning exactly that.
+  const sql = hasRealChange
+    ? `UPDATE orders SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`
+    : `UPDATE orders SET ${sets.join(', ')} WHERE id = ?`
+  const sqlParams = hasRealChange ? [...params, now, input.id] : [...params, input.id]
+  const stmts: any[] = [env.ORDERS_DB.prepare(sql).bind(...sqlParams)]
+  if (hasRealChange) {
+    stmts.push(env.ORDERS_DB.prepare('INSERT INTO order_events (order_id, event_type, created_at, detail_json) VALUES (?, ?, ?, ?)').bind(input.id, 'order_status_update', now, JSON.stringify(eventDetail)))
+  }
+  await env.ORDERS_DB.batch(stmts)
+  if (hasRealChange) {
+    await logActivity(env, 'robbie@trendycatch.us', 'order_status_updated', `order:${input.id}`, eventDetail)
+  }
 
   // Best-effort, same pattern as the shipped email in admin-order-history.ts
   // — a failed/unconfigured send never fails the status save that already
