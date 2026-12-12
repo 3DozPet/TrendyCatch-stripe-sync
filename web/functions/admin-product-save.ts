@@ -68,17 +68,16 @@ function normalizeCurrencyMap(input: any): Record<string, number> | null | 'inva
   return out
 }
 
-// Temporary: a 500 from this route was showing up as Cloudflare's generic
-// "Worker threw exception" page instead of our own JSON error, which hides
-// what actually failed. This wraps the whole handler so a real exception
-// (not one of our own validation replies) comes back as JSON with the
-// error message, so it can be diagnosed from the browser console/network
-// tab instead of guessing -- remove this wrapper once the cause is fixed.
+// Any uncaught exception here (a D1 error, a bad binding, etc.) comes back
+// as a clean JSON error instead of Cloudflare's generic "Worker threw
+// exception" page, so a future failure shows up as a readable message in
+// the dashboard/network tab rather than a dead end. No stack trace in the
+// response -- just the error's own message.
 export const onRequestPost: PagesFunction<Env> = async (context) => {
   try {
     return await handlePost(context)
   } catch (err: any) {
-    return reply({ error: 'Unexpected server error', detail: String((err && err.stack) || err) }, 500)
+    return reply({ error: 'Unexpected server error', detail: String((err && err.message) || err) }, 500)
   }
 }
 
