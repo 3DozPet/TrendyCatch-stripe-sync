@@ -18,9 +18,9 @@ interface Env {
   TIKTOK_PIXEL_CODE?: string
 }
 
-// Welcome coupon (issued by /subscribe): 10% off the first 30.00 of the item
-// price, so never more than 3.00 off, in the checkout's own currency.
-const COUPON_PERCENT = 10
+// Welcome coupon (issued by /subscribe): 5% off the first 30.00 of the item
+// price, so never more than 1.50 off, in the checkout's own currency.
+const COUPON_PERCENT = 5
 const COUPON_SPEND_CAP = 30
 
 type CountryCode = "AU" | "NZ" | "US" | "CA" | "EU"
@@ -398,11 +398,16 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
   if (couponCode) {
     const invalid = () => json({ error: "That code isn't valid or has already been used. Remove it to check out without a discount." }, 400)
+    const expired = () => json({ error: "That code has expired. Remove it to check out without a discount." }, 400)
     if (!env.ORDERS_KV || !/^(TC-[A-Z0-9]{8}|[A-Z0-9]{6})$/.test(couponCode)) return invalid()
     const raw = await env.ORDERS_KV.get(couponKey)
     if (!raw) return invalid()
     couponRecord = JSON.parse(raw)
     if (couponRecord.status === "used") return invalid()
+    // Only the welcome-code shape (issued by /subscribe) carries expiresAt —
+    // admin-created coupons (admin-create-coupon.ts) don't set it, so this
+    // is a no-op for those and never breaks a code that predates this field.
+    if (couponRecord.expiresAt && Date.now() > Date.parse(couponRecord.expiresAt)) return expired()
     try {
       if (couponRecord.status === "pending" && couponRecord.sessionId) {
         const prev: any = await fetch(`https://api.stripe.com/v1/checkout/sessions/${couponRecord.sessionId}`, { headers: stripeHeaders }).then((r) => r.json())
@@ -417,7 +422,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       // A record with no discountType is a pre-existing welcome coupon
       // (issued by /subscribe before admin-created coupons existed) — keep
       // its math exactly as it always was (that formula's COUPON_SPEND_CAP is
-      // a cap on qualifying SPEND, e.g. "10% off the first $30"). A record
+      // a cap on qualifying SPEND, e.g. "5% off the first $30"). A record
       // with discountType is one issued by /admin-create-coupon: 'amount' is
       // a flat dollar amount off (never more than the item's own price);
       // 'percent' is a percent off with maxDiscount as a cap on the resulting

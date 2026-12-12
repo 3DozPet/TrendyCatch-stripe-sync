@@ -1,4 +1,4 @@
-// POST /subscribe — the storefront's "get 10% off" email capture. Public and
+// POST /subscribe — the storefront's "get 5% off" email capture. Public and
 // anonymous (anyone browsing can sign up), but what it stores is NOT public:
 // the signup list is only ever read back through /admin-subscribers, which is
 // gated the same way as the rest of the dashboard (hasValidSession).
@@ -6,10 +6,19 @@
 // creating duplicates.
 //
 // Welcome coupon: the first signup for an email address is issued one
-// single-use code (10% off the first 30.00 of an order, so at most 3.00 off,
+// single-use code (5% off the first 30.00 of an order, so at most 1.50 off,
 // in the shopper's own currency) and it is emailed straight away via Resend.
-// An address that already has a code never gets a second one. The code is
-// redeemed in /create-checkout, which owns the discount maths.
+// An address that already has a code never gets a second one — this holds
+// for good, across any number of unsubscribe/resubscribe cycles, not just
+// while the address stays subscribed. The code is redeemed in
+// /create-checkout, which owns the discount maths.
+//
+// Resubscribing after an unsubscribe (submitting this form again with the
+// same address) does flip the address's marketing-opt-in status back to
+// subscribed — see the "unsubscribed" field below — but it never generates
+// or re-sends a new coupon: `alreadyHadCode` and `eligibleToSend` below are
+// keyed off whether a code already exists / was already emailed, not off
+// the current subscribed/unsubscribed flag.
 
 interface Env {
   ORDERS_KV?: KVNamespace
@@ -51,11 +60,24 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     updatedAt: new Date().toISOString(),
     couponCode,
     couponEmailedAt: existing?.couponEmailedAt ?? null,
-    unsubscribed: Boolean(existing?.unsubscribed),
+    // Submitting this form IS the resubscribe action, so it always clears
+    // unsubscribed — even for an address that opted out before. That's what
+    // flips the subscribed/unsubscribed status shown elsewhere back to
+    // subscribed. It does NOT reopen the coupon: alreadyHadCode (above) and
+    // neverSuccessfullyEmailed (below) are what gate the email/code, and
+    // neither of those is affected by this flag.
+    unsubscribed: false,
   }
 
+  // Welcome codes expire 30 days after they're issued (not 30 days from
+  // signup, which is the same moment for a brand-new code anyway — this
+  // field is only ever written once, here, and never refreshed by a later
+  // resubscribe). create-checkout.ts checks this at redemption time.
+  const COUPON_VALID_DAYS = 30
+  const couponExpiresAt = new Date(Date.now() + COUPON_VALID_DAYS * 24 * 60 * 60 * 1000).toISOString()
+
   if (!alreadyHadCode) {
-    await env.ORDERS_KV.put(`coupon:${couponCode}`, JSON.stringify({ subscriberKey: key, status: "unused", createdAt: record.updatedAt }))
+    await env.ORDERS_KV.put(`coupon:${couponCode}`, JSON.stringify({ subscriberKey: key, status: "unused", createdAt: record.updatedAt, expiresAt: couponExpiresAt }))
   }
 
   // One email, one coupon, sent once — full stop. Signing up again with the
@@ -79,19 +101,26 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const alreadyUsed = alreadyHadCode && couponStatus === "used"
   const neverSuccessfullyEmailed = !record.couponEmailedAt
-  const eligibleToSend = !record.unsubscribed && !alreadyUsed && (!alreadyHadCode || neverSuccessfullyEmailed)
+  // No unsubscribed check needed here: record.unsubscribed is always false
+  // at this point (this request is the resubscribe action), so it can never
+  // be the reason to withhold the email — alreadyUsed and
+  // neverSuccessfullyEmailed are what still gate it.
+  const eligibleToSend = !alreadyUsed && (!alreadyHadCode || neverSuccessfullyEmailed)
 
   // emailStatus says why an email did or didn't go (no secrets in it), so a
   // failed send — or a deliberate skip — can be diagnosed from the response
   // instead of guessing.
+  // record.unsubscribed is always false at this point (set above — submitting
+  // this form is the resubscribe action), so there's no "unsubscribed" skip
+  // reason to report here anymore; that status still exists over in
+  // admin-customer-coupon.ts, which reports it as a point-in-time read of
+  // the stored record rather than a reason an email didn't just go out.
   let emailed = false
   let emailStatus = alreadyUsed
     ? "already_used"
-    : record.unsubscribed
-      ? "unsubscribed"
-      : alreadyHadCode && !neverSuccessfullyEmailed
-        ? "already_sent"
-        : "not_configured"
+    : alreadyHadCode && !neverSuccessfullyEmailed
+      ? "already_sent"
+      : "not_configured"
   if (eligibleToSend && env.RESEND_API_KEY) {
     emailStatus = await sendCouponEmail(env.RESEND_API_KEY, email, couponCode)
     emailed = emailStatus === "sent"
@@ -139,8 +168,8 @@ async function sendCouponEmail(apiKey: string, to: string, code: string): Promis
     <h2 style="font-size:22px;margin:0 0 12px;">Welcome to TrendyCatch</h2>
     <p style="font-size:15px;line-height:1.6;">Thanks for signing up. Here is your welcome code:</p>
     <p style="font-size:24px;font-weight:800;letter-spacing:2px;background:#f1eaff;border:1px dashed #5a3ec8;border-radius:12px;padding:14px;text-align:center;color:#43299e;">${code}</p>
-    <p style="font-size:15px;line-height:1.6;">It takes 10% off the first 30.00 of your order (up to 3.00 off, in your own currency). Enter it on any product page before you tap Add to cart.</p>
-    <p style="font-size:13px;line-height:1.6;color:#6e6480;">One code per email address, valid for one order.</p>
+    <p style="font-size:15px;line-height:1.6;">It takes 5% off the first 30.00 of your order (up to 1.50 off, in your own currency). Enter it on any product page before you tap Add to cart.</p>
+    <p style="font-size:13px;line-height:1.6;color:#6e6480;">One code per email address, valid for one order. Expires 30 days from today.</p>
     <p style="font-size:14px;"><a href="https://trendycatch.us/" style="color:#5a3ec8;font-weight:700;">Shop TrendyCatch</a></p>
     <p style="font-size:11px;line-height:1.6;color:#9b93a8;margin-top:24px;border-top:1px solid #eee;padding-top:12px;">You're getting this because you asked for a welcome code at trendycatch.us. <a href="${unsubscribeUrl}" style="color:#9b93a8;">Unsubscribe</a></p>
   </div>`
