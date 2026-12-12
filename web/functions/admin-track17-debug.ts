@@ -12,25 +12,23 @@
 // purely to see the raw JSON and build the real fix with certainty instead
 // of guessing against undocumented quirks.
 //
-// Same auth pattern as the other admin-* debug/cron endpoints -- protected by
-// TRENDLER_AUTOMATION_KEY, no admin session involved. Not linked from any UI.
+// Gated by the same admin-session check the dashboard itself uses
+// (hasValidSession) rather than the automation key, so it can be called
+// straight from an authenticated admin browser tab without needing a secret
+// that's only stored in Cloudflare/CI. Not linked from any UI.
+import { hasValidSession } from './_lib/auth'
+
 interface Env {
   TRACK17_API_KEY?: string
-  TRENDLER_AUTOMATION_KEY?: string
+  ORDERS_KV?: KVNamespace
 }
 
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body, null, 2), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
 
-function hasAutomationKey(request: Request, env: Env): boolean {
-  const key = env.TRENDLER_AUTOMATION_KEY
-  if (!key) return false
-  return (request.headers.get('Authorization') || '') === `Bearer ${key}`
-}
-
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.TRACK17_API_KEY) return reply({ error: 'Not configured' }, 503)
-  if (!hasAutomationKey(request, env)) return reply({ error: 'Unauthorized' }, 401)
+  if (!env.ORDERS_KV || !(await hasValidSession(request, env.ORDERS_KV))) return reply({ error: 'Unauthorized' }, 401)
 
   let input: any
   try {
