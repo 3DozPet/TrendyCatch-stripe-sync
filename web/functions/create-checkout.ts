@@ -90,6 +90,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     // own event_id/eventID so each platform dedupes against this server call
     // instead of double-counting the tap.
     addToCartEventId?: string
+    // Same dedup pattern again, for AddPaymentInfo — generated client-side
+    // alongside metaEventId/addToCartEventId (before this request fires, not
+    // after) so the server-side call below and the browser's own
+    // fireAddPaymentInfo() pixel call (which only runs once this response
+    // comes back with a Stripe redirect URL) can share one id and dedupe as
+    // a single Meta/TikTok event instead of two.
+    addPaymentInfoEventId?: string
     externalId?: string
     // Captured client-side right before this call, either silently from a
     // signed-in customer's own session (see the lookup below) or from the
@@ -315,6 +322,55 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
           accessToken: env.TIKTOK_ACCESS_TOKEN,
           eventName: "AddToCart",
           eventId: addToCartEventId,
+          externalId,
+          email: knownEmail || undefined,
+          url: landingUrl || siteUrl,
+          ip: clientIp,
+          userAgent: clientUserAgent,
+          value: chargeAmount,
+          currency,
+          contents: orderContents,
+        }),
+      )
+    }
+  }
+
+  // AddPaymentInfo, server-side: this fires at the exact same moment as the
+  // AddToCart/InitiateCheckout calls above (the Checkout Session is about to
+  // be created, i.e. the shopper is a step away from Stripe's own payment
+  // page), reusing the same already-resolved email/externalId/fbc/fbp/ip/UA
+  // rather than a second lookup. The only CAPI-less event left in the funnel
+  // before this was Purchase itself — it had no server-side fallback at all,
+  // only the client-side fbq/ttq calls in fireAddPaymentInfo().
+  const addPaymentInfoEventId = typeof body.addPaymentInfoEventId === "string" && body.addPaymentInfoEventId.trim() ? body.addPaymentInfoEventId.trim().slice(0, 100) : undefined
+  if (addPaymentInfoEventId) {
+    if (env.META_CAPI_ACCESS_TOKEN && env.META_PIXEL_ID) {
+      context.waitUntil(
+        fireMetaCapiEvent({
+          pixelId: env.META_PIXEL_ID,
+          accessToken: env.META_CAPI_ACCESS_TOKEN,
+          eventName: "AddPaymentInfo",
+          eventId: addPaymentInfoEventId,
+          url: landingUrl || siteUrl,
+          ip: clientIp,
+          userAgent: clientUserAgent,
+          fbc: metaFbc,
+          fbp: metaFbp,
+          externalId,
+          email: knownEmail || undefined,
+          value: chargeAmount,
+          currency,
+          contents: orderContents,
+        }),
+      )
+    }
+    if (env.TIKTOK_ACCESS_TOKEN && env.TIKTOK_PIXEL_CODE) {
+      context.waitUntil(
+        fireTikTokCapiEvent({
+          pixelCode: env.TIKTOK_PIXEL_CODE,
+          accessToken: env.TIKTOK_ACCESS_TOKEN,
+          eventName: "AddPaymentInfo",
+          eventId: addPaymentInfoEventId,
           externalId,
           email: knownEmail || undefined,
           url: landingUrl || siteUrl,
