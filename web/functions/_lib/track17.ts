@@ -176,3 +176,72 @@ export async function registerTrack17NumbersWithFallbacks(env: Track17Env, numbe
   for (const carrier of FALLBACK_CARRIER_CODES) await registerWithCarrier(env, clean, carrier)
   return result
 }
+
+// --- Live lookups, with the same carrier-ambiguity problem registration has ---
+//
+// A number 17TRACK can't place a carrier for doesn't just fail to
+// register cleanly -- an unqualified gettrackinfo lookup for it can also
+// come back accepted-but-empty (or not accepted at all), even once the
+// number IS registered under an explicit carrier. Confirmed directly: the
+// same stuck order's number returned nothing over the plain API lookup,
+// but 17TRACK's own dashboard showed full delivered history once queried
+// with carrier 100555. So the live widget and the cron sweep both need the
+// same fallback treatment on reads, not just on registration.
+function gettrackinfoEntries(numbers: string[], carrier?: number): Array<{ number: string; carrier?: number }> {
+  return numbers.map((number) => (carrier ? { number, carrier } : { number }))
+}
+
+async function gettrackinfoRaw(env: Track17Env, numbers: string[], carrier?: number): Promise<any[]> {
+  if (!env.TRACK17_API_KEY || !numbers.length) return []
+  const BATCH_SIZE = 40
+  const out: any[] = []
+  for (let i = 0; i < numbers.length; i += BATCH_SIZE) {
+    const batch = numbers.slice(i, i + BATCH_SIZE)
+    try {
+      const response = await fetch("https://api.17track.net/track/v2.4/gettrackinfo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "17token": env.TRACK17_API_KEY },
+        body: JSON.stringify(gettrackinfoEntries(batch, carrier)),
+      })
+      if (!response.ok) continue
+      const data: any = await response.json()
+      if (data.code !== 0) continue
+      if (Array.isArray(data.data?.accepted)) out.push(...data.data.accepted)
+    } catch {
+      // Best-effort per batch -- keep going with the rest.
+    }
+  }
+  return out
+}
+
+function hasMilestones(shipment: any): boolean {
+  return Array.isArray(shipment?.track_info?.time_metrics?.milestone) && shipment.track_info.time_metrics.milestone.length > 0
+}
+
+// Looks up every number's live status. For any number that comes back with
+// nothing real from the plain (auto-detect) lookup -- not accepted, or
+// accepted with no milestones yet, which is what a carrier-ambiguous
+// number does even once registered -- retries the lookup once per known
+// FALLBACK_CARRIER_CODES entry and keeps whichever answer actually has
+// data. Returns a map keyed by the number in upper case.
+export async function lookupTrack17WithFallbacks(env: Track17Env, numbers: string[]): Promise<Map<string, any>> {
+  const clean = Array.from(new Set(numbers.map((n) => (typeof n === "string" ? n.trim() : "")).filter((n) => /^[A-Za-z0-9-]{5,100}$/.test(n))))
+  const result = new Map<string, any>()
+  if (!clean.length) return result
+  const plain = await gettrackinfoRaw(env, clean)
+  let unresolved = clean.filter((n) => {
+    const match = plain.find((s) => typeof s?.number === "string" && s.number.toUpperCase() === n.toUpperCase())
+    if (match && hasMilestones(match)) { result.set(n.toUpperCase(), match); return false }
+    return true
+  })
+  for (const carrier of FALLBACK_CARRIER_CODES) {
+    if (!unresolved.length) break
+    const withCarrier = await gettrackinfoRaw(env, unresolved, carrier)
+    unresolved = unresolved.filter((n) => {
+      const match = withCarrier.find((s) => typeof s?.number === "string" && s.number.toUpperCase() === n.toUpperCase())
+      if (match && hasMilestones(match)) { result.set(n.toUpperCase(), match); return false }
+      return true
+    })
+  }
+  return result
+}
