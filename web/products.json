@@ -6403,5 +6403,62 @@
         }
       ]
     }
+  },
+  {
+    "id": "tuya-smart-sunset-projector-lamp",
+    "title": "Tuya Smart Sunset Projector Lamp",
+    "hook": "Turn any wall into golden-hour — the lamp behind half the 'aesthetic room' videos on your feed.",
+    "images": [
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sccda27945a0045c39e1a8129c30886a9N.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S98f90058ba474fd29c6d003e20042cd0B.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Scb60107c6ed3405bbd7d3c0775a40438c.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sfbafdc811b5d4679bc9176b46b546771m.jpg"
+    ],
+    "variant": "",
+    "variants": [],
+    "prices": {
+      "AU": 35.95,
+      "NZ": 40.95,
+      "US": 21.95,
+      "CA": 29.95
+    },
+    "detail": {
+      "eyebrow": "TRENDING NOW",
+      "bullets": [
+        "Casts a warm, Instagram-famous sunset glow across any wall in seconds",
+        "Smart Life app + IR remote — adjust color, angle and brightness without getting up",
+        "A go-to backdrop for selfies, room tours and content creation",
+        "360° rotation finds the perfect angle for any room or photoshoot",
+        "Great gift for photography lovers, content creators and room-makeover fans",
+        "Simple USB power — plug into any wall adapter, laptop or power bank"
+      ],
+      "features": [
+        {
+          "icon": "🌅",
+          "title": "Golden-Hour Glow",
+          "text": "Projects a warm sunset wash across any wall or backdrop."
+        },
+        {
+          "icon": "📱",
+          "title": "App + Remote Control",
+          "text": "Tuya Smart Life app and IR remote adjust color and brightness from the couch."
+        },
+        {
+          "icon": "🔄",
+          "title": "360° Rotation",
+          "text": "Angle the beam exactly where you want it for photos or ambiance."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Can I control it with my phone?",
+          "a": "Yes — it pairs with the free Tuya Smart Life app over Wi-Fi, plus it comes with an IR remote."
+        },
+        {
+          "q": "Does it get hot?",
+          "a": "No — it uses an LED light source, so it stays cool to the touch during normal use."
+        }
+      ]
+    }
   }
 ]
