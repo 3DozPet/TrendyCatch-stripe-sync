@@ -168,6 +168,39 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return json({ error: "This product isn't available for delivery to your country" }, 400)
   }
 
+  // Trade Account pricing: resolved once, up front, directly from D1 — never
+  // from anything the browser sends. A signed-in customer whose account is
+  // trade_status = 'approved' gets trade_discount_percent off every line
+  // item below; a guest, a pending applicant, or a rejected application all
+  // fall through to the normal retail price with no special-casing needed.
+  // This is also where the signed-in customer's stripe_customer_id for
+  // Checkout prefill comes from, so there's only one customer lookup for
+  // the whole function instead of two.
+  let signedInEmail: string | null = null
+  let stripeCustomerIdForPrefill: string | null = null
+  let tradeDiscountPercent = 0
+  if (env.ORDERS_KV && env.ORDERS_DB) {
+    try {
+      const email = await getCustomerSession(request, env.ORDERS_KV)
+      if (email) {
+        signedInEmail = email
+        const row = await env.ORDERS_DB.prepare(
+          "SELECT stripe_customer_id, trade_status, trade_discount_percent FROM customers WHERE email = ?",
+        )
+          .bind(email)
+          .first<{ stripe_customer_id: string | null; trade_status: string | null; trade_discount_percent: number | null }>()
+        if (row?.stripe_customer_id) stripeCustomerIdForPrefill = row.stripe_customer_id
+        if (row?.trade_status === "approved" && typeof row.trade_discount_percent === "number" && row.trade_discount_percent > 0 && row.trade_discount_percent <= 90) {
+          tradeDiscountPercent = row.trade_discount_percent
+        }
+      }
+    } catch (err) {
+      console.error("Customer/trade-account lookup failed (checkout still proceeds at retail price):", err instanceof Error ? err.message : err)
+    }
+  }
+  const applyTradeDiscount = (amount: number) =>
+    tradeDiscountPercent > 0 ? Math.round(amount * (1 - tradeDiscountPercent / 100) * 100) / 100 : amount
+
   // If this product has real selectable options, the chosen one must be one
   // of the catalog's own skus — never trust an arbitrary string from the
   // browser. Falls back to the product's single descriptive variant text
@@ -182,10 +215,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // sends — so it can't be tampered with and stays correct if the variant
   // carries its own price for this country; otherwise it falls back to the
   // product's flat price, same as before per-variant pricing existed.
-  const unitPrice = matchedVariant?.prices?.[country] ?? product.prices[country]
-  if (typeof unitPrice !== "number") {
+  const retailUnitPrice = matchedVariant?.prices?.[country] ?? product.prices[country]
+  if (typeof retailUnitPrice !== "number") {
     return json({ error: "No price configured for this country" }, 400)
   }
+  const unitPrice = applyTradeDiscount(retailUnitPrice)
 
   // Bundle quantity: only honoured when (a) the product actually configures
   // bundleQtyExtra and (b) the matched variant's sku carries a recognised
@@ -196,7 +230,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // plain size sku like "500ML") falls back to using the sku itself as the
   // band, matching the same fallback in product.html's bundleBandForSku.
   const bundleBand = matchedVariant ? (/-(\d+)x\d+/i.exec(matchedVariant.sku)?.[1] ?? matchedVariant.sku) : undefined
-  const extraPerUnit = bundleBand ? product.bundleQtyExtra?.[bundleBand]?.[country] : undefined
+  const retailExtraPerUnit = bundleBand ? product.bundleQtyExtra?.[bundleBand]?.[country] : undefined
+  const extraPerUnit = typeof retailExtraPerUnit === "number" ? applyTradeDiscount(retailExtraPerUnit) : undefined
   const maxBundleQty = product.bundleMaxQty && product.bundleMaxQty > 0 ? Math.floor(product.bundleMaxQty) : 1
   const minBundleQty = product.bundleMinQty && product.bundleMinQty > 0 ? Math.floor(product.bundleMinQty) : 1
   const requestedQty = typeof body.bundleQty === "number" && Number.isFinite(body.bundleQty) ? Math.floor(body.bundleQty) : 1
@@ -210,29 +245,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   const currency = CURRENCY_BY_COUNTRY[country]
 
-  // Email, resolved once up front so both the Meta/TikTok Conversions API
-  // calls below (which need it to raise event match quality — Meta's own
-  // match-quality panel flags AddToCart/InitiateCheckout as "update
-  // recommended" specifically for missing email) and the Stripe Customer
-  // prefill further down (which needs `params`, not built until later) can
-  // share the same lookup instead of computing it twice.
-  // Prefer the signed-in customer's own email; otherwise fall back to
-  // whatever the guest "keep my cart" prompt sent, if it looks like an
-  // email at all (never trusted beyond this one informational lookup).
-  let signedInEmail: string | null = null
-  let stripeCustomerIdForPrefill: string | null = null
-  if (env.ORDERS_KV && env.ORDERS_DB) {
-    try {
-      const email = await getCustomerSession(request, env.ORDERS_KV)
-      if (email) {
-        signedInEmail = email
-        const row = await env.ORDERS_DB.prepare("SELECT stripe_customer_id FROM customers WHERE email = ?").bind(email).first<{ stripe_customer_id: string | null }>()
-        if (row?.stripe_customer_id) stripeCustomerIdForPrefill = row.stripe_customer_id
-      }
-    } catch (err) {
-      console.error("Customer prefill lookup failed (checkout still proceeds):", err instanceof Error ? err.message : err)
-    }
-  }
+  // Email: signedInEmail/stripeCustomerIdForPrefill were already resolved
+  // above alongside the trade-account lookup, shared by the Meta/TikTok
+  // Conversions API calls below and the Stripe Customer prefill further
+  // down. Otherwise fall back to whatever the guest "keep my cart" prompt
+  // sent, if it looks like an email at all (never trusted beyond this one
+  // informational lookup).
   const guestEmail = typeof body.contactEmail === "string" ? body.contactEmail.trim() : ""
   const knownEmail = signedInEmail || (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail) ? guestEmail : null)
 
@@ -493,9 +511,9 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // When the product has a bundle MOQ above 1, this first line item's unit
   // price already covers that many pieces (e.g. a 2-piece minimum), so the
   // description calls that out instead of looking like a single-piece price.
-  const baseLineDescription = minBundleQty > 1 && typeof extraPerUnit === "number"
+  const baseLineDescription = (minBundleQty > 1 && typeof extraPerUnit === "number"
     ? `${variantLabel} — pack of ${minBundleQty}`
-    : variantLabel
+    : variantLabel) + (tradeDiscountPercent > 0 ? ` (Trade price, ${tradeDiscountPercent}% off)` : "")
   params.set("line_items[0][quantity]", "1")
   params.set("line_items[0][price_data][currency]", currency)
   params.set("line_items[0][price_data][unit_amount]", String(Math.round(unitPrice * 100)))
@@ -521,6 +539,11 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   params.set("metadata[variant]", variantLabel)
   params.set("metadata[bundle_qty]", String(bundleQty))
   params.set("metadata[country]", country)
+  if (tradeDiscountPercent > 0) {
+    params.set("metadata[trade_account]", "1")
+    params.set("metadata[trade_discount_percent]", String(tradeDiscountPercent))
+    params.set("metadata[retail_unit_price]", String(retailUnitPrice))
+  }
   params.set("metadata[source]", source)
   if (landingUrl) params.set("metadata[landing_url]", landingUrl)
   if (metaFbc) params.set("metadata[meta_fbc]", metaFbc)

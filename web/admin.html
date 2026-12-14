@@ -942,6 +942,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 <a href="#orders"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>Live alerts</a>
 <a href="#ordermap"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg></span>Order map</a>
 <a href="#custpanel"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5"/></svg></span>Customers</a>
+<a href="#tradeaccounts"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg></span>Trade accounts<span class="nav-badge" id="tradeAccountsBadge"></span></a>
 <a href="#products"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></span>Products</a>
 <a href="#analytics"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M12 20V4M20 20v-7"/></svg></span>Analytics</a>
 <a href="#signups"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>Email signups</a>
@@ -1089,6 +1090,13 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   <div class="section-heading" style="margin-top:0;"><div><h2>Email signups</h2><p>Admin only — never shown to customers</p></div><button id="subscribersRefresh" type="button" class="header-btn">Refresh</button></div>
   <div class="breakdown subscribers-panel" style="max-width:1160px;margin:0 auto;">
     <div id="subscriberList"></div>
+  </div>
+</section>
+
+<section class="panel" id="tradeaccounts">
+  <div class="section-heading" style="margin-top:0;"><div><h2>Trade accounts</h2><p>Applications for Trade Account (net/wholesale) pricing — check the ABN at <a href="https://abr.business.gov.au" target="_blank" rel="noopener">abr.business.gov.au</a>, then approve with a discount or reject.</p></div><button id="tradeAccountsRefresh" type="button" class="header-btn">Refresh</button></div>
+  <div class="breakdown" style="max-width:1160px;margin:0 auto;">
+    <div id="tradeAccountsList" style="display:flex;flex-direction:column;gap:12px;"></div>
   </div>
 </section>
 
@@ -2751,6 +2759,113 @@ document.getElementById("subscriberList").addEventListener("click", async (e) =>
   } catch (err) {
     btn.disabled = false; btn.textContent = "Remove";
     alert("Couldn't remove that signup — try again.");
+  }
+});
+
+// ---- Trade accounts ----
+let tradeAccountsCache = [];
+
+function tradeStatusBadge(status) {
+  const map = {
+    pending: { label: "Pending review", bg: "#fef3c7", fg: "#92400e" },
+    approved: { label: "Approved", bg: "#d1fae5", fg: "#065f46" },
+    rejected: { label: "Rejected", bg: "#fee2e2", fg: "#991b1b" },
+  };
+  const s = map[status] || map.pending;
+  return `<span style="background:${s.bg};color:${s.fg};padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;">${s.label}</span>`;
+}
+
+function renderTradeAccounts() {
+  const el = document.getElementById("tradeAccountsList");
+  if (!tradeAccountsCache.length) {
+    el.innerHTML = `<div class="sub-row"><span class="sub-email">No Trade Account applications yet</span></div>`;
+    return;
+  }
+  const badgeCount = tradeAccountsCache.filter((a) => a.trade_status === "pending").length;
+  const badgeEl = document.getElementById("tradeAccountsBadge");
+  if (badgeEl) badgeEl.textContent = badgeCount > 0 ? String(badgeCount) : "";
+
+  el.innerHTML = tradeAccountsCache
+    .map((a) => {
+      const applied = a.trade_applied_at ? timeAgo(a.trade_applied_at) : "";
+      const pct = a.trade_discount_percent != null ? a.trade_discount_percent : "";
+      const actions =
+        a.trade_status === "pending"
+          ? `<input type="number" min="1" max="90" step="1" value="15" class="ta-pct" data-email="${escapeHtml(a.email)}" style="width:64px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);">
+             <button type="button" class="header-btn ta-approve" data-email="${escapeHtml(a.email)}" style="background:#16a34a;color:#fff;border-color:#16a34a;">Approve</button>
+             <button type="button" class="header-btn ta-reject" data-email="${escapeHtml(a.email)}">Reject</button>`
+          : a.trade_status === "approved"
+            ? `<input type="number" min="1" max="90" step="1" value="${pct}" class="ta-pct" data-email="${escapeHtml(a.email)}" style="width:64px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);">
+             <button type="button" class="header-btn ta-update" data-email="${escapeHtml(a.email)}">Update %</button>`
+            : `<span style="color:var(--muted);font-size:12.5px;">—</span>`;
+      return `<div class="breakdown" style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 16px;">
+        <div style="flex:1 1 260px;min-width:0;">
+          <div style="font-weight:700;font-size:14px;">${escapeHtml(a.business_name || "(no business name)")}</div>
+          <div style="color:var(--muted);font-size:12.5px;margin-top:2px;">${escapeHtml(a.email)}${a.trade_phone ? " · " + escapeHtml(a.trade_phone) : ""}</div>
+          <div style="color:var(--muted);font-size:12.5px;margin-top:2px;">ABN ${escapeHtml(a.abn || "—")} · applied ${applied}</div>
+        </div>
+        <div>${tradeStatusBadge(a.trade_status)}${a.trade_status === "approved" && a.trade_discount_percent != null ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;text-align:center;">${a.trade_discount_percent}% off</div>` : ""}</div>
+        <div style="display:flex;align-items:center;gap:8px;">${actions}</div>
+      </div>`;
+    })
+    .join("");
+}
+
+async function loadTradeAccounts() {
+  try {
+    const res = await fetch("/admin-trade-accounts");
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json();
+    tradeAccountsCache = data.accounts || [];
+    renderTradeAccounts();
+  } catch (e) {
+    // transient — leave the last known list showing
+  }
+}
+
+function initTradeAccountsPanel() {
+  document.getElementById("tradeAccountsRefresh").addEventListener("click", loadTradeAccounts);
+  loadTradeAccounts();
+}
+
+document.getElementById("tradeAccountsList").addEventListener("click", async (e) => {
+  const approveBtn = e.target.closest(".ta-approve");
+  const rejectBtn = e.target.closest(".ta-reject");
+  const updateBtn = e.target.closest(".ta-update");
+  const btn = approveBtn || rejectBtn || updateBtn;
+  if (!btn) return;
+  const email = btn.dataset.email;
+  const row = btn.closest("div[style*='flex-wrap']");
+  const pctInput = row ? row.querySelector(".ta-pct") : null;
+
+  if (rejectBtn) {
+    if (!confirm(`Reject the Trade Account application from ${email}?`)) return;
+  }
+
+  btn.disabled = true;
+  const originalText = btn.textContent;
+  btn.textContent = "Saving…";
+  try {
+    const action = approveBtn ? "approve" : rejectBtn ? "reject" : "update";
+    const body = { email, action };
+    if (action !== "reject") {
+      const pct = Number(pctInput ? pctInput.value : NaN);
+      if (!Number.isFinite(pct) || pct <= 0 || pct > 90) throw new Error("Enter a discount percent between 1 and 90.");
+      body.discountPercent = pct;
+    }
+    const res = await fetch("/admin-trade-accounts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Failed to save");
+    await loadTradeAccounts();
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = originalText;
+    alert(err.message || "Couldn't save that — try again.");
   }
 });
 
@@ -4669,6 +4784,8 @@ poll();
 pollStats();
 pollLiveVisitors();
 pollSubscribers();
+loadTradeAccounts();
+setInterval(loadTradeAccounts, 60000);
 function pollInboxes() { customerInbox.poll(); adminInbox.poll(); }
 pollInboxes();
 setInterval(pollInboxes, 60000);
@@ -5705,6 +5822,7 @@ const panelLoaders = {
   activitylog: initActivityLogPanel,
   drafts: refreshDraftsPanel,
   abandoned: refreshAbandoned,
+  tradeaccounts: initTradeAccountsPanel,
 };
 const loadedPanels = new Set();
 
