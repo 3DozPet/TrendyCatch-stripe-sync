@@ -1,0 +1,27 @@
+name: Send abandoned-cart quick nudge (step 1)
+
+# The first-touch half of the two-step abandoned-cart sequence -- the
+# second, final touch is sent by abandoned-reminders.yml about a day later.
+# Cloudflare Pages Functions have no built-in cron trigger (that's a
+# Workers feature), so this is the scheduler for
+# cron-abandoned-reminders-step1.ts, same pattern as the other cron
+# workflows in this repo.
+#
+# Reuses the same repo secret as those other workflows:
+# TRENDLER_ABANDONED_REMINDER_KEY, set to the exact value of the
+# TRENDLER_AUTOMATION_KEY secret configured in Cloudflare Pages for this
+# project. Nothing new to add in GitHub.
+on:
+  schedule:
+    - cron: '9 * * * *' # hourly, a few minutes past the hour
+  workflow_dispatch: {} # lets you trigger a run by hand from the Actions tab
+
+jobs:
+  send-quick-nudge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the quick-nudge sweep endpoint
+        run: |
+          curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer ${{ secrets.TRENDLER_ABANDONED_REMINDER_KEY }}" \
+            https://trendycatch.us/cron-abandoned-reminders-step1
