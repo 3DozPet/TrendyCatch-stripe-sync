@@ -106,7 +106,7 @@
       <ul class="benefit-list">
         <li><span class="tick">✓</span><div><strong>See your price instantly</strong><span class="sub">Sign in once and every product page shows RRP and your trade price side by side — nothing to ask for each time.</span></div></li>
         <li><span class="tick">✓</span><div><strong>Pay in full at checkout</strong><span class="sub">No credit terms, no 30-day accounts, no invoices — your card is charged your trade price the moment you order.</span></div></li>
-        <li><span class="tick">✓</span><div><strong>ABN-verified, fast turnaround</strong><span class="sub">We check your ABN against the Australian Business Register and usually review applications within one business day.</span></div></li>
+        <li><span class="tick">✓</span><div><strong>ABN-verified, fast turnaround</strong><span class="sub">We check your ABN (and licence, for trades) against the public registers and usually review applications within one business day.</span></div></li>
       </ul>
       <div class="price-demo">
         <div>
@@ -131,6 +131,31 @@
             <input type="text" id="abn" inputmode="numeric" placeholder="11 digits" required maxlength="14" />
             <p class="hint">We validate this against the Australian Business Register's own check digit.</p>
           </div>
+          <div class="field">
+            <label for="acn">ACN <span style="text-transform:none;font-weight:500;">(only if you're a registered company)</span></label>
+            <input type="text" id="acn" inputmode="numeric" placeholder="9 digits — leave blank if not applicable" maxlength="11" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="licenceNumber">Builder's / trade licence <span style="text-transform:none;font-weight:500;">(optional)</span></label>
+              <input type="text" id="licenceNumber" placeholder="Licence number" maxlength="60" />
+            </div>
+            <div class="field">
+              <label for="licenceState">Issuing state</label>
+              <select id="licenceState" style="width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:10px;font:inherit;font-size:14.5px;color:var(--ink);background:#fcfaff;">
+                <option value="">—</option>
+                <option value="NSW">NSW</option>
+                <option value="VIC">VIC</option>
+                <option value="QLD">QLD</option>
+                <option value="WA">WA</option>
+                <option value="SA">SA</option>
+                <option value="TAS">TAS</option>
+                <option value="ACT">ACT</option>
+                <option value="NT">NT</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint" style="margin-top:-10px;margin-bottom:16px;">If you're a licensed builder or tradesperson, adding this lets us check it against your state's public licence register — it can speed up approval. No 100-point ID check needed.</p>
           <div class="field-row">
             <div class="field">
               <label for="fullName">Your name</label>
@@ -181,6 +206,9 @@ function formatAbnInput(e) {
   e.target.value = digits;
 }
 document.getElementById("abn").addEventListener("input", formatAbnInput);
+document.getElementById("acn").addEventListener("input", (e) => {
+  e.target.value = e.target.value.replace(/\D/g, "").slice(0, 9);
+});
 
 document.getElementById("applyForm").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -190,6 +218,9 @@ document.getElementById("applyForm").addEventListener("submit", async (e) => {
 
   const businessName = document.getElementById("businessName").value.trim();
   const abn = document.getElementById("abn").value.trim();
+  const acn = document.getElementById("acn").value.trim();
+  const licenceNumber = document.getElementById("licenceNumber").value.trim();
+  const licenceState = document.getElementById("licenceState").value;
   const fullName = document.getElementById("fullName").value.trim();
   const phone = document.getElementById("phone").value.trim();
   const email = document.getElementById("email").value.trim();
@@ -199,13 +230,17 @@ document.getElementById("applyForm").addEventListener("submit", async (e) => {
     msg.className = "msg error"; msg.textContent = "ABN should be 11 digits.";
     return;
   }
+  if (licenceNumber && !licenceState) {
+    msg.className = "msg error"; msg.textContent = "Select the state that issued your licence.";
+    return;
+  }
 
   btn.disabled = true; btn.textContent = "Submitting…";
   try {
     const res = await fetch("/trade-account-apply", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ businessName, abn, fullName, phone, email, password }),
+      body: JSON.stringify({ businessName, abn, acn, licenceNumber, licenceState, fullName, phone, email, password }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Couldn't submit your application — try again.");

@@ -20,7 +20,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.ORDERS_DB) return reply({ error: "Server not configured." }, 500)
 
   const rows = await env.ORDERS_DB.prepare(
-    `SELECT email, full_name, business_name, abn, trade_phone, trade_status, trade_discount_percent, trade_applied_at, trade_reviewed_at, trade_notes
+    `SELECT email, full_name, business_name, abn, acn, licence_number, licence_state, trade_phone, trade_status, trade_discount_percent, trade_applied_at, trade_reviewed_at, trade_notes
      FROM customers WHERE trade_status IS NOT NULL ORDER BY trade_applied_at DESC`,
   ).all()
 
