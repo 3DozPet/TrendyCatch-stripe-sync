@@ -398,6 +398,7 @@
   .buybox .price { font-family: var(--heading-font); font-size: 36px; font-weight: 700; color: var(--price); background: none; padding: 0; border-radius: 0; }
   .buybox .compare-price { font-size: 17px; }
   .buybox .save-pill { font-size: 12px; font-weight: 800; color: var(--price); background: var(--pink-soft); border: 1px solid #ffc9de; padding: 4px 10px; border-radius: 999px; }
+  .buybox .trade-pill { font-size: 12px; font-weight: 800; color: #fff; background: #5a3ec8; padding: 4px 10px; border-radius: 999px; }
   .buybox .price-note { flex-basis: 100%; font-size: 13px; font-weight: 600; color: var(--muted); }
   .buy-btn { background: linear-gradient(90deg, var(--green) 0%, #b8479f 100%); color: #fff; box-shadow: 0 10px 24px rgba(120, 70, 190, 0.3); max-width: 420px; font-size: 17px; }
   .buy-btn:hover { background: linear-gradient(90deg, var(--green-dark) 0%, #a23a8b 100%); }
@@ -545,6 +546,7 @@
           <div class="price" id="price"></div>
           <div class="compare-price" id="comparePrice" style="display:none;"></div>
           <div class="save-pill" id="savePill" style="display:none;"></div>
+          <div class="trade-pill" id="tradePill" style="display:none;">Trade price</div>
           <div class="price-note" id="priceNote">Free delivery</div>
         </div>
         <details class="code-box" id="codeBox">
@@ -1077,15 +1079,42 @@ function getPriceForVariant(prod, variantSku) {
   return variantPrice !== undefined ? variantPrice : prod.prices[currentCountry];
 }
 
+// An approved Trade Account's discount (0 when signed out or not approved),
+// loaded once by loadTradeDiscount() below. create-checkout.ts already
+// applies this same percent server-side when a trade customer's order is
+// charged — this just makes the price they see while shopping match what
+// they'll actually be charged, instead of only finding out their real price
+// at the order total.
+let tradeDiscountPercent = 0;
+
+function applyTradeDiscount(price) {
+  return typeof price === "number" && tradeDiscountPercent > 0 ? price * (1 - tradeDiscountPercent / 100) : price;
+}
+
+async function loadTradeDiscount() {
+  try {
+    const res = await fetch("/customer-trade-status");
+    const data = await res.json();
+    tradeDiscountPercent = data && data.isTradeAccount && data.status === "approved" && typeof data.discountPercent === "number"
+      ? data.discountPercent
+      : 0;
+  } catch {
+    tradeDiscountPercent = 0;
+  }
+}
+
 // Mirrors index.html's getPricing(): a variant's own compareAt overrides the
 // product's, falling back the same way price does, so the sale badge and
-// strikethrough stay consistent between the catalog and this page.
+// strikethrough stay consistent between the catalog and this page. The
+// trade discount is applied on top of whatever price (sale or not) this
+// already resolved to, so "was" still reflects the real pre-trade price and
+// the Save % pill reflects the shopper's full, combined saving.
 function getPricing(prod, variantSku) {
   const variant = (prod.variants || []).find((v) => v.sku === variantSku);
-  const price = getPriceForVariant(prod, variantSku);
+  const price = applyTradeDiscount(getPriceForVariant(prod, variantSku));
   const was = (variant && variant.compareAt ? variant.compareAt[currentCountry] : undefined) ?? (prod.compareAt ? prod.compareAt[currentCountry] : undefined);
-  const pctOff = was && was > price ? Math.round((1 - price / was) * 100) : 0;
-  return { price, was, pctOff };
+  const pctOff = was && price && was > price ? Math.round((1 - price / was) * 100) : 0;
+  return { price, was, pctOff, isTrade: tradeDiscountPercent > 0 };
 }
 
 function getCookie(name) {
@@ -1259,6 +1288,8 @@ function updatePriceDisplay() {
   } else {
     savePill.style.display = "none";
   }
+  const tradePill = document.getElementById("tradePill");
+  tradePill.style.display = pricing.isTrade ? "" : "none";
   // GST only applies to (and is only mentioned for) Australia and New Zealand.
   document.getElementById("priceNote").textContent =
     currentCountry === "AU" || currentCountry === "NZ" ? "Free delivery · GST included" :
@@ -1437,7 +1468,7 @@ function renderProduct() {
           return `<button type="button" class="swatch colour-swatch${selected}" data-colour="${escapeHtml(key)}"><span class="dot" style="background:${swatchColourFor(key)};"></span>${escapeHtml(key)}</button>`;
         }).join("");
         const optionsHtml = groupVariants.map((v) => {
-          const price = getPriceForVariant(product, v.sku);
+          const price = applyTradeDiscount(getPriceForVariant(product, v.sku));
           const priceText = typeof price === "number" ? ` — ${symbol}${price.toFixed(2)}` : "";
           const shortLabel = v.label.replace(new RegExp(selectedColourKey.replace(/[.*+?^${}()|[\]\\]/g, "\$&"), "i"), "").replace(/[·,-]\s*$/, "").trim();
           return `<option value="${escapeHtml(v.sku)}"${v.sku === selectedVariantSku ? " selected" : ""}>${escapeHtml(shortLabel || v.label)}${priceText}</option>`;
@@ -1782,7 +1813,7 @@ window.addEventListener("scroll", () => {
 
 async function init() {
   const id = new URLSearchParams(location.search).get("id");
-  const [country, productsRes] = await Promise.all([detectCountry(), fetch("/products.json")]);
+  const [country, productsRes] = await Promise.all([detectCountry(), fetch("/products.json"), loadTradeDiscount()]);
   currentCountry = country;
   document.getElementById("geoPill").textContent = `Shipping to ${COUNTRY_LABEL[currentCountry] || currentCountry}`;
 
