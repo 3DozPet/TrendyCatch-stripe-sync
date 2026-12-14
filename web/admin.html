@@ -2835,15 +2835,20 @@ function renderTradeAccounts() {
     .map((a) => {
       const applied = a.trade_applied_at ? timeAgo(a.trade_applied_at) : "";
       const pct = a.trade_discount_percent != null ? a.trade_discount_percent : "";
+      const pctInput = (value) => `<input type="number" min="1" max="90" step="1" value="${value}" class="ta-pct" data-email="${escapeHtml(a.email)}" style="width:64px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);">`;
+      const approveBtnHtml = `<button type="button" class="header-btn ta-approve" data-email="${escapeHtml(a.email)}" style="background:#16a34a;color:#fff;border-color:#16a34a;">Approve</button>`;
+      const rejectBtnHtml = `<button type="button" class="header-btn ta-reject" data-email="${escapeHtml(a.email)}">Reject</button>`;
+      // Every status gets both Approve and Reject — an approved account can
+      // still be rejected later (revoking trade pricing), and a rejected
+      // applicant can still be approved after the fact (e.g. they sent the
+      // missing paperwork) — plus Update % for an approved account to
+      // change its discount without re-sending the approval email.
       const actions =
         a.trade_status === "pending"
-          ? `<input type="number" min="1" max="90" step="1" value="15" class="ta-pct" data-email="${escapeHtml(a.email)}" style="width:64px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);">
-             <button type="button" class="header-btn ta-approve" data-email="${escapeHtml(a.email)}" style="background:#16a34a;color:#fff;border-color:#16a34a;">Approve</button>
-             <button type="button" class="header-btn ta-reject" data-email="${escapeHtml(a.email)}">Reject</button>`
+          ? `${pctInput(15)}${approveBtnHtml}${rejectBtnHtml}`
           : a.trade_status === "approved"
-            ? `<input type="number" min="1" max="90" step="1" value="${pct}" class="ta-pct" data-email="${escapeHtml(a.email)}" style="width:64px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);">
-             <button type="button" class="header-btn ta-update" data-email="${escapeHtml(a.email)}">Update %</button>`
-            : `<span style="color:var(--muted);font-size:12.5px;">—</span>`;
+            ? `${pctInput(pct)}<button type="button" class="header-btn ta-update" data-email="${escapeHtml(a.email)}">Update %</button>${rejectBtnHtml}`
+            : `${pctInput(15)}${approveBtnHtml}`;
       const licenceLink = a.licence_number && a.licence_state && LICENCE_LINKS[a.licence_state]
         ? `<a href="${LICENCE_LINKS[a.licence_state]}" target="_blank" rel="noopener" style="color:var(--green-dark,#5a3ec8);font-weight:600;">Check licence ${escapeHtml(a.licence_state)} →</a>`
         : "";
@@ -2858,7 +2863,7 @@ function renderTradeAccounts() {
       const isUnread = !!(latestIn && (!seen[a.email] || Date.parse(latestIn.createdAt) > Date.parse(seen[a.email])));
       return `<div class="breakdown ta-row" data-email="${escapeHtml(a.email)}" style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 16px;">
         <div style="flex:1 1 260px;min-width:0;">
-          <div style="font-weight:700;font-size:14px;">${escapeHtml(a.business_name || "(no business name)")}</div>
+          <div style="font-weight:700;font-size:14px;"><span style="color:var(--muted);font-weight:600;">Account #${a.account_number ?? "?"} —</span> ${escapeHtml(a.business_name || "(no business name)")}</div>
           <div style="color:var(--muted);font-size:12.5px;margin-top:2px;">${escapeHtml(a.email)}${a.trade_phone ? " · " + escapeHtml(a.trade_phone) : ""}</div>
           <div style="color:var(--muted);font-size:12.5px;margin-top:2px;">${identifiers} · applied ${applied}</div>
           ${licenceLink ? `<div style="font-size:12.5px;margin-top:4px;">${licenceLink}</div>` : ""}
