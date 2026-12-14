@@ -957,7 +957,6 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 <a href="#signups"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>Email signups</a>
 <a href="#inbox"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg></span>Inbox<span class="nav-badge" id="inboxBadge"></span></a>
 <a href="#admininbox"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg></span>Admin inbox<span class="nav-badge" id="adminInboxBadge"></span></a>
-<a href="#tradeinbox"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg></span>Trade inbox<span class="nav-badge" id="tradeInboxBadge"></span></a>
 <a href="#sentemails"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 6l8 7 8-7"/></svg></span>Sent emails</a>
 <div class="side-title">STORE</div>
 <a href="#settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Settings</a>
@@ -1108,6 +1107,11 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   <div class="breakdown" style="max-width:1160px;margin:0 auto;">
     <div id="tradeAccountsList" style="display:flex;flex-direction:column;gap:12px;"></div>
   </div>
+
+  <div class="section-heading" style="max-width:1160px;margin:32px auto 0;"><div><h2 style="font-size:16px;">Trade inbox<span class="nav-badge" id="tradeInboxBadge" style="position:static;margin-left:8px;"></span></h2><p>Every email sent to trade@trendycatch.us, from anyone — not just the applicants listed above. A first-contact email from an address that hasn't applied yet, or a reply that doesn't match an existing applicant's thread, shows up here instead of nowhere.</p></div><button id="tradeInboxCompose" type="button" class="header-btn">New message</button></div>
+  <div class="breakdown subscribers-panel inbox-panel" style="max-width:1160px;margin:0 auto;">
+    <div id="tradeInboxList"></div>
+  </div>
 </section>
 
 <section class="panel" id="inbox">
@@ -1127,13 +1131,6 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   </div>
   <div class="breakdown subscribers-panel inbox-panel" id="adminInboxContent" style="max-width:1160px;margin:0 auto;display:none;">
     <div id="adminInboxList"></div>
-  </div>
-</section>
-
-<section class="panel" id="tradeinbox">
-  <div class="section-heading" style="margin-top:0;"><div><h2>Trade inbox</h2><p>Every email sent to trade@trendycatch.us, from anyone — not just the applicants already listed under Trade accounts. A first-contact email from an address that hasn't applied yet, or a reply that doesn't match an existing applicant's thread, shows up here instead of nowhere.</p></div><button id="tradeInboxCompose" type="button" class="header-btn">New message</button></div>
-  <div class="breakdown subscribers-panel inbox-panel" style="max-width:1160px;margin:0 auto;">
-    <div id="tradeInboxList"></div>
   </div>
 </section>
 
