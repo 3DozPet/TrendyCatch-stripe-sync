@@ -167,8 +167,16 @@ export async function allowLoginRequest(kv: KVNamespace, email: string, ip: stri
 // iteration count, stored as a single self-describing string so the
 // iteration count can be raised later without breaking old hashes:
 //   pbkdf2$<iterations>$<salt base64url>$<derived key base64url>
-
-const PBKDF2_ITERATIONS = 210_000
+//
+// 100,000 is the ceiling, not a deliberately softer choice: the Workers
+// runtime's PBKDF2 implementation throws NotSupportedError above 100,000
+// iterations ("iteration counts above 100000 are not supported"), unlike
+// Node or a browser. A higher value here crashes every call with a 500,
+// which is exactly what happened in production (caught live via Cloudflare's
+// real-time Pages Functions logs) the first time a password was hashed under
+// this file's previous 210,000 setting — so every password signup/account
+// upgrade was failing, not just the new Trade Account one that surfaced it.
+const PBKDF2_ITERATIONS = 100_000
 
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16))
