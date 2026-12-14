@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<title>My Trade Account — TrendyCatch</title>
+<meta name="robots" content="noindex" />
+<script src="/track-widget.js" defer></script>
+<style>
+  :root {
+    --ink: #2b2230; --muted: #6e6480; --bg: #f5f2ff;
+    --trade: #5a3ec8; --trade-dark: #43299e; --trade-soft: #ece4ff;
+    --accent: #ff8fb8; --accent-dark: #f56fa3;
+    --border: #e3d9fa;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+  header.trade-site { background: var(--trade); background-image: linear-gradient(180deg, var(--trade) 0%, var(--trade-dark) 100%); color: #fff; padding: 16px 20px; }
+  header.trade-site .site-inner { max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  header.trade-site a.logo { color: #fff; text-decoration: none; font-weight: 800; font-size: 18px; }
+  header.trade-site .trade-tag { background: rgba(255,255,255,0.18); font-size: 11.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; }
+  nav.trade-nav { background: #fff; border-bottom: 1px solid var(--border); box-shadow: 0 1px 3px rgba(43, 34, 48, 0.05); }
+  nav.trade-nav .nav-inner { max-width: 760px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-height: 48px; }
+  nav.trade-nav a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; text-decoration: none; color: var(--ink); font-size: 13.5px; font-weight: 650; }
+  nav.trade-nav a:hover { background: var(--trade-soft); color: var(--trade-dark); }
+  main { max-width: 680px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2.section-title { font-size: 17px; margin: 36px 0 12px; }
+  p.lead { color: var(--muted); margin: 0 0 24px; font-size: 14px; line-height: 1.6; }
+  .card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+  label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  input[type="email"], input[type="password"], input[type="text"], input[type="tel"], select {
+    width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 12px; font: inherit; font-size: 15px; background: #fff;
+  }
+  input:focus, select:focus { outline: 2px solid var(--trade); border-color: var(--trade); }
+  .field { margin-bottom: 14px; }
+  .field-row { display: flex; gap: 10px; }
+  .field-row .field { flex: 1; min-width: 0; }
+  .checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 13.5px; margin-bottom: 14px; }
+  .checkbox-row input { width: auto; }
+  .checkbox-row label { margin: 0; font-weight: 600; }
+  button.primary { margin-top: 2px; width: 100%; padding: 13px; border: none; border-radius: 12px; background: var(--trade); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; }
+  button.primary:disabled { opacity: 0.6; cursor: default; }
+  button.secondary { width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 12px; background: #fff; color: var(--ink); font-weight: 700; font-size: 14px; cursor: pointer; margin-top: 8px; }
+  button.link-btn { background: none; border: none; color: var(--trade); font-size: 13px; font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline; }
+  .msg { font-size: 13px; margin-top: 12px; color: var(--muted); }
+  .msg.error { color: var(--accent-dark); font-weight: 600; }
+  .msg.success { color: var(--trade-dark); font-weight: 600; }
+  .order { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 14px; }
+  .order-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .order-head strong { font-size: 15px; }
+  .order-head span { font-size: 12px; color: var(--muted); }
+  .status-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .status-pill.fulfilled { background: #e3f6ea; color: #1f7a45; }
+  .status-pill.unfulfilled { background: #fdf0e0; color: #a6610d; }
+  .status-pill.default { background: var(--trade-soft); color: var(--trade-dark); text-transform: none; }
+  .order ul { margin: 8px 0; padding-left: 18px; font-size: 13.5px; }
+  .order .tracking { font-size: 13px; margin-top: 6px; }
+  .order .total { font-weight: 700; font-size: 14px; margin-top: 6px; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .section-head { display: flex; justify-content: space-between; align-items: center; margin: 36px 0 12px; }
+  .section-head h2 { margin: 0; font-size: 17px; }
+  .signout { font-size: 13px; color: var(--muted); background: none; border: none; cursor: pointer; text-decoration: underline; padding: 0; }
+  .empty { color: var(--muted); font-size: 14px; }
+  .addr-card { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; }
+  .addr-card .addr-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+  .addr-card .addr-name { font-weight: 700; font-size: 14.5px; }
+  .addr-card .addr-lines { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+  .addr-card .addr-actions { display: flex; gap: 14px; margin-top: 10px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 18px; background: var(--trade-soft); padding: 4px; border-radius: 12px; }
+  .tabs button { flex: 1; border: none; background: none; padding: 9px 8px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .tabs button.active { background: #fff; color: var(--trade-dark); box-shadow: 0 1px 3px rgba(43,34,48,0.1); }
+  .auth-panel { display: none; }
+  .auth-panel.active { display: block; }
+  .small-link-row { text-align: center; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  .trade-banner { background: #fff; border: 1.5px solid var(--trade); border-radius: 16px; padding: 20px 22px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .trade-banner .biz-name { font-size: 16px; font-weight: 800; }
+  .trade-banner .biz-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .trade-banner .discount-badge { background: var(--trade); color: #fff; font-weight: 800; font-size: 20px; padding: 8px 16px; border-radius: 12px; text-align: center; line-height: 1.1; }
+  .trade-banner .discount-badge small { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.85; }
+  .not-trade-card { text-align: center; }
+  .not-trade-card .emoji { font-size: 32px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<header class="trade-site">
+  <div class="site-inner">
+    <a class="logo" href="/">TrendyCatch</a>
+    <span class="trade-tag">Trade Account</span>
+  </div>
+</header>
+<nav class="trade-nav">
+  <div class="nav-inner">
+    <a href="/">Home</a>
+    <a href="/#productGrid">Shop</a>
+    <a href="/trade-account.html">Trade Account info</a>
+  </div>
+</nav>
+<main>
+  <div id="loginView">
+    <h1>My Trade Account</h1>
+    <p class="lead">Sign in with the email and password you applied with to see your trade pricing, orders and saved addresses.</p>
+
+    <div class="tabs" id="authTabs">
+      <button type="button" data-panel="signinPanel" class="active">Sign in</button>
+      <button type="button" data-panel="signupPanel">Create account</button>
+      <button type="button" data-panel="linkPanel">Email me a link</button>
+    </div>
+
+    <div class="card auth-panel active" id="signinPanel">
+      <form id="signinForm">
+        <div class="field">
+          <label for="signinEmail">Email address</label>
+          <input type="email" id="signinEmail" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="signinPassword">Password</label>
+          <input type="password" id="signinPassword" required autocomplete="current-password" />
+        </div>
+        <button type="submit" class="primary" id="signinBtn">Sign in</button>
+        <p class="msg" id="signinMsg"></p>
+      </form>
+      <p class="small-link-row"><button type="button" class="link-btn" id="forgotBtn">Forgot your password?</button></p>
+    </div>
+
+    <div class="card auth-panel" id="signupPanel">
+      <p class="lead" style="margin-bottom:14px;">Haven't applied for a Trade Account yet? <a href="/trade-account.html">Apply here</a> — you'll set your password as part of the application.</p>
+      <form id="signupForm">
+        <div class="field">
+          <label for="signupName">Full name</label>
+          <input type="text" id="signupName" autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="signupEmail">Email address</label>
+          <input type="email" id="signupEmail" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="signupPassword">Password</label>
+          <input type="password" id="signupPassword" required autocomplete="new-password" minlength="8" />
+        </div>
+        <button type="submit" class="primary" id="signupBtn">Create account</button>
+        <p class="msg" id="signupMsg"></p>
+      </form>
+    </div>
+
+    <div class="card auth-panel" id="linkPanel">
+      <p class="lead" style="margin-bottom:14px;">No password needed — we'll email you a one-time sign-in link.</p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmail">Email address</label>
+          <input type="email" id="loginEmail" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <button type="submit" class="primary" id="loginBtn">Send me a sign-in link</button>
+        <p class="msg" id="loginMsg"></p>
+      </form>
+    </div>
+
+    <div class="card auth-panel" id="forgotPanel">
+      <h1 style="font-size:18px;">Reset your password</h1>
+      <p class="lead" style="margin-bottom:14px;">Enter your email and we'll send a password reset link.</p>
+      <form id="forgotForm">
+        <div class="field">
+          <label for="forgotEmail">Email address</label>
+          <input type="email" id="forgotEmail" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <button type="submit" class="primary" id="forgotSubmitBtn">Send reset link</button>
+        <p class="msg" id="forgotMsg"></p>
+      </form>
+      <p class="small-link-row"><button type="button" class="link-btn" id="backToSigninBtn">Back to sign in</button></p>
+    </div>
+
+    <div class="card auth-panel" id="resetPanel">
+      <h1 style="font-size:18px;">Choose a new password</h1>
+      <form id="resetForm">
+        <div class="field">
+          <label for="resetPassword">New password</label>
+          <input type="password" id="resetPassword" required autocomplete="new-password" minlength="8" />
+        </div>
+        <button type="submit" class="primary" id="resetSubmitBtn">Set new password</button>
+        <p class="msg" id="resetMsg"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Shown when signed in but this account is not an approved Trade Account -->
+  <div id="notTradeView" style="display:none;">
+    <div class="top-row">
+      <h1>My Trade Account</h1>
+      <button type="button" class="signout" id="signOutBtnNotTrade">Sign out</button>
+    </div>
+    <div class="card not-trade-card" id="notTradeCard"></div>
+  </div>
+
+  <div id="ordersView" style="display:none;">
+    <div class="top-row">
+      <div>
+        <h1 style="margin-bottom:2px;">My Trade Account</h1>
+        <span id="ordersEmail" style="font-size:13px;color:var(--muted);"></span>
+      </div>
+      <button type="button" class="signout" id="signOutBtn">Sign out</button>
+    </div>
+
+    <div class="trade-banner">
+      <div>
+        <div class="biz-name" id="bizName">—</div>
+        <div class="biz-sub">Approved Trade Account — your trade price shows automatically on every product page.</div>
+      </div>
+      <div class="discount-badge"><small>Trade price</small><span id="discountPct">—</span></div>
+    </div>
+
+    <div class="section-head"><h2>Orders</h2></div>
+    <div id="ordersList"></div>
+
+    <div class="section-head">
+      <h2>Saved shipping addresses</h2>
+      <button type="button" class="link-btn" id="addAddressBtn">+ Add address</button>
+    </div>
+    <p class="lead" style="margin:-4px 0 14px;">Your default address is automatically filled in for you at checkout.</p>
+    <div id="addressesList"></div>
+
+    <div class="card" id="addressForm" style="display:none;margin-top:4px;">
+      <form id="addressFormInner">
+        <input type="hidden" id="addrId" />
+        <div class="field">
+          <label for="addrLabel">Label (optional) — e.g. Warehouse, Site office</label>
+          <input type="text" id="addrLabel" />
+        </div>
+        <div class="field">
+          <label for="addrFullName">Full name</label>
+          <input type="text" id="addrFullName" required autocomplete="name" />
+        </div>
+        <div class="field">
+          <label for="addrPhone">Phone</label>
+          <input type="tel" id="addrPhone" autocomplete="tel" />
+        </div>
+        <div class="field">
+          <label for="addrLine1">Address line 1</label>
+          <input type="text" id="addrLine1" required autocomplete="address-line1" />
+        </div>
+        <div class="field">
+          <label for="addrLine2">Address line 2 (optional)</label>
+          <input type="text" id="addrLine2" autocomplete="address-line2" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="addrCity">City</label>
+            <input type="text" id="addrCity" required autocomplete="address-level2" />
+          </div>
+          <div class="field">
+            <label for="addrRegion">State / region</label>
+            <input type="text" id="addrRegion" autocomplete="address-level1" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="addrPostal">Postal code</label>
+            <input type="text" id="addrPostal" autocomplete="postal-code" />
+          </div>
+          <div class="field">
+            <label for="addrCountry">Country</label>
+            <select id="addrCountry" required>
+              <option value="AU">Australia</option>
+              <option value="NZ">New Zealand</option>
+              <option value="US">United States</option>
+              <option value="CA">Canada</option>
+              <option value="AT">Austria</option>
+              <option value="BE">Belgium</option>
+              <option value="BG">Bulgaria</option>
+              <option value="HR">Croatia</option>
+              <option value="CY">Cyprus</option>
+              <option value="CZ">Czechia</option>
+              <option value="DK">Denmark</option>
+              <option value="EE">Estonia</option>
+              <option value="FI">Finland</option>
+              <option value="FR">France</option>
+              <option value="DE">Germany</option>
+              <option value="GR">Greece</option>
+              <option value="HU">Hungary</option>
+              <option value="IE">Ireland</option>
+              <option value="IT">Italy</option>
+              <option value="LV">Latvia</option>
+              <option value="LT">Lithuania</option>
+              <option value="LU">Luxembourg</option>
+              <option value="MT">Malta</option>
+              <option value="NL">Netherlands</option>
+              <option value="PL">Poland</option>
+              <option value="PT">Portugal</option>
+              <option value="RO">Romania</option>
+              <option value="SK">Slovakia</option>
+              <option value="SI">Slovenia</option>
+              <option value="ES">Spain</option>
+              <option value="SE">Sweden</option>
+            </select>
+          </div>
+        </div>
+        <div class="checkbox-row">
+          <input type="checkbox" id="addrIsDefault" />
+          <label for="addrIsDefault">Set as default shipping address</label>
+        </div>
+        <button type="submit" class="primary" id="addrSaveBtn">Save address</button>
+        <button type="button" class="secondary" id="addrCancelBtn">Cancel</button>
+        <p class="msg" id="addrMsg"></p>
+      </form>
+    </div>
+  </div>
+</main>
+<script>
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function money(minor, currency) { return (currency || "USD") + " " + (Number(minor || 0) / 100).toFixed(2); }
+function fmtDate(iso) { try { return new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }); } catch { return iso || ""; } }
+function orderRef(n) { const num = Number(n); return Number.isFinite(num) && num > 0 ? "TC-" + String(num).padStart(6, "0") : "Order"; }
+
+function showPanel(id) {
+  document.querySelectorAll(".auth-panel").forEach((p) => p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  document.querySelectorAll("#authTabs button").forEach((b) => b.classList.toggle("active", b.dataset.panel === id));
+}
+
+document.querySelectorAll("#authTabs button").forEach((btn) => {
+  btn.addEventListener("click", () => showPanel(btn.dataset.panel));
+});
+document.getElementById("forgotBtn").addEventListener("click", () => showPanel("forgotPanel"));
+document.getElementById("backToSigninBtn").addEventListener("click", () => showPanel("signinPanel"));
+
+function showLoginError(msg) {
+  const el = document.getElementById("loginMsg");
+  if (msg === "expired") el.textContent = "That link has expired or was already used — request a new one below.";
+  else if (msg) el.textContent = msg;
+  el.className = "msg error";
+}
+
+// This page is Trade-Account-only. After any successful sign-in we check
+// /customer-trade-status (the same endpoint product pages use) before
+// showing orders/addresses — a signed-in customer who isn't an approved
+// trade account is sent to a clear explainer instead of the dashboard, so
+// this never shares state or a view with the regular my-orders.html page.
+async function tryLoadOrders() {
+  const statusRes = await fetch("/customer-trade-status", { cache: "no-store" });
+  if (!statusRes.ok) return false;
+  const status = await statusRes.json();
+  if (!status.signedIn) return false;
+
+  if (!status.isTradeAccount) {
+    renderNotTrade(status);
+    return true;
+  }
+
+  const res = await fetch("/customer-orders", { cache: "no-store" });
+  if (!res.ok) return false;
+  const data = await res.json();
+  renderOrders(data, status);
+  await loadAddresses();
+  return true;
+}
+
+function renderNotTrade(status) {
+  document.getElementById("loginView").style.display = "none";
+  document.getElementById("ordersView").style.display = "none";
+  document.getElementById("notTradeView").style.display = "";
+  const card = document.getElementById("notTradeCard");
+  if (status.status === "pending") {
+    card.innerHTML = `<div class="emoji">⏳</div>
+      <p class="lead" style="margin-bottom:0;">Your Trade Account application for <strong>${escapeHtml(status.businessName || "your business")}</strong> is still being reviewed. We'll email you as soon as it's approved — this usually only takes a short while.</p>`;
+  } else if (status.status === "rejected") {
+    card.innerHTML = `<div class="emoji">✉️</div>
+      <p class="lead" style="margin-bottom:0;">We weren't able to approve this Trade Account application. Reply to the email we sent from <strong>trade@trendycatch.us</strong> if you'd like to go over it, or <a href="/trade-account.html">apply again</a>.</p>`;
+  } else {
+    card.innerHTML = `<div class="emoji">🔒</div>
+      <p class="lead" style="margin-bottom:12px;">This page is for approved Trade Accounts. This sign-in isn't one yet.</p>
+      <p class="lead" style="margin-bottom:0;"><a href="/my-orders.html">Go to your regular account</a> to see your orders, or <a href="/trade-account.html">apply for a Trade Account</a> for wholesale pricing.</p>`;
+  }
+}
+
+function renderOrders(data, status) {
+  document.getElementById("loginView").style.display = "none";
+  document.getElementById("notTradeView").style.display = "none";
+  document.getElementById("ordersView").style.display = "";
+  document.getElementById("ordersEmail").textContent = data.email || "";
+  document.getElementById("bizName").textContent = status.businessName || "Your business";
+  document.getElementById("discountPct").textContent = (status.discountPercent ?? 0) + "% off";
+  const list = document.getElementById("ordersList");
+  if (!data.orders || !data.orders.length) {
+    list.innerHTML = '<p class="empty">No orders found for this email yet.</p>';
+    return;
+  }
+  list.innerHTML = data.orders.map((o) => {
+    const items = (o.items || []).map((i) => `<li>${escapeHtml(i.quantity ?? 1)} × ${escapeHtml(i.title || "Item")}${i.variant ? " — " + escapeHtml(i.variant) : ""}</li>`).join("");
+    const statusClass = o.fulfillmentStatus === "fulfilled" ? "fulfilled" : "unfulfilled";
+    const statusLabel = o.fulfillmentStatus === "fulfilled" ? "Shipped" : "Processing";
+    return `<div class="order">
+      <div class="order-head"><strong>${escapeHtml(orderRef(o.orderNumber))}</strong><span>${escapeHtml(fmtDate(o.createdAt))}</span></div>
+      <span class="status-pill ${statusClass}">${statusLabel}</span>
+      <ul>${items || "<li>Order details unavailable</li>"}</ul>
+      ${o.trackingNumber ? `<p class="tracking">Tracking number: <strong>${escapeHtml(o.trackingNumber)}</strong></p><div class="tracking-visual" data-tracking="${escapeHtml(o.trackingNumber)}"></div>` : ""}
+      <p class="total">Total: ${escapeHtml(money(o.totalMinor, o.currency))}</p>
+    </div>`;
+  }).join("");
+  document.querySelectorAll(".tracking-visual[data-tracking]").forEach((el) => {
+    if (window.TCTrackWidget) TCTrackWidget.fetchAndRender(el, el.dataset.tracking);
+  });
+}
+
+// ---- Saved shipping addresses ----
+
+const COUNTRY_LABEL = {
+  AU: "Australia", NZ: "New Zealand", US: "United States", CA: "Canada",
+  AT: "Austria", BE: "Belgium", BG: "Bulgaria", HR: "Croatia", CY: "Cyprus",
+  CZ: "Czechia", DK: "Denmark", EE: "Estonia", FI: "Finland", FR: "France",
+  DE: "Germany", GR: "Greece", HU: "Hungary", IE: "Ireland", IT: "Italy",
+  LV: "Latvia", LT: "Lithuania", LU: "Luxembourg", MT: "Malta", NL: "Netherlands",
+  PL: "Poland", PT: "Portugal", RO: "Romania", SK: "Slovakia", SI: "Slovenia",
+  ES: "Spain", SE: "Sweden",
+};
+
+async function loadAddresses() {
+  try {
+    const res = await fetch("/customer-addresses", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    renderAddresses(data.addresses || []);
+  } catch {
+    // Addresses are a bonus feature on this page — never block the orders view over it.
+  }
+}
+
+function renderAddresses(addresses) {
+  const list = document.getElementById("addressesList");
+  if (!addresses.length) {
+    list.innerHTML = '<p class="empty">No saved addresses yet. Add one so it\'s ready at checkout.</p>';
+    return;
+  }
+  list.innerHTML = addresses.map((a) => {
+    const lines = [
+      a.addressLine1, a.addressLine2,
+      [a.city, a.region, a.postalCode].filter(Boolean).join(", "),
+      COUNTRY_LABEL[a.country] || a.country,
+    ].filter(Boolean).map(escapeHtml).join("<br>");
+    return `<div class="addr-card" data-id="${a.id}">
+      <div class="addr-head">
+        <div>
+          <div class="addr-name">${escapeHtml(a.fullName)}${a.label ? " — " + escapeHtml(a.label) : ""}</div>
+        </div>
+        ${a.isDefault ? '<span class="status-pill default">Default</span>' : ""}
+      </div>
+      <div class="addr-lines">${lines}${a.phone ? "<br>" + escapeHtml(a.phone) : ""}</div>
+      <div class="addr-actions">
+        <button type="button" class="link-btn" data-action="edit">Edit</button>
+        ${!a.isDefault ? '<button type="button" class="link-btn" data-action="default">Set as default</button>' : ""}
+        <button type="button" class="link-btn" data-action="delete">Delete</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  list.querySelectorAll(".addr-card").forEach((card) => {
+    const id = Number(card.dataset.id);
+    const addr = addresses.find((a) => a.id === id);
+    card.querySelector('[data-action="edit"]').addEventListener("click", () => openAddressForm(addr));
+    const defBtn = card.querySelector('[data-action="default"]');
+    if (defBtn) defBtn.addEventListener("click", () => saveAddress({ ...addr, isDefault: true }));
+    card.querySelector('[data-action="delete"]').addEventListener("click", async () => {
+      if (!confirm("Remove this saved address?")) return;
+      await fetch(`/customer-addresses?id=${id}`, { method: "DELETE" });
+      await loadAddresses();
+    });
+  });
+}
+
+function openAddressForm(addr) {
+  document.getElementById("addressForm").style.display = "";
+  document.getElementById("addrMsg").textContent = "";
+  document.getElementById("addrId").value = addr?.id ?? "";
+  document.getElementById("addrLabel").value = addr?.label ?? "";
+  document.getElementById("addrFullName").value = addr?.fullName ?? "";
+  document.getElementById("addrPhone").value = addr?.phone ?? "";
+  document.getElementById("addrLine1").value = addr?.addressLine1 ?? "";
+  document.getElementById("addrLine2").value = addr?.addressLine2 ?? "";
+  document.getElementById("addrCity").value = addr?.city ?? "";
+  document.getElementById("addrRegion").value = addr?.region ?? "";
+  document.getElementById("addrPostal").value = addr?.postalCode ?? "";
+  document.getElementById("addrCountry").value = addr?.country ?? "AU";
+  document.getElementById("addrIsDefault").checked = Boolean(addr?.isDefault);
+  document.getElementById("addressForm").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+document.getElementById("addAddressBtn").addEventListener("click", () => openAddressForm());
+document.getElementById("addrCancelBtn").addEventListener("click", () => {
+  document.getElementById("addressForm").style.display = "none";
+});
+
+async function saveAddress(payload) {
+  const msg = document.getElementById("addrMsg");
+  try {
+    const res = await fetch("/customer-addresses", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msg.className = "msg error"; msg.textContent = data.error || "Could not save address.";
+      return;
+    }
+    renderAddresses(data.addresses || []);
+    document.getElementById("addressForm").style.display = "none";
+  } catch {
+    msg.className = "msg error"; msg.textContent = "Network error — please try again.";
+  }
+}
+
+document.getElementById("addressFormInner").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("addrSaveBtn");
+  btn.disabled = true;
+  const idVal = document.getElementById("addrId").value;
+  await saveAddress({
+    id: idVal ? Number(idVal) : undefined,
+    label: document.getElementById("addrLabel").value.trim(),
+    fullName: document.getElementById("addrFullName").value.trim(),
+    phone: document.getElementById("addrPhone").value.trim(),
+    addressLine1: document.getElementById("addrLine1").value.trim(),
+    addressLine2: document.getElementById("addrLine2").value.trim(),
+    city: document.getElementById("addrCity").value.trim(),
+    region: document.getElementById("addrRegion").value.trim(),
+    postalCode: document.getElementById("addrPostal").value.trim(),
+    country: document.getElementById("addrCountry").value,
+    isDefault: document.getElementById("addrIsDefault").checked,
+  });
+  btn.disabled = false;
+});
+
+// ---- Auth forms ----
+
+document.getElementById("signinForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("signinBtn");
+  const msg = document.getElementById("signinMsg");
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Signing in…";
+  try {
+    const res = await fetch("/customer-password-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: document.getElementById("signinEmail").value.trim(),
+        password: document.getElementById("signinPassword").value,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.className = "msg error"; msg.textContent = data.error || "Could not sign in."; return; }
+    await tryLoadOrders();
+  } catch {
+    msg.className = "msg error"; msg.textContent = "Network error — please try again.";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("signupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("signupBtn");
+  const msg = document.getElementById("signupMsg");
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Creating your account…";
+  try {
+    const res = await fetch("/customer-signup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fullName: document.getElementById("signupName").value.trim(),
+        email: document.getElementById("signupEmail").value.trim(),
+        password: document.getElementById("signupPassword").value,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.className = "msg error"; msg.textContent = data.error || "Could not create account."; return; }
+    await tryLoadOrders();
+  } catch {
+    msg.className = "msg error"; msg.textContent = "Network error — please try again.";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("loginBtn");
+  const msg = document.getElementById("loginMsg");
+  const email = document.getElementById("loginEmail").value.trim();
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Sending…";
+  try {
+    const res = await fetch("/customer-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    const data = await res.json();
+    msg.className = res.ok ? "msg success" : "msg error";
+    msg.textContent = data.message || data.error || "Something went wrong — please try again.";
+  } catch {
+    msg.className = "msg error"; msg.textContent = "Network error — please try again.";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("forgotForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("forgotSubmitBtn");
+  const msg = document.getElementById("forgotMsg");
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Sending…";
+  try {
+    const res = await fetch("/customer-password-reset-request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: document.getElementById("forgotEmail").value.trim() }),
+    });
+    const data = await res.json();
+    msg.className = res.ok ? "msg success" : "msg error";
+    msg.textContent = data.message || data.error || "Something went wrong — please try again.";
+  } catch {
+    msg.className = "msg error"; msg.textContent = "Network error — please try again.";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+let resetToken = "";
+document.getElementById("resetForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("resetSubmitBtn");
+  const msg = document.getElementById("resetMsg");
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Saving…";
+  try {
+    const res = await fetch("/customer-password-reset-confirm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: resetToken, password: document.getElementById("resetPassword").value }),
+    });
+    const data = await res.json();
+    if (!res.ok) { msg.className = "msg error"; msg.textContent = data.error || "Could not reset password."; btn.disabled = false; return; }
+    history.replaceState(null, "", "/my-trade-account.html");
+    await tryLoadOrders();
+  } catch {
+    msg.className = "msg error"; msg.textContent = "Network error — please try again.";
+    btn.disabled = false;
+  }
+});
+
+async function signOutAndReload() {
+  try { await fetch("/customer-logout", { method: "POST" }); } catch {}
+  location.href = "/my-trade-account.html";
+}
+document.getElementById("signOutBtn").addEventListener("click", signOutAndReload);
+document.getElementById("signOutBtnNotTrade").addEventListener("click", signOutAndReload);
+
+(async function init() {
+  const params = new URLSearchParams(location.search);
+  const token = params.get("token");
+  const reset = params.get("reset");
+
+  if (reset) {
+    resetToken = reset;
+    history.replaceState(null, "", "/my-trade-account.html");
+    showPanel("resetPanel");
+    return;
+  }
+
+  if (token) {
+    try {
+      const res = await fetch(`/customer-session?token=${encodeURIComponent(token)}`, { cache: "no-store" });
+      history.replaceState(null, "", "/my-trade-account.html");
+      if (res.ok) { await tryLoadOrders(); return; }
+      showPanel("linkPanel");
+      showLoginError("expired");
+      return;
+    } catch {
+      showPanel("linkPanel");
+      showLoginError("Something went wrong — please try again.");
+      return;
+    }
+  }
+  await tryLoadOrders();
+})();
+</script>
+</body>
+</html>
