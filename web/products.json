@@ -5166,18 +5166,54 @@
       {
         "label": "White",
         "sku": "WHITE",
-        "prices": { "AU": 29.95, "CA": 29.95, "NZ": 39.95, "US": 24.95, "EU": 35.95 },
-        "compareAt": { "AU": 74.95, "CA": 74.95, "NZ": 84.95, "US": 64.95, "EU": 76.95 }
+        "prices": {
+          "AU": 29.95,
+          "CA": 29.95,
+          "NZ": 39.95,
+          "US": 24.95,
+          "EU": 35.95
+        },
+        "compareAt": {
+          "AU": 74.95,
+          "CA": 74.95,
+          "NZ": 84.95,
+          "US": 64.95,
+          "EU": 76.95
+        }
       },
       {
         "label": "F30",
         "sku": "F30",
-        "prices": { "AU": 39.95, "CA": 39.95, "NZ": 54.95, "US": 34.95, "EU": 50.95 },
-        "compareAt": { "AU": 99.95, "CA": 99.95, "NZ": 109.95, "US": 84.95, "EU": 104.95 }
+        "prices": {
+          "AU": 39.95,
+          "CA": 39.95,
+          "NZ": 54.95,
+          "US": 34.95,
+          "EU": 50.95
+        },
+        "compareAt": {
+          "AU": 99.95,
+          "CA": 99.95,
+          "NZ": 109.95,
+          "US": 84.95,
+          "EU": 104.95
+        }
       }
     ],
-    "prices": { "AU": 29.95, "CA": 29.95, "NZ": 39.95, "US": 24.95, "EU": 35.95 },
-    "compareAt": { "AU": 74.95, "CA": 74.95, "NZ": 84.95, "US": 64.95, "EU": 76.95 },
+    "prices": {
+      "AU": 29.95,
+      "CA": 29.95,
+      "NZ": 39.95,
+      "US": 24.95,
+      "EU": 35.95
+    },
+    "compareAt": {
+      "AU": 74.95,
+      "CA": 74.95,
+      "NZ": 84.95,
+      "US": 64.95,
+      "EU": 76.95
+    },
     "detail": {
       "eyebrow": "ELECTRIC PULSE · NECK & SHOULDER RELIEF",
       "bullets": [
@@ -5278,13 +5314,42 @@
       "compare": {
         "title": "Pulse massager vs. the old ways to ease neck tension",
         "intro": "Why people are reaching for pulse massage over the usual fixes.",
-        "columns": ["Pulse neck massager", "Manual self-massage", "Hot towel / heat pack"],
+        "columns": [
+          "Pulse neck massager",
+          "Manual self-massage",
+          "Hot towel / heat pack"
+        ],
         "rows": [
-          ["Targeted pulse-massage action", "✓", "✗ hands tire fast", "✗ heat only"],
-          ["Adjustable intensity levels", "✓ dial it in", "✗ hard to control", "✗"],
-          ["Cordless & reusable, no refills", "✓", "✓", "Sometimes"],
-          ["Works on neck, shoulders, back & forearms", "✓", "✓ if you can reach it", "✓"],
-          ["Ready in seconds, no setup", "✓", "✓", "✗ needs heating first"]
+          [
+            "Targeted pulse-massage action",
+            "✓",
+            "✗ hands tire fast",
+            "✗ heat only"
+          ],
+          [
+            "Adjustable intensity levels",
+            "✓ dial it in",
+            "✗ hard to control",
+            "✗"
+          ],
+          [
+            "Cordless & reusable, no refills",
+            "✓",
+            "✓",
+            "Sometimes"
+          ],
+          [
+            "Works on neck, shoulders, back & forearms",
+            "✓",
+            "✓ if you can reach it",
+            "✓"
+          ],
+          [
+            "Ready in seconds, no setup",
+            "✓",
+            "✓",
+            "✗ needs heating first"
+          ]
         ]
       },
       "colours": {
@@ -5304,16 +5369,46 @@
         ]
       },
       "specs": [
-        ["Type", "Electric pulse neck & shoulder massager"],
-        ["Massage action", "Electric pulse (not plain vibration)"],
-        ["Controls", "+ / − intensity, multiple modes"],
-        ["Power", "Rechargeable, direct current"],
-        ["Voltage", "Under 50V AC (low-voltage, everyday-safe)"],
-        ["Material", "ABS"],
-        ["Charging", "USB (cable included)"],
-        ["Best for", "Neck, shoulders, upper back, forearms"],
-        ["Design options", "White, F30"],
-        ["In the box", "Massager, USB charging cable, user manual"]
+        [
+          "Type",
+          "Electric pulse neck & shoulder massager"
+        ],
+        [
+          "Massage action",
+          "Electric pulse (not plain vibration)"
+        ],
+        [
+          "Controls",
+          "+ / − intensity, multiple modes"
+        ],
+        [
+          "Power",
+          "Rechargeable, direct current"
+        ],
+        [
+          "Voltage",
+          "Under 50V AC (low-voltage, everyday-safe)"
+        ],
+        [
+          "Material",
+          "ABS"
+        ],
+        [
+          "Charging",
+          "USB (cable included)"
+        ],
+        [
+          "Best for",
+          "Neck, shoulders, upper back, forearms"
+        ],
+        [
+          "Design options",
+          "White, F30"
+        ],
+        [
+          "In the box",
+          "Massager, USB charging cable, user manual"
+        ]
       ],
       "closingTitle": "Give your neck the relief it's been asking for",
       "closingSub": "Cordless pulse massage in two designs, delivered free."
@@ -5605,24 +5700,72 @@
       {
         "label": "1 Pack",
         "sku": "TRACKER-1PC",
-        "prices": { "AU": 19.95, "CA": 19.95, "NZ": 24.95, "US": 14.95, "EU": 19.95 },
-        "compareAt": { "AU": 39.95, "CA": 39.95, "NZ": 49.95, "US": 29.95, "EU": 39.95 }
+        "prices": {
+          "AU": 19.95,
+          "CA": 19.95,
+          "NZ": 24.95,
+          "US": 14.95,
+          "EU": 19.95
+        },
+        "compareAt": {
+          "AU": 39.95,
+          "CA": 39.95,
+          "NZ": 49.95,
+          "US": 29.95,
+          "EU": 39.95
+        }
       },
       {
         "label": "2 Pack",
         "sku": "TRACKER-2PC",
-        "prices": { "AU": 29.95, "CA": 29.95, "NZ": 34.95, "US": 21.95, "EU": 27.95 },
-        "compareAt": { "AU": 59.95, "CA": 59.95, "NZ": 69.95, "US": 43.95, "EU": 55.95 }
+        "prices": {
+          "AU": 29.95,
+          "CA": 29.95,
+          "NZ": 34.95,
+          "US": 21.95,
+          "EU": 27.95
+        },
+        "compareAt": {
+          "AU": 59.95,
+          "CA": 59.95,
+          "NZ": 69.95,
+          "US": 43.95,
+          "EU": 55.95
+        }
       },
       {
         "label": "4 Pack",
         "sku": "TRACKER-4PC",
-        "prices": { "AU": 39.95, "CA": 39.95, "NZ": 44.95, "US": 29.95, "EU": 35.95 },
-        "compareAt": { "AU": 79.95, "CA": 79.95, "NZ": 89.95, "US": 59.95, "EU": 71.95 }
+        "prices": {
+          "AU": 39.95,
+          "CA": 39.95,
+          "NZ": 44.95,
+          "US": 29.95,
+          "EU": 35.95
+        },
+        "compareAt": {
+          "AU": 79.95,
+          "CA": 79.95,
+          "NZ": 89.95,
+          "US": 59.95,
+          "EU": 71.95
+        }
       }
     ],
-    "prices": { "AU": 19.95, "CA": 19.95, "NZ": 24.95, "US": 14.95, "EU": 19.95 },
-    "compareAt": { "AU": 39.95, "CA": 39.95, "NZ": 49.95, "US": 29.95, "EU": 39.95 },
+    "prices": {
+      "AU": 19.95,
+      "CA": 19.95,
+      "NZ": 24.95,
+      "US": 14.95,
+      "EU": 19.95
+    },
+    "compareAt": {
+      "AU": 39.95,
+      "CA": 39.95,
+      "NZ": 49.95,
+      "US": 29.95,
+      "EU": 39.95
+    },
     "detail": {
       "eyebrow": "SMART TRACKING · FIND MY COMPATIBLE",
       "bullets": [
@@ -5676,13 +5819,34 @@
       "featuresTitle": "Small tag, big peace of mind",
       "featuresIntro": "Everything you need to stop losing the things you care about.",
       "specs": [
-        ["Connectivity", "Bluetooth 5.2, Apple Find My network"],
-        ["Range", "Up to 40m stable connection"],
-        ["Alert", "75dB built-in buzzer"],
-        ["Size", "36 x 36 x 7.5mm"],
-        ["Weight", "7.65g"],
-        ["Battery", "Replaceable CR2032"],
-        ["Certification", "CE, FCC, RoHS"]
+        [
+          "Connectivity",
+          "Bluetooth 5.2, Apple Find My network"
+        ],
+        [
+          "Range",
+          "Up to 40m stable connection"
+        ],
+        [
+          "Alert",
+          "75dB built-in buzzer"
+        ],
+        [
+          "Size",
+          "36 x 36 x 7.5mm"
+        ],
+        [
+          "Weight",
+          "7.65g"
+        ],
+        [
+          "Battery",
+          "Replaceable CR2032"
+        ],
+        [
+          "Certification",
+          "CE, FCC, RoHS"
+        ]
       ],
       "closingTitle": "Tag it once, stop losing it for good",
       "closingSub": "Keys, bags, luggage and more — always a tap away on the Find My map."
@@ -6184,5 +6348,60 @@
       }
     },
     "saleTimerHours": 72
+  },
+  {
+    "id": "wireless-handheld-car-vacuum",
+    "title": "120W Wireless Handheld Car Vacuum",
+    "hook": "Blast crumbs, pet hair and dust out of your car in seconds — no cord, no hassle, just point and suck.",
+    "images": [
+      "https://ae-pic-a1.aliexpress-media.com/kf/S192d6634f60044909405cb62d38568074.jpg_220x220q75.jpg_.avif",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sf18b5a1d9abc4e7892f6c69e29c2fb81g.jpg_220x220q75.jpg_.avif",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S54860504df6f422baa1c5fc42a96c0c8i.jpg_220x220q75.jpg_.avif"
+    ],
+    "variant": "",
+    "variants": [],
+    "prices": {
+      "AU": 33.95,
+      "NZ": 35.95,
+      "US": 30.95,
+      "CA": 30.95
+    },
+    "detail": {
+      "eyebrow": "TRENDING NOW",
+      "bullets": [
+        "120W motor delivers strong suction for crumbs, dirt, pet hair and sand",
+        "Cordless and rechargeable — grab it and clean anywhere in the car or home",
+        "Compact handheld size stores easily in a glovebox or console",
+        "Dual-use design works equally well on car interiors, carpets and furniture",
+        "Washable filter means no recurring bag or filter costs"
+      ],
+      "features": [
+        {
+          "icon": "⚡",
+          "title": "120W Suction",
+          "text": "Strong enough for deep-set crumbs and pet hair"
+        },
+        {
+          "icon": "🔋",
+          "title": "Cordless Freedom",
+          "text": "Rechargeable battery, no outlet needed"
+        },
+        {
+          "icon": "🚗",
+          "title": "Car + Home",
+          "text": "Dual-use design cleans seats, carpets and couches"
+        }
+      ],
+      "faq": [
+        {
+          "q": "How long does the battery last?",
+          "a": "Enough for a full interior clean on one charge — recharge via USB between uses."
+        },
+        {
+          "q": "Is it loud?",
+          "a": "It runs at a normal handheld-vacuum volume, no louder than a hairdryer."
+        }
+      ]
+    }
   }
 ]
