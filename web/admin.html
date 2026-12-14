@@ -448,6 +448,15 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .subscribers-panel .sub-email { color:var(--ink); font-weight:600; }
 .inbox-panel .sub-row { cursor:pointer; }
 .inbox-panel .sub-row.unread .sub-email::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:#e0245e; margin-right:8px; vertical-align:middle; }
+.ta-dot { display:none; width:9px; height:9px; border-radius:50%; background:#e0245e; margin-right:4px; vertical-align:middle; }
+.ta-dot.show { display:inline-block; }
+.ta-thread { display:none; flex-direction:column; gap:8px; width:100%; margin-top:10px; padding-top:12px; border-top:1px solid var(--border-strong); }
+.ta-thread.open { display:flex; }
+.ta-thread-msgs { display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto; }
+.ta-thread-msg { font-size:13px; line-height:1.45; padding:8px 10px; border-radius:8px; background:var(--surface-2); }
+.ta-thread-msg.out { background:var(--lilac-soft, #f1eaff); align-self:flex-end; }
+.ta-thread-msg .meta { font-size:11px; color:var(--muted); margin-bottom:3px; }
+.ta-thread textarea { width:100%; min-height:60px; font:inherit; font-size:13.5px; padding:8px 10px; border:1px solid var(--border-strong); border-radius:8px; background:var(--surface); color:var(--ink); resize:vertical; }
 .nav-badge { display:none; margin-left:auto; min-width:18px; padding:1px 6px; border-radius:999px; background:#e0245e; color:#fff; font-size:11px; font-weight:700; text-align:center; }
 .nav-badge.show { display:inline-block; }
 .mail-win-back { position:fixed; inset:0; background:rgba(20,16,30,.45); z-index:1000; display:none; align-items:center; justify-content:center; padding:16px; }
@@ -1094,7 +1103,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 </section>
 
 <section class="panel" id="tradeaccounts">
-  <div class="section-heading" style="margin-top:0;"><div><h2>Trade accounts</h2><p>Applications for Trade Account (net/wholesale) pricing — check the ABN at <a href="https://abr.business.gov.au" target="_blank" rel="noopener">abr.business.gov.au</a>, then approve with a discount or reject.</p></div><button id="tradeAccountsRefresh" type="button" class="header-btn">Refresh</button></div>
+  <div class="section-heading" style="margin-top:0;"><div><h2>Trade accounts</h2><p>Applications for Trade Account (net/wholesale) pricing — check the ABN/ACN at <a href="https://abr.business.gov.au" target="_blank" rel="noopener">abr.business.gov.au</a>, a licence against the applicant's state register (link on each row), then approve with a discount or reject. No 100-point ID check — ABN/ACN + licence is how Bunnings PowerPass and Reece maX verify trade customers too.</p></div><button id="tradeAccountsRefresh" type="button" class="header-btn">Refresh</button></div>
   <div class="breakdown" style="max-width:1160px;margin:0 auto;">
     <div id="tradeAccountsList" style="display:flex;flex-direction:column;gap:12px;"></div>
   </div>
@@ -2765,6 +2774,37 @@ document.getElementById("subscriberList").addEventListener("click", async (e) =>
 // ---- Trade accounts ----
 let tradeAccountsCache = [];
 
+// State trade/builder licence registers — free public lookups, same
+// one-click-link pattern as the existing ABN check against
+// abr.business.gov.au. These are manual-review links, not an automated API:
+// no state exposes a documented server-to-server licence-check API, so a
+// human still clicks through and checks the result before approving.
+const LICENCE_LINKS = {
+  NSW: "https://www.service.nsw.gov.au/transaction/check-licence-or-certificate",
+  VIC: "https://www.vba.vic.gov.au/consumers/find-practitioner",
+  QLD: "https://www.qbcc.qld.gov.au/check-licence-online",
+  WA: "https://www.commerce.wa.gov.au/building-and-energy/licensing-and-registration-search",
+  SA: "https://www.cbs.sa.gov.au/find-check-licence",
+  TAS: "https://www.cbos.tas.gov.au/topics/licensing-and-registration/licence-check",
+  ACT: "https://www.accesscanberra.act.gov.au/licence-check",
+  NT: "https://nt.gov.au/property/building/find-a-licensed-building-practitioner",
+};
+
+// Per-applicant unread tracking for the Messages thread — keyed by email
+// (not message id, since a thread can be outbound-only with no inbound id
+// yet), storing the ISO time of the newest inbound message last seen.
+function tradeSeenMap() {
+  try { return JSON.parse(localStorage.getItem("tcTradeSeen") || "{}"); } catch (e) { return {}; }
+}
+function markTradeSeen(email, atIso) {
+  try {
+    const m = tradeSeenMap();
+    m[email] = atIso;
+    localStorage.setItem("tcTradeSeen", JSON.stringify(m));
+  } catch (e) {}
+}
+const tradeThreadCache = {}; // email -> thread array, filled in as panels load/poll
+
 function tradeStatusBadge(status) {
   const map = {
     pending: { label: "Pending review", bg: "#fef3c7", fg: "#92400e" },
@@ -2798,18 +2838,140 @@ function renderTradeAccounts() {
             ? `<input type="number" min="1" max="90" step="1" value="${pct}" class="ta-pct" data-email="${escapeHtml(a.email)}" style="width:64px;font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--border-strong);border-radius:7px;background:var(--surface);color:var(--ink);">
              <button type="button" class="header-btn ta-update" data-email="${escapeHtml(a.email)}">Update %</button>`
             : `<span style="color:var(--muted);font-size:12.5px;">—</span>`;
-      return `<div class="breakdown" style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 16px;">
+      const licenceLink = a.licence_number && a.licence_state && LICENCE_LINKS[a.licence_state]
+        ? `<a href="${LICENCE_LINKS[a.licence_state]}" target="_blank" rel="noopener" style="color:var(--green-dark,#5a3ec8);font-weight:600;">Check licence ${escapeHtml(a.licence_state)} →</a>`
+        : "";
+      const identifiers = [
+        `ABN ${escapeHtml(a.abn || "—")}`,
+        a.acn ? `ACN ${escapeHtml(a.acn)}` : "",
+        a.licence_number ? `Licence ${escapeHtml(a.licence_number)} (${escapeHtml(a.licence_state || "?")})` : "",
+      ].filter(Boolean).join(" · ");
+      const seen = tradeSeenMap();
+      const cached = tradeThreadCache[a.email];
+      const latestIn = cached ? cached.filter((m) => m.direction === "in").slice(-1)[0] : null;
+      const isUnread = !!(latestIn && (!seen[a.email] || Date.parse(latestIn.createdAt) > Date.parse(seen[a.email])));
+      return `<div class="breakdown ta-row" data-email="${escapeHtml(a.email)}" style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 16px;">
         <div style="flex:1 1 260px;min-width:0;">
           <div style="font-weight:700;font-size:14px;">${escapeHtml(a.business_name || "(no business name)")}</div>
           <div style="color:var(--muted);font-size:12.5px;margin-top:2px;">${escapeHtml(a.email)}${a.trade_phone ? " · " + escapeHtml(a.trade_phone) : ""}</div>
-          <div style="color:var(--muted);font-size:12.5px;margin-top:2px;">ABN ${escapeHtml(a.abn || "—")} · applied ${applied}</div>
+          <div style="color:var(--muted);font-size:12.5px;margin-top:2px;">${identifiers} · applied ${applied}</div>
+          ${licenceLink ? `<div style="font-size:12.5px;margin-top:4px;">${licenceLink}</div>` : ""}
         </div>
         <div>${tradeStatusBadge(a.trade_status)}${a.trade_status === "approved" && a.trade_discount_percent != null ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;text-align:center;">${a.trade_discount_percent}% off</div>` : ""}</div>
-        <div style="display:flex;align-items:center;gap:8px;">${actions}</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="header-btn ta-messages" data-email="${escapeHtml(a.email)}"><span class="ta-dot${isUnread ? " show" : ""}"></span>Messages</button>
+          ${actions}
+        </div>
+        <div class="ta-thread" id="ta-thread-${encodeURIComponent(a.email)}">
+          <div class="ta-thread-msgs">Loading…</div>
+          <textarea placeholder="Write a message to this applicant…"></textarea>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button type="button" class="header-btn ta-thread-send" data-email="${escapeHtml(a.email)}">Send</button>
+            <span class="ta-thread-status" style="font-size:12px;color:var(--muted);"></span>
+          </div>
+        </div>
       </div>`;
     })
     .join("");
 }
+
+// Fetches each applicant's thread once (not on every poll) so the Messages
+// button's red dot reflects unread mail without hammering /admin-inbox —
+// trade-account volume is low enough that one request per applicant per
+// load is cheap, and opening a thread (loadTradeThread) always re-fetches
+// fresh anyway.
+async function primeTradeThreadDots() {
+  for (const a of tradeAccountsCache) {
+    if (tradeThreadCache[a.email]) continue;
+    try {
+      const res = await fetch(`/admin-inbox?mailbox=customer&thread=${encodeURIComponent(a.email)}`, { cache: "no-store" });
+      const data = await res.json();
+      tradeThreadCache[a.email] = (data.email && data.email.thread) || [];
+    } catch (e) {
+      tradeThreadCache[a.email] = [];
+    }
+  }
+  renderTradeAccounts();
+}
+
+function renderTradeThread(email) {
+  const panel = document.getElementById(`ta-thread-${encodeURIComponent(email)}`);
+  if (!panel) return;
+  const msgsEl = panel.querySelector(".ta-thread-msgs");
+  const thread = tradeThreadCache[email] || [];
+  if (!thread.length) {
+    msgsEl.innerHTML = `<div style="color:var(--muted);font-size:13px;">No messages with this applicant yet — send one below.</div>`;
+    return;
+  }
+  msgsEl.innerHTML = thread
+    .map((m) => `<div class="ta-thread-msg ${m.direction === "out" ? "out" : "in"}">
+      <div class="meta">${m.direction === "out" ? "You" : escapeHtml(m.from || email)} · ${escapeHtml(timeAgo(m.createdAt))}</div>
+      ${escapeHtml(m.text || "(no text)")}
+    </div>`)
+    .join("");
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+async function loadTradeThread(email) {
+  const panel = document.getElementById(`ta-thread-${encodeURIComponent(email)}`);
+  if (panel) panel.querySelector(".ta-thread-msgs").textContent = "Loading…";
+  try {
+    const res = await fetch(`/admin-inbox?mailbox=customer&thread=${encodeURIComponent(email)}`, { cache: "no-store" });
+    const data = await res.json();
+    tradeThreadCache[email] = (data.email && data.email.thread) || [];
+  } catch (e) {
+    tradeThreadCache[email] = tradeThreadCache[email] || [];
+  }
+  renderTradeThread(email);
+  // Opening the thread is reading it — mark whatever's newest as seen so
+  // the red dot clears, same as opening a row in the main inbox panels.
+  const latestIn = (tradeThreadCache[email] || []).filter((m) => m.direction === "in").slice(-1)[0];
+  if (latestIn) markTradeSeen(email, latestIn.createdAt);
+  renderTradeAccounts();
+}
+
+document.getElementById("tradeAccountsList").addEventListener("click", async (e) => {
+  const msgBtn = e.target.closest(".ta-messages");
+  if (msgBtn) {
+    const email = msgBtn.dataset.email;
+    const panel = document.getElementById(`ta-thread-${encodeURIComponent(email)}`);
+    if (!panel) return;
+    const wasOpen = panel.classList.contains("open");
+    document.querySelectorAll(".ta-thread.open").forEach((p) => p.classList.remove("open"));
+    if (!wasOpen) {
+      panel.classList.add("open");
+      await loadTradeThread(email);
+    }
+    return;
+  }
+  const sendBtn = e.target.closest(".ta-thread-send");
+  if (sendBtn) {
+    const email = sendBtn.dataset.email;
+    const panel = document.getElementById(`ta-thread-${encodeURIComponent(email)}`);
+    const textarea = panel.querySelector("textarea");
+    const status = panel.querySelector(".ta-thread-status");
+    const text = textarea.value.trim();
+    if (!text) return;
+    sendBtn.disabled = true; status.textContent = "Sending…";
+    try {
+      const res = await fetch("/admin-inbox-reply", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ to: email, subject: "Your TrendyCatch Trade Account application", text }),
+      });
+      if (reloadIfUnauthorized(res.status)) return;
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Couldn't send");
+      textarea.value = "";
+      status.textContent = "Sent.";
+      await loadTradeThread(email);
+    } catch (err) {
+      status.textContent = err.message || "Couldn't send — try again.";
+    } finally {
+      sendBtn.disabled = false;
+    }
+  }
+});
 
 async function loadTradeAccounts() {
   try {
@@ -2818,6 +2980,7 @@ async function loadTradeAccounts() {
     const data = await res.json();
     tradeAccountsCache = data.accounts || [];
     renderTradeAccounts();
+    primeTradeThreadDots();
   } catch (e) {
     // transient — leave the last known list showing
   }
