@@ -15,10 +15,12 @@
 // business; ABN/ACN plus a licence lookup is the real-world equivalent.
 import { allowSignupAttempt, createCustomerSessionCookie, hashPassword, isValidPassword } from "./_lib/customer-auth"
 import { logActivity } from "./_lib/activity-log"
+import { sendTradeEmail } from "./_lib/trade-email"
 
 interface Env {
   ORDERS_KV?: KVNamespace
   ORDERS_DB?: D1Database
+  RESEND_API_KEY?: string
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
@@ -108,6 +110,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   await logActivity(env, "customer", "trade_account_applied", email, { businessName, abn, acn, licenceNumber, licenceState })
+
+  // Best-effort confirmation email, from trade@trendycatch.us — its own
+  // address so a reply lands in the dashboard's dedicated Trade Accounts
+  // "Messages" thread, not mixed into the general support@ inbox.
+  await sendTradeEmail(env, email, businessName, "received")
 
   // Sign them in right away — a pending applicant can browse at retail
   // pricing immediately, and their account flips to Trade pricing the

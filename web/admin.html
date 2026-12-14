@@ -2884,7 +2884,7 @@ async function primeTradeThreadDots() {
   for (const a of tradeAccountsCache) {
     if (tradeThreadCache[a.email]) continue;
     try {
-      const res = await fetch(`/admin-inbox?mailbox=customer&thread=${encodeURIComponent(a.email)}`, { cache: "no-store" });
+      const res = await fetch(`/admin-inbox?mailbox=trade&thread=${encodeURIComponent(a.email)}`, { cache: "no-store" });
       const data = await res.json();
       tradeThreadCache[a.email] = (data.email && data.email.thread) || [];
     } catch (e) {
@@ -2916,7 +2916,7 @@ async function loadTradeThread(email) {
   const panel = document.getElementById(`ta-thread-${encodeURIComponent(email)}`);
   if (panel) panel.querySelector(".ta-thread-msgs").textContent = "Loading…";
   try {
-    const res = await fetch(`/admin-inbox?mailbox=customer&thread=${encodeURIComponent(email)}`, { cache: "no-store" });
+    const res = await fetch(`/admin-inbox?mailbox=trade&thread=${encodeURIComponent(email)}`, { cache: "no-store" });
     const data = await res.json();
     tradeThreadCache[email] = (data.email && data.email.thread) || [];
   } catch (e) {
@@ -2957,7 +2957,7 @@ document.getElementById("tradeAccountsList").addEventListener("click", async (e)
       const res = await fetch("/admin-inbox-reply", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ to: email, subject: "Your TrendyCatch Trade Account application", text }),
+        body: JSON.stringify({ to: email, from: "trade@trendycatch.us", subject: "Your TrendyCatch Trade Account application", text }),
       });
       if (reloadIfUnauthorized(res.status)) return;
       const data = await res.json();

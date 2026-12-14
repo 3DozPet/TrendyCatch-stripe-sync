@@ -23,7 +23,7 @@ interface Env {
   ADMIN_INBOX_KEY?: string
 }
 
-const ALLOWED_FROM = new Set(["support@trendycatch.us", "robbie@trendycatch.us"])
+const ALLOWED_FROM = new Set(["support@trendycatch.us", "robbie@trendycatch.us", "trade@trendycatch.us"])
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.ORDERS_KV || !(await hasValidSession(request, env.ORDERS_KV))) return json({ error: "Unauthorized" }, 401)
@@ -87,7 +87,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   if (env.ORDERS_KV) {
     try {
-      const mailbox = fromAddress === "robbie@trendycatch.us" ? "admin" : "customer"
+      const mailbox = fromAddress === "robbie@trendycatch.us" ? "admin" : fromAddress === "trade@trendycatch.us" ? "trade" : "customer"
       const key = `sentmail:${mailbox}:${to.toLowerCase()}`
       const raw = await env.ORDERS_KV.get(key)
       let sent: any[] = []

@@ -62,6 +62,7 @@ const SENT_BODY_LIMIT = 6
 const MAILBOXES: Record<string, string> = {
   customer: "support@trendycatch.us",
   admin: "robbie@trendycatch.us",
+  trade: "trade@trendycatch.us",
 }
 function addressFor(mailbox: string): string {
   return MAILBOXES[mailbox] || MAILBOXES.customer
@@ -70,13 +71,18 @@ function matchesMailbox(e: any, address: string): boolean {
   const to = Array.isArray(e?.to) ? e.to : [e?.to]
   return to.some((a: unknown) => String(a || "").toLowerCase().includes(address))
 }
-// The "customer" mailbox is a catch-all, not a literal support@ match: it's
-// everything NOT addressed to robbie@ (admin). That way support@, orders@,
-// and anything else at the domain all show up — only robbie@'s own mail is
-// pulled out into its separate, more locked-down panel.
+// Three mailboxes, kept strictly apart so nothing shows up twice: robbie@
+// (admin), trade@ (Trade Account applicants — read only from the dashboard's
+// "Trade accounts" panel, never the general customer inbox), and "customer",
+// the catch-all for everything else at the domain (support@, orders@, a
+// typo'd address). Each mailbox other than "customer" is an exact carve-out;
+// "customer" is what's left once admin and trade mail are excluded.
 function belongsToInbox(e: any, mailbox: string): boolean {
   const isAdminMail = matchesMailbox(e, MAILBOXES.admin)
-  return mailbox === "admin" ? isAdminMail : !isAdminMail
+  const isTradeMail = matchesMailbox(e, MAILBOXES.trade)
+  if (mailbox === "admin") return isAdminMail
+  if (mailbox === "trade") return isTradeMail
+  return !isAdminMail && !isTradeMail
 }
 function extractAddress(from: string): string {
   const m = String(from || "").match(/<([^<>]+)>/)
@@ -354,10 +360,12 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
     // Conversations that exist only outbound — someone written to who has
     // never written in — have no inbound email to hang off, so without this
-    // they'd be invisible here even though Resend has them. Admin mailbox
-    // only: orders@ also sends every automated order and shipping email,
-    // which belongs in the Sent emails panel, not in the customer inbox.
-    if (mailbox === "admin") {
+    // they'd be invisible here even though Resend has them. Admin and trade
+    // mailboxes only: orders@ also sends every automated order and shipping
+    // email, which belongs in the Sent emails panel, not in the customer
+    // inbox — and a Trade Account applicant is very often messaged first
+    // (approval/rejection notices), before they've ever written in.
+    if (mailbox === "admin" || mailbox === "trade") {
       const known = new Set(inbound.map((e: any) => extractAddress(e.from)))
       for (const [addr, info] of perAddress) {
         if (known.has(addr)) continue
