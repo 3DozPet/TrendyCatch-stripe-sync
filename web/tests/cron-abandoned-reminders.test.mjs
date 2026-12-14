@@ -54,17 +54,30 @@ const db={prepare(sql){return {bind(...args){return {async all(){
   return {results:[]};
 }}}}}};
 
-const queryInChunks=async(db,values,buildSql)=>{
-  if (!values.length) return [];
-  const placeholders=values.map(()=>'?').join(',');
-  const rows=await db.prepare(buildSql(placeholders)).bind(...values).all();
-  return rows.results||[];
+// Minimal stand-ins for abandoned-shared.ts's contactEmailsFor/alreadyRecovered,
+// backed by the same `db` mock above (same behavior, no D1-chunking needed
+// at this test's scale).
+const contactEmailsFor=async(db,sessionIds)=>{
+  const map=new Map();
+  if (!sessionIds.length) return map;
+  const rows=(await db.prepare('SELECT ... FROM abandoned_checkout_contacts WHERE session_id IN (?)').bind(...sessionIds).all()).results||[];
+  for (const row of rows) map.set(row.session_id, row.email);
+  return map;
+};
+const alreadyRecovered=async(db,email,createdMs)=>{
+  const rows=(await db.prepare("SELECT created_at FROM orders WHERE payment_status = 'paid' AND customer_email = ?").bind(email).all()).results||[];
+  const RECOVERY_WINDOW_MS=30*24*60*60*1000, RECOVERY_BACK_BUFFER_MS=60*60*1000;
+  for (const r of rows) {
+    const ts=new Date(r.created_at).getTime();
+    if (Number.isFinite(ts) && ts>=createdMs-RECOVERY_BACK_BUFFER_MS && ts<=createdMs+RECOVERY_WINDOW_MS) return true;
+  }
+  return false;
 };
 
 const {onRequestPost}=new Function(
-  'listAbandonedCheckoutSessions','fetchFullCheckoutSession','sendAbandonedReminderEmail','withContactEmailFallback','queryInChunks',
+  'listAbandonedCheckoutSessions','fetchFullCheckoutSession','sendAbandonedReminderEmail','withContactEmailFallback','contactEmailsFor','alreadyRecovered',
   code+'; return {onRequestPost}',
-)(listAbandonedCheckoutSessions, fetchFullCheckoutSession, sendAbandonedReminderEmail, withContactEmailFallback, queryInChunks);
+)(listAbandonedCheckoutSessions, fetchFullCheckoutSession, sendAbandonedReminderEmail, withContactEmailFallback, contactEmailsFor, alreadyRecovered);
 
 const env={ORDERS_KV:kv,ORDERS_DB:db,STRIPE_SECRET_KEY:'sk_1',STRIPE_SECRET_KEY_2:'sk_2',RESEND_API_KEY:'re_test',TRENDLER_AUTOMATION_KEY:'secret-key'};
 const url='https://trendycatch.us/cron-abandoned-reminders';

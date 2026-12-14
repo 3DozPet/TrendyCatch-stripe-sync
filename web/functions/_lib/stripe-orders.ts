@@ -184,3 +184,45 @@ export async function listAbandonedCheckoutSessions(
   }
   return { sessions: out, truncated }
 }
+
+// Lists Checkout Sessions that are still `open` (i.e. the customer hasn't
+// paid, but Stripe hasn't auto-expired the session yet either — that only
+// happens ~24h after creation, see cron-abandoned-reminders.ts's own
+// comment on this). This is the earlier, "quick nudge" abandonment signal:
+// a session created more than `olderThanMinutes` ago is a safe bet that the
+// shopper has moved on for now, well before the 24h expiry the final
+// reminder waits for. Bounded with Stripe's `created[lte]`/`created[gte]`
+// list filters so this never has to page back through months of ancient
+// (long since expired or abandoned-forever) sessions just to find the
+// handful created in the last day.
+export async function listOpenAbandonedCandidates(
+  secretKey: string,
+  olderThanMinutes: number,
+  maxAgeHours = 24,
+  maxSessions = 500,
+): Promise<{ sessions: any[]; truncated: boolean }> {
+  const nowSeconds = Math.floor(Date.now() / 1000)
+  const createdLte = nowSeconds - olderThanMinutes * 60
+  const createdGte = nowSeconds - maxAgeHours * 3600
+  const out: any[] = []
+  let startingAfter: string | undefined
+  let truncated = false
+  for (let page = 0; page < 20; page++) {
+    const params = new URLSearchParams({
+      limit: '100', status: 'open',
+      'created[lte]': String(createdLte), 'created[gte]': String(createdGte),
+    })
+    if (startingAfter) params.set('starting_after', startingAfter)
+    const res = await fetch(`https://api.stripe.com/v1/checkout/sessions?${params.toString()}`, {
+      headers: { Authorization: `Bearer ${secretKey}` },
+    })
+    if (!res.ok) throw new Error(`Stripe error ${res.status}: ${await res.text()}`)
+    const json: any = await res.json()
+    const data: any[] = json.data || []
+    out.push(...data)
+    if (out.length >= maxSessions) { truncated = Boolean(json.has_more); break }
+    if (!json.has_more || data.length === 0) break
+    startingAfter = data[data.length - 1].id
+  }
+  return { sessions: out, truncated }
+}

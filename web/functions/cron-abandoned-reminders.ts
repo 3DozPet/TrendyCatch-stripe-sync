@@ -11,11 +11,13 @@
 // the simplest: see .github/workflows/abandoned-reminders.yml).
 //
 // Timing: a Stripe Checkout Session only reaches status 'expired' ~24 hours
-// after it was created (Stripe's default), so a reminder goes out about a
-// day after the cart was abandoned, not within the first hour or two like a
-// typical "flash" abandoned-cart email. Sending sooner would mean emailing
-// people whose session is still 'open' and might still complete normally --
-// a bigger, riskier change than this one, so it's left for later if wanted.
+// after it was created (Stripe's default), so THIS reminder goes out about
+// a day after the cart was abandoned -- the final, "last chance" touch of a
+// two-step sequence. The earlier, quicker nudge (~1h after abandonment,
+// while the session may still be 'open') is cron-abandoned-reminders-
+// step1.ts; it has its own KV marker (abandoned_reminder_step1:<id>) so a
+// session can get both emails, tracked independently, without this one
+// double-sending.
 //
 // For each configured Stripe account: lists expired sessions, skips ones
 // with no email, ones already reminded (abandoned_reminder:<id> in KV), and
@@ -26,7 +28,7 @@
 // Cloudflare's per-request time limit.
 import { listAbandonedCheckoutSessions, fetchFullCheckoutSession } from './_lib/stripe-orders'
 import { sendAbandonedReminderEmail, withContactEmailFallback } from './_lib/abandoned-reminder'
-import { queryInChunks } from './_lib/d1-batch'
+import { contactEmailsFor, alreadyRecovered } from './_lib/abandoned-shared'
 
 interface Env {
   ORDERS_KV?: KVNamespace
@@ -38,8 +40,6 @@ interface Env {
 }
 
 const MAX_PER_RUN = 20
-const RECOVERY_WINDOW_MS = 30 * 24 * 60 * 60 * 1000
-const RECOVERY_BACK_BUFFER_MS = 60 * 60 * 1000
 
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
@@ -48,34 +48,6 @@ function hasAutomationKey(request: Request, env: Env): boolean {
   const key = env.TRENDLER_AUTOMATION_KEY
   if (!key) return false
   return (request.headers.get('Authorization') || '') === `Bearer ${key}`
-}
-
-// Stripe's list endpoint never has customer_details for these (confirmed
-// against production), so the only emails a run can ever find come from
-// our own abandoned_checkout_contacts table -- batch-fetched once per
-// account's page of sessions rather than one D1 query per session.
-async function contactEmailsFor(db: D1Database, sessionIds: string[]): Promise<Map<string, string>> {
-  const map = new Map<string, string>()
-  if (!sessionIds.length) return map
-  const rows = await queryInChunks<{ session_id: string; email: string }>(
-    db, sessionIds,
-    (placeholders) => `SELECT session_id, email FROM abandoned_checkout_contacts WHERE session_id IN (${placeholders})`,
-  )
-  for (const row of rows) {
-    if (row.session_id && row.email) map.set(String(row.session_id), String(row.email).toLowerCase())
-  }
-  return map
-}
-
-async function alreadyRecovered(db: D1Database, email: string, createdMs: number): Promise<boolean> {
-  const row = await db.prepare(
-    `SELECT created_at FROM orders WHERE payment_status = 'paid' AND customer_email = ? ORDER BY created_at ASC`,
-  ).bind(email).all()
-  for (const r of (row.results || []) as any[]) {
-    const ts = new Date(r.created_at).getTime()
-    if (Number.isFinite(ts) && ts >= createdMs - RECOVERY_BACK_BUFFER_MS && ts <= createdMs + RECOVERY_WINDOW_MS) return true
-  }
-  return false
 }
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
