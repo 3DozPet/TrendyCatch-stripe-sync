@@ -828,21 +828,45 @@ function escapeHtml(str) {
 // figures for the selected country; products with no per-variant pricing (or
 // a variant missing a price for this country) just fall back to the
 // product's flat price, same as before per-variant pricing existed.
+// An approved Trade Account's discount (0 when signed out or not
+// approved), loaded once by loadTradeDiscount() below. Mirrors
+// product.html's tradeDiscountPercent — create-checkout.ts already applies
+// this same percent server-side at checkout, so this just shows the real
+// price up front instead of only at the order total.
+let tradeDiscountPercent = 0;
+
+async function loadTradeDiscount() {
+  try {
+    const res = await fetch("/customer-trade-status");
+    const data = await res.json();
+    tradeDiscountPercent = data && data.isTradeAccount && data.status === "approved" && typeof data.discountPercent === "number"
+      ? data.discountPercent
+      : 0;
+  } catch {
+    tradeDiscountPercent = 0;
+  }
+}
+
 function getPricing(product, variantSku) {
   const variant = (product.variants || []).find((v) => v.sku === variantSku);
-  const price = (variant && variant.prices ? variant.prices[currentCountry] : undefined) ?? product.prices[currentCountry];
+  let price = (variant && variant.prices ? variant.prices[currentCountry] : undefined) ?? product.prices[currentCountry];
   const was = (variant && variant.compareAt ? variant.compareAt[currentCountry] : undefined) ?? (product.compareAt ? product.compareAt[currentCountry] : undefined);
-  const pctOff = was && was > price ? Math.round((1 - price / was) * 100) : 0;
-  return { price, was, pctOff };
+  if (typeof price === "number" && tradeDiscountPercent > 0) price = price * (1 - tradeDiscountPercent / 100);
+  const pctOff = was && price && was > price ? Math.round((1 - price / was) * 100) : 0;
+  return { price, was, pctOff, isTrade: tradeDiscountPercent > 0 };
 }
 
 function priceRowHtml(symbol, productId, pricing) {
   const compareHtml = pricing.was
     ? `<div class="compare-price">${symbol}${pricing.was.toFixed(2)}</div>`
     : "";
+  const tradeHtml = pricing.isTrade
+    ? `<div class="trade-pill" style="font-size:11px;font-weight:800;color:#fff;background:#5a3ec8;padding:3px 9px;border-radius:999px;display:inline-block;margin-top:4px;">Trade price</div>`
+    : "";
   return `
     <div class="price" data-price-id="${productId}">${symbol}${pricing.price.toFixed(2)}</div>
     ${compareHtml}
+    ${tradeHtml}
     <div class="price-note">free shipping</div>
   `;
 }
@@ -1168,7 +1192,7 @@ function renderBundleBanner() {
 }
 
 async function init() {
-  const [country, productsRes] = await Promise.all([detectCountry(), fetch("/products.json")]);
+  const [country, productsRes] = await Promise.all([detectCountry(), fetch("/products.json"), loadTradeDiscount()]);
   currentCountry = country;
   products = await productsRes.json();
 
