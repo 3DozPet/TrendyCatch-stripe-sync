@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trade Account — TrendyCatch</title>
+<meta name="description" content="Apply for a TrendyCatch Trade Account: net pricing on every order, no credit needed, paid in full at checkout." />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #2b2230; --muted: #6e6480; --bg: #f7f3ff; --card: #ffffff;
+    --green: #5a3ec8; --green-dark: #43299e; --accent: #ff8fb8; --accent-dark: #f56fa3;
+    --price: #d6336c; --border: #e8e0f5; --pink-soft: #ffeaf4; --lilac-soft: #f1eaff; --blue-soft: #e6f1ff; --blue: #7fb2ff;
+    --heading-font: "Fraunces", Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+  a { color: inherit; }
+  header.site { position: sticky; top: 0; z-index: 10; background: var(--green); color: #fff; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; }
+  header.site .brand { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; text-decoration: none; }
+  header.site .brand span { color: var(--accent); }
+  nav.main-nav { position: sticky; top: 53px; z-index: 9; background: #fff; border-bottom: 1px solid var(--border); box-shadow: 0 1px 3px rgba(43, 34, 48, 0.05); }
+  nav.main-nav .nav-inner { max-width: 1240px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-height: 48px; }
+  nav.main-nav .nav-links { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  nav.main-nav .nav-links a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; text-decoration: none; color: var(--ink); font-size: 13.5px; font-weight: 650; }
+  nav.main-nav .nav-links a:hover { background: var(--lilac-soft); color: var(--green-dark); }
+  nav.main-nav .nav-links a.current { background: var(--green); color: #fff; }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 36px 20px 80px; }
+  .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 36px; align-items: start; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+
+  .hero-copy .eyebrow { display: inline-block; background: var(--lilac-soft); color: var(--green-dark); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; padding: 6px 14px; border-radius: 999px; margin-bottom: 16px; }
+  .hero-copy h1 { font-family: var(--heading-font); font-size: 34px; line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.01em; }
+  .hero-copy p.lead { color: var(--muted); font-size: 16px; line-height: 1.6; margin: 0 0 24px; max-width: 46ch; }
+  .benefit-list { list-style: none; margin: 0 0 28px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+  .benefit-list li { display: flex; gap: 12px; align-items: flex-start; font-size: 14.5px; line-height: 1.5; }
+  .benefit-list .tick { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; background: var(--green); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; }
+  .benefit-list strong { display: block; font-size: 14.5px; }
+  .benefit-list span.sub { color: var(--muted); font-size: 13px; }
+
+  .price-demo { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-shadow: 0 8px 24px rgba(43,34,48,0.06); }
+  .price-demo .label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .price-demo .amounts { display: flex; align-items: baseline; gap: 8px; }
+  .price-demo .was { color: var(--muted); text-decoration: line-through; font-size: 15px; }
+  .price-demo .now { color: var(--price); font-weight: 800; font-size: 22px; }
+  .price-demo .badge { background: var(--green); color: #fff; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; }
+
+  .apply-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 28px; box-shadow: 0 14px 40px rgba(43,34,48,0.08); }
+  .apply-card h2 { font-family: var(--heading-font); font-size: 22px; margin: 0 0 6px; }
+  .apply-card p.sub { color: var(--muted); font-size: 13.5px; margin: 0 0 22px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px; }
+  .field input { width: 100%; padding: 11px 13px; border: 1.5px solid var(--border); border-radius: 10px; font: inherit; font-size: 14.5px; color: var(--ink); background: #fcfaff; }
+  .field input:focus { outline: none; border-color: var(--green); background: #fff; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px) { .field-row { grid-template-columns: 1fr; } }
+  .hint { font-size: 11.5px; color: var(--muted); margin-top: 5px; }
+  button.primary { width: 100%; padding: 14px; border: none; border-radius: 12px; background: var(--green); color: #fff; font: inherit; font-size: 15.5px; font-weight: 800; cursor: pointer; transition: background 0.15s ease; }
+  button.primary:hover { background: var(--green-dark); }
+  button.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .msg { margin-top: 12px; font-size: 13.5px; text-align: center; min-height: 1.2em; }
+  .msg.error { color: var(--price); }
+  .msg.ok { color: #1a7a3c; }
+  .small-link-row { text-align: center; font-size: 13px; color: var(--muted); margin-top: 18px; }
+  .small-link-row a { color: var(--green-dark); font-weight: 700; text-decoration: none; }
+  .small-link-row a:hover { text-decoration: underline; }
+
+  .success-panel { text-align: center; padding: 20px 4px; }
+  .success-panel .check-circle { width: 56px; height: 56px; border-radius: 50%; background: var(--lilac-soft); color: var(--green); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 28px; }
+  .success-panel h2 { margin: 0 0 10px; }
+  .success-panel p { color: var(--muted); font-size: 14.5px; line-height: 1.6; margin: 0 0 18px; }
+  .success-panel a.browse { display: inline-block; background: var(--green); color: #fff; text-decoration: none; font-weight: 800; padding: 12px 24px; border-radius: 10px; }
+
+  footer.site { text-align: center; padding: 30px 20px 50px; font-size: 13px; color: var(--muted); }
+  footer.site a { text-decoration: none; }
+  footer.site a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <a href="/" class="brand">Trendy<span>Catch</span></a>
+</header>
+
+<nav class="main-nav">
+  <div class="nav-inner">
+    <div class="nav-links">
+      <a href="/">Home</a>
+      <a href="/#productGrid">Shop</a>
+      <a href="/my-orders.html">My Orders</a>
+      <a href="/trade-account.html" class="current">Trade Account</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+  <div class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">Trade Account</span>
+      <h1>Net pricing for businesses that buy from us regularly.</h1>
+      <p class="lead">One quick application — once approved, every price on the site shows your trade rate automatically. Pay in full at checkout, same as any other order. No credit, no invoices to chase, no paperwork beyond this.</p>
+      <ul class="benefit-list">
+        <li><span class="tick">✓</span><div><strong>See your price instantly</strong><span class="sub">Sign in once and every product page shows RRP and your trade price side by side — nothing to ask for each time.</span></div></li>
+        <li><span class="tick">✓</span><div><strong>Pay in full at checkout</strong><span class="sub">No credit terms, no 30-day accounts, no invoices — your card is charged your trade price the moment you order.</span></div></li>
+        <li><span class="tick">✓</span><div><strong>ABN-verified, fast turnaround</strong><span class="sub">We check your ABN against the Australian Business Register and usually review applications within one business day.</span></div></li>
+      </ul>
+      <div class="price-demo">
+        <div>
+          <div class="label">Example product</div>
+          <div class="amounts"><span class="was">$24.95</span><span class="now">$19.95</span></div>
+        </div>
+        <span class="badge">Trade price</span>
+      </div>
+    </div>
+
+    <div class="apply-card">
+      <div id="applyView">
+        <h2>Apply for a Trade Account</h2>
+        <p class="sub">Takes about a minute. We'll email you once it's reviewed.</p>
+        <form id="applyForm">
+          <div class="field">
+            <label for="businessName">Business name</label>
+            <input type="text" id="businessName" required autocomplete="organization" />
+          </div>
+          <div class="field">
+            <label for="abn">ABN</label>
+            <input type="text" id="abn" inputmode="numeric" placeholder="11 digits" required maxlength="14" />
+            <p class="hint">We validate this against the Australian Business Register's own check digit.</p>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="fullName">Your name</label>
+              <input type="text" id="fullName" autocomplete="name" />
+            </div>
+            <div class="field">
+              <label for="phone">Phone</label>
+              <input type="tel" id="phone" autocomplete="tel" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" required autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="password">Create a password</label>
+            <input type="password" id="password" required minlength="8" autocomplete="new-password" />
+            <p class="hint">At least 8 characters — this signs you in straight away.</p>
+          </div>
+          <button type="submit" class="primary" id="applyBtn">Submit application</button>
+          <p class="msg" id="applyMsg"></p>
+        </form>
+        <p class="small-link-row">Already have a Trade Account? <a href="/my-orders.html">Sign in</a></p>
+      </div>
+
+      <div id="successView" style="display:none;">
+        <div class="success-panel">
+          <div class="check-circle">✓</div>
+          <h2>Application received</h2>
+          <p id="successMsg">Thanks — we're reviewing your ABN now. You're signed in already, so feel free to browse at the standard price while you wait; we'll email you the moment your Trade Account is approved and your pricing switches on automatically.</p>
+          <a href="/" class="browse">Browse the shop →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site">
+  <a href="/privacy-policy.html">Privacy Policy</a> · <a href="/terms-of-service.html">Terms of Service</a><br/><br/>
+  © <span id="year"></span> TrendyCatch. Questions? <a href="mailto:support@trendycatch.us">support@trendycatch.us</a>
+</footer>
+
+<script>
+document.getElementById("year").textContent = new Date().getFullYear();
+
+function formatAbnInput(e) {
+  const digits = e.target.value.replace(/\D/g, "").slice(0, 11);
+  e.target.value = digits;
+}
+document.getElementById("abn").addEventListener("input", formatAbnInput);
+
+document.getElementById("applyForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("applyBtn");
+  const msg = document.getElementById("applyMsg");
+  msg.className = "msg"; msg.textContent = "";
+
+  const businessName = document.getElementById("businessName").value.trim();
+  const abn = document.getElementById("abn").value.trim();
+  const fullName = document.getElementById("fullName").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  if (abn.replace(/\D/g, "").length !== 11) {
+    msg.className = "msg error"; msg.textContent = "ABN should be 11 digits.";
+    return;
+  }
+
+  btn.disabled = true; btn.textContent = "Submitting…";
+  try {
+    const res = await fetch("/trade-account-apply", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ businessName, abn, fullName, phone, email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Couldn't submit your application — try again.");
+    document.getElementById("applyView").style.display = "none";
+    document.getElementById("successView").style.display = "block";
+  } catch (err) {
+    msg.className = "msg error";
+    msg.textContent = err.message || "Couldn't submit your application — try again.";
+    btn.disabled = false; btn.textContent = "Submit application";
+  }
+});
+</script>
+
+</body>
+</html>
