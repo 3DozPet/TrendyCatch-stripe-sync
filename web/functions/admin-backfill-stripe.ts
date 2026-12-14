@@ -18,6 +18,7 @@
 // an order; it only ever fills in ones that are missing.
 import { hasValidSession } from './_lib/auth'
 import { recordOrderHistory, fetchAllPaidCheckoutSessions } from './_lib/stripe-orders'
+import { updateStatsSummary } from './_lib/stripe-sync-core'
 
 interface Env {
   ORDERS_KV?: KVNamespace
@@ -35,9 +36,14 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const origin = request.headers.get('Origin')
   if (!origin || origin !== new URL(request.url).origin) return reply({ error: 'Invalid request origin' }, 403)
 
-  const accounts: { label: string; key: string }[] = []
-  if (env.STRIPE_SECRET_KEY) accounts.push({ label: 'account 1', key: env.STRIPE_SECRET_KEY })
-  if (env.STRIPE_SECRET_KEY_2) accounts.push({ label: 'account 2', key: env.STRIPE_SECRET_KEY_2 })
+  // accountKey/accountLabel mirror stripe-order-sync.ts / stripe-order-sync-2.ts
+  // exactly, so a backfilled order's "by Stripe account" bucket in
+  // updateStatsSummary merges with the same account a live webhook would
+  // have filed it under, instead of starting a separate "account 1"/
+  // "account 2" bucket.
+  const accounts: { label: string; key: string; accountKey: string; accountLabel: string }[] = []
+  if (env.STRIPE_SECRET_KEY) accounts.push({ label: 'account 1', key: env.STRIPE_SECRET_KEY, accountKey: '1', accountLabel: 'TrendyCatch' })
+  if (env.STRIPE_SECRET_KEY_2) accounts.push({ label: 'account 2', key: env.STRIPE_SECRET_KEY_2, accountKey: '2', accountLabel: 'TrendyCatch (Account 2)' })
   if (accounts.length === 0) return reply({ error: 'Stripe is not configured' }, 503)
 
   let scanned = 0
@@ -60,8 +66,32 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
     for (const session of sessions) {
       try {
-        await recordOrderHistory(env.ORDERS_DB, session)
+        const { isNew } = await recordOrderHistory(env.ORDERS_DB, session)
         written++
+        // Only feed a session into the running stats:summary counter the
+        // first time it's ever written — isNew is false on every later
+        // "Sync from Stripe" re-run of the same already-recorded session,
+        // which is exactly what stops this from double-counting revenue/
+        // orders on repeat clicks (see stats.ts for why totalOrders/
+        // totalRevenue/byCountry no longer depend on this counter staying
+        // perfectly in sync — this only keeps the ad-platform/account/GST
+        // breakdowns, which do, as complete as the orders/stats.ts on their
+        // own can't make them).
+        if (isNew && env.ORDERS_KV) {
+          try {
+            const addr = session.shipping_details?.address ?? session.customer_details?.address
+            await updateStatsSummary(env.ORDERS_KV, {
+              country: addr?.country ?? 'UNKNOWN',
+              source: ((session.metadata?.source as string | undefined) ?? 'direct').toLowerCase(),
+              account: account.accountKey,
+              accountLabel: account.accountLabel,
+              total: (session.amount_total ?? 0) / 100,
+              taxCollected: (session.total_details?.amount_tax ?? 0) / 100,
+            })
+          } catch (error) {
+            console.error(`[${account.label}] Stats summary update failed for backfilled session ${session.id}:`, (error as Error).message)
+          }
+        }
       } catch (error) {
         failures.push(`[${account.label}] ${session.id}: ${(error as Error).message}`)
       }

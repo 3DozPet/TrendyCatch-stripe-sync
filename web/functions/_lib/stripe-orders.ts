@@ -11,7 +11,11 @@
 // safe to call repeatedly for the same session — the webhook calls it once
 // per live purchase, and the backfill endpoint calls it again for every
 // historical session on every run, with no risk of duplicating rows.
-export async function recordOrderHistory(db: D1Database, session: any): Promise<void> {
+// Returns isNew so a caller (admin-backfill-stripe.ts) can tell whether this
+// call actually wrote a fresh order row, so it only feeds a session into
+// updateStatsSummary once ever, no matter how many times "Sync from Stripe"
+// is re-run.
+export async function recordOrderHistory(db: D1Database, session: any): Promise<{ isNew: boolean }> {
   if (typeof session.id !== 'string' || !Array.isArray(session.line_items?.data)) throw new Error('Incomplete checkout session')
   const customer = session.customer_details ?? {}
   const shipping = session.collected_information?.shipping_details ?? session.shipping_details ?? null
@@ -67,6 +71,7 @@ export async function recordOrderHistory(db: D1Database, session: any): Promise<
     }
   }
   await db.batch(stmts)
+  return { isNew: !alreadyExists }
 }
 
 // Lists every PAID Checkout Session's ID from Stripe. Deliberately does NOT

@@ -513,7 +513,7 @@ function labelForSource(code: string): string {
 // rolling 48h new-order feed. Read-modify-write against a single key; fine at
 // this order volume (a lost increment under a rare simultaneous webhook pair
 // just means the next poll is one order behind, never wrong for long).
-async function updateStatsSummary(
+export async function updateStatsSummary(
   kv: KVNamespace,
   order: { country: string; source: string; account: string; accountLabel: string; total: number; taxCollected: number },
 ): Promise<void> {
