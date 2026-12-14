@@ -2804,6 +2804,12 @@ function markTradeSeen(email, atIso) {
   } catch (e) {}
 }
 const tradeThreadCache = {}; // email -> thread array, filled in as panels load/poll
+// Which applicant's Messages panel is open, if any — renderTradeAccounts()
+// rebuilds the whole list's HTML from scratch (it's also called after a
+// poll and after sending/loading a thread), so without this the "open"
+// class and the panel's content would be wiped the moment anything
+// refreshes the list, closing the thread right back up mid-use.
+let openTradeThreadEmail = null;
 
 function tradeStatusBadge(status) {
   const map = {
@@ -2862,7 +2868,7 @@ function renderTradeAccounts() {
           <button type="button" class="header-btn ta-messages" data-email="${escapeHtml(a.email)}"><span class="ta-dot${isUnread ? " show" : ""}"></span>Messages</button>
           ${actions}
         </div>
-        <div class="ta-thread" id="ta-thread-${encodeURIComponent(a.email)}">
+        <div class="ta-thread${a.email === openTradeThreadEmail ? " open" : ""}" id="ta-thread-${encodeURIComponent(a.email)}">
           <div class="ta-thread-msgs">Loading…</div>
           <textarea placeholder="Write a message to this applicant…"></textarea>
           <div style="display:flex;gap:8px;align-items:center;">
@@ -2873,6 +2879,11 @@ function renderTradeAccounts() {
       </div>`;
     })
     .join("");
+  // The rebuild above always resets the open panel's messages to "Loading…"
+  // — repaint them from cache right away so a background refresh (the 60s
+  // poll, or the re-render at the end of loadTradeThread/sending a reply)
+  // never visibly empties an open thread.
+  if (openTradeThreadEmail) renderTradeThread(openTradeThreadEmail);
 }
 
 // Fetches each applicant's thread once (not on every poll) so the Messages
@@ -2936,7 +2947,8 @@ document.getElementById("tradeAccountsList").addEventListener("click", async (e)
     const email = msgBtn.dataset.email;
     const panel = document.getElementById(`ta-thread-${encodeURIComponent(email)}`);
     if (!panel) return;
-    const wasOpen = panel.classList.contains("open");
+    const wasOpen = openTradeThreadEmail === email;
+    openTradeThreadEmail = wasOpen ? null : email;
     document.querySelectorAll(".ta-thread.open").forEach((p) => p.classList.remove("open"));
     if (!wasOpen) {
       panel.classList.add("open");
