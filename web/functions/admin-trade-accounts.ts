@@ -6,10 +6,12 @@
 // re-review.
 import { hasValidSession } from "./_lib/auth"
 import { logActivity } from "./_lib/activity-log"
+import { sendTradeEmail } from "./_lib/trade-email"
 
 interface Env {
   ORDERS_KV?: KVNamespace
   ORDERS_DB?: D1Database
+  RESEND_API_KEY?: string
 }
 
 const reply = (body: unknown, status = 200) =>
@@ -41,8 +43,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const email = (body.email || "").trim().toLowerCase()
   if (!email) return reply({ error: "Missing email" }, 400)
 
-  const existing = await env.ORDERS_DB.prepare("SELECT email FROM customers WHERE email = ?").bind(email).first()
+  const existing = await env.ORDERS_DB.prepare("SELECT email, business_name FROM customers WHERE email = ?").bind(email).first<{ email: string; business_name: string | null }>()
   if (!existing) return reply({ error: "No such customer" }, 404)
+  const businessName = existing.business_name || ""
 
   const now = new Date().toISOString()
   const notes = typeof body.notes === "string" ? body.notes.slice(0, 2000) : null
@@ -58,6 +61,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       .bind(pct, now, notes, email)
       .run()
     await logActivity(env, "admin", "trade_account_approved", email, { discountPercent: pct })
+    await sendTradeEmail(env, email, businessName, "approved", pct)
     return reply({ ok: true, status: "approved", discountPercent: pct })
   }
 
@@ -68,6 +72,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       .bind(now, notes, email)
       .run()
     await logActivity(env, "admin", "trade_account_rejected", email, {})
+    await sendTradeEmail(env, email, businessName, "rejected")
     return reply({ ok: true, status: "rejected" })
   }
 
