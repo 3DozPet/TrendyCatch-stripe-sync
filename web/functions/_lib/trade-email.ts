@@ -33,7 +33,7 @@ function buildHtml(businessName: string, kind: TradeEmailKind, discountPercent?:
       subject: 'Your TrendyCatch Trade Account is approved',
       html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#222;">
         <h2 style="margin-bottom:4px;">You're approved, ${name}!</h2>
-        <p>Your Trade Account is active. Sign in at <a href="https://trendycatch.us/my-orders.html">trendycatch.us/my-orders.html</a> with the email and password you applied with, and every product page will show your trade price${pct !== null ? ` — <strong>${pct}% off</strong> the listed price` : ''} automatically.</p>
+        <p>Your Trade Account is active. Sign in at <a href="https://trendycatch.us/my-trade-account.html">trendycatch.us/my-trade-account.html</a> with the email and password you applied with, and every product page will show your trade price${pct !== null ? ` — <strong>${pct}% off</strong> the listed price` : ''} automatically.</p>
         <p>No credit terms — your card is still charged in full at checkout, just at your trade rate.</p>
         <p style="color:#666;font-size:13px;margin-top:24px;">Questions about your Trade Account? Just reply to this email — we're at trade@trendycatch.us.</p>
       </div>`,
