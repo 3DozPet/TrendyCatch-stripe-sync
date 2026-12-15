@@ -26,6 +26,7 @@
 // "YYYY-MM-DD", or every day's rows summed together for a "YYYY-MM" month or
 // a bare "YYYY" year (so clicking a month/year bar on the graph works too).
 import { hasValidSession } from "./_lib/auth"
+import { ensureDailyViewStatsTable } from "./_lib/daily-view-stats"
 
 interface Env {
   ORDERS_KV?: KVNamespace
@@ -53,6 +54,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const group = groupParam === "month" || groupParam === "year" ? groupParam : "day"
 
   try {
+    await ensureDailyViewStatsTable(env.ORDERS_DB)
+
     if (date) {
       // A single day ("YYYY-MM-DD") matches exactly; a month ("YYYY-MM") or
       // year ("YYYY") matches every day inside it via a LIKE prefix, summed
