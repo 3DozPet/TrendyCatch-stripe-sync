@@ -113,6 +113,8 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .header-btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
 .header-btn:active { transform:translateY(1px); }
 .header-btn:disabled { opacity:.55; cursor:default; }
+.header-btn.active { border-color:var(--accent); color:var(--accent-ink); background:var(--accent); }
+.header-btn.active:hover { color:var(--accent-ink); background:var(--accent-strong); }
 
 /* ---- Stat cards / breakdown cards ---- */
 .summary, main { max-width:1200px; padding:0; margin:0 auto; }
@@ -1095,10 +1097,20 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
         <div style="font-size:20px;font-weight:800;color:var(--ink);" id="vaTotalAllTime">—</div>
       </div>
     </div>
-    <p class="heading-sub" style="margin:0 0 6px;">Every day since tracking started — click a bar, or pick a date, to see that day's visitors by country and product</p>
+    <p class="heading-sub" style="margin:0 0 6px;">Click a bar, or pick a date, to see that period's visitors by country and product</p>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+      <button type="button" class="header-btn va-group-btn active" data-group="day">Day</button>
+      <button type="button" class="header-btn va-group-btn" data-group="month">Month</button>
+      <button type="button" class="header-btn va-group-btn" data-group="year">Year</button>
+      <span id="vaDayCountWrap" style="display:flex;align-items:center;gap:6px;margin-left:6px;">
+        <label for="vaDayCount" class="heading-sub" style="margin:0;">Show last</label>
+        <input type="number" id="vaDayCount" min="1" max="10" value="10" style="font:inherit;font-size:13px;width:52px;padding:6px 8px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);">
+        <span class="heading-sub" style="margin:0;">days</span>
+      </span>
+    </div>
     <div id="vaGraph" class="va-graph"><p class="heading-sub" style="margin:0;">Loading…</p></div>
     <div id="vaGraphAxis" style="font-size:11px;color:var(--muted-soft);text-align:center;margin:2px 0 14px;"></div>
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+    <div id="vaDateRow" style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
       <input type="date" id="vaDateInput" style="font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);">
       <button type="button" id="vaDateToday" class="header-btn">Today</button>
     </div>
@@ -2036,45 +2048,73 @@ function updateLiveMapFocus(visitors) {
   });
 })();
 
-// ---- "Visitor analytics" (Analytics tab) — a day-by-day visits graph plus
-// the historical, pickable "who looked at what, from where" breakdown that
-// used to live in the "Product views by country" panel. Both now read
-// /admin-visitor-analytics, backed by the permanent daily_view_stats
-// aggregate (migrations/0024) rather than the 90-day-pruned
-// product_view_events log, so the graph and the day drill-down both work
+// ---- "Visitor analytics" (Analytics tab) — a visits graph (grouped by day,
+// month or year) plus the historical, pickable "who looked at what, from
+// where" breakdown that used to live in the "Product views by country"
+// panel. Both read /admin-visitor-analytics, backed by the permanent
+// daily_view_stats aggregate (migrations/0024) rather than the 90-day-pruned
+// product_view_events log, so the graph and the drill-down both work
 // indefinitely far back, not just the last 90 days. ----
-let vaDays = []; // [{date: "YYYY-MM-DD", total}], ascending — date is the UTC
-// calendar day the views happened on (see visitor-ping.ts); this panel
-// doesn't convert that to the viewer's own timezone.
+let vaGroup = "day"; // "day" | "month" | "year" — which /admin-visitor-analytics?group= is currently loaded
+let vaAllPeriods = []; // every period the current group returned, ascending — date is "YYYY-MM-DD" (day), "YYYY-MM" (month) or "YYYY" (year), all UTC (see visitor-ping.ts); this panel doesn't convert that to the viewer's own timezone
+let vaDays = []; // vaAllPeriods, sliced to the last N when vaGroup === "day" (the "Show last ___ days" control) — this is what's actually drawn
 let vaSelectedDate = null;
 
 function utcDateInputValue(d) {
   return d.toISOString().slice(0, 10);
 }
-function vaDateLabel(dateStr) {
-  const d = new Date(`${dateStr}T00:00:00Z`);
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+// Formats a period key for display/tooltip — a full day, a bare month, or a
+// bare year, matching whatever vaGroup is currently showing.
+function vaDateLabel(periodStr) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(periodStr)) {
+    const d = new Date(`${periodStr}T00:00:00Z`);
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  }
+  if (/^\d{4}-\d{2}$/.test(periodStr)) {
+    const d = new Date(`${periodStr}-01T00:00:00Z`);
+    return d.toLocaleDateString(undefined, { month: "long", year: "numeric", timeZone: "UTC" });
+  }
+  return periodStr; // bare "YYYY"
 }
 
 async function loadVisitorAnalytics() {
   const totalEl = document.getElementById("vaTotalAllTime");
   const graphEl = document.getElementById("vaGraph");
   if (!graphEl) return;
+  graphEl.innerHTML = '<p class="heading-sub" style="margin:0;">Loading…</p>';
   try {
-    const res = await fetch("/admin-visitor-analytics");
+    const res = await fetch(`/admin-visitor-analytics?group=${vaGroup}`);
     if (reloadIfUnauthorized(res.status)) return;
     const data = await res.json();
-    vaDays = data.days || [];
+    vaAllPeriods = data.days || [];
     if (totalEl) totalEl.textContent = (data.totalAllTime || 0).toLocaleString();
-    renderVaGraph();
+    applyVaDayCount();
     renderVaByProductCountry(data.byProductCountryAllTime || []);
     const dateInput = document.getElementById("vaDateInput");
-    const defaultDate = vaDays.length ? vaDays[vaDays.length - 1].date : utcDateInputValue(new Date());
-    if (dateInput) dateInput.value = defaultDate;
-    loadVaDay(defaultDate);
+    const defaultPeriod = vaDays.length ? vaDays[vaDays.length - 1].date : utcDateInputValue(new Date());
+    if (dateInput && vaGroup === "day") dateInput.value = defaultPeriod;
+    loadVaDay(defaultPeriod);
   } catch (e) {
     graphEl.innerHTML = '<p class="heading-sub" style="margin:0;">Couldn\'t load visitor analytics — try again.</p>';
   }
+}
+
+// Re-slices vaAllPeriods down to the "Show last ___ days" count (day view
+// only — month/year always show their whole history) and redraws, with no
+// refetch needed since the full period list is already in hand.
+function applyVaDayCount() {
+  if (vaGroup !== "day") {
+    vaDays = vaAllPeriods;
+    renderVaGraph();
+    return;
+  }
+  const countInput = document.getElementById("vaDayCount");
+  let n = parseInt(countInput?.value, 10);
+  if (!Number.isFinite(n) || n < 1) n = 1;
+  if (n > 10) n = 10;
+  if (countInput) countInput.value = String(n);
+  vaDays = vaAllPeriods.slice(-n);
+  renderVaGraph();
 }
 
 function renderVaGraph() {
@@ -2098,7 +2138,7 @@ function renderVaGraph() {
     el.addEventListener("click", () => {
       const date = el.getAttribute("data-date");
       const dateInput = document.getElementById("vaDateInput");
-      if (dateInput) dateInput.value = date;
+      if (dateInput && vaGroup === "day") dateInput.value = date;
       loadVaDay(date);
     });
   });
@@ -2111,7 +2151,7 @@ async function loadVaDay(date) {
   const title = document.getElementById("vaDayTitle");
   const summary = document.getElementById("vaDaySummary");
   const list = document.getElementById("vaDayList");
-  if (!title || !summary || !list) return;
+  if (!title || !summary || !list || !date) return;
   title.textContent = vaDateLabel(date);
   summary.textContent = "Loading…";
   list.innerHTML = "";
@@ -2121,7 +2161,7 @@ async function loadVaDay(date) {
     const data = await res.json();
     const rows = data.rows || [];
     if (!rows.length) {
-      summary.textContent = "No visits logged for this day.";
+      summary.textContent = "No visits logged for this period.";
       return;
     }
     summary.textContent = `${data.total} visit${data.total === 1 ? "" : "s"}, by country and product`;
@@ -2132,7 +2172,7 @@ async function loadVaDay(date) {
       )
       .join("");
   } catch (e) {
-    summary.textContent = "Couldn't load this day — try again.";
+    summary.textContent = "Couldn't load this period — try again.";
   }
 }
 
@@ -2154,13 +2194,35 @@ function renderVaByProductCountry(rows) {
 (function setupVisitorAnalyticsPanel() {
   const dateInput = document.getElementById("vaDateInput");
   const todayBtn = document.getElementById("vaDateToday");
+  const dayCountInput = document.getElementById("vaDayCount");
+  const dayCountWrap = document.getElementById("vaDayCountWrap");
+  const dateRow = document.getElementById("vaDateRow");
+  const groupBtns = document.querySelectorAll(".va-group-btn");
   if (!dateInput) return;
+
   dateInput.addEventListener("change", () => loadVaDay(dateInput.value));
   todayBtn?.addEventListener("click", () => {
     const today = utcDateInputValue(new Date());
     dateInput.value = today;
     loadVaDay(today);
   });
+  dayCountInput?.addEventListener("change", applyVaDayCount);
+  dayCountInput?.addEventListener("input", applyVaDayCount);
+
+  groupBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const group = btn.getAttribute("data-group");
+      if (group === vaGroup) return;
+      vaGroup = group;
+      groupBtns.forEach((b) => b.classList.toggle("active", b === btn));
+      // The native date picker and "Show last ___ days" control only make
+      // sense for the day view — month/year are browsed by clicking bars.
+      if (dateRow) dateRow.style.display = vaGroup === "day" ? "" : "none";
+      if (dayCountWrap) dayCountWrap.style.display = vaGroup === "day" ? "" : "none";
+      loadVisitorAnalytics();
+    });
+  });
+
   loadVisitorAnalytics();
 })();
 
