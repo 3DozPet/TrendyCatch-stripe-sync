@@ -23,6 +23,8 @@
 // all. In Australia a postal code often lines up with a single suburb, so
 // pairing city + postalCode gets the admin dashboard noticeably closer to
 // suburb-level without pretending to a precision IP geolocation can't give.
+import { ensureDailyViewStatsTable } from "./_lib/daily-view-stats"
+
 interface Env {
   ORDERS_DB?: D1Database
 }
@@ -110,6 +112,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     // day-by-day visits graph and "all-time" totals never lose history to
     // product_view_events's 90-day prune.
     try {
+      await ensureDailyViewStatsTable(env.ORDERS_DB)
       const day = new Date(now).toISOString().slice(0, 10)
       await env.ORDERS_DB.prepare(
         `INSERT INTO daily_view_stats (date, country, page, count) VALUES (?, ?, ?, 1)
