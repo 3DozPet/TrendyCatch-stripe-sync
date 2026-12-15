@@ -96,12 +96,29 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   if (previousPage === null || previousPage !== page) {
+    const now = Date.now()
     try {
       await env.ORDERS_DB.prepare(`INSERT INTO product_view_events (ts, country, region, page) VALUES (?, ?, ?, ?)`)
-        .bind(Date.now(), country, region, page)
+        .bind(now, country, region, page)
         .run()
     } catch (err) {
       console.error("product_view_events insert failed:", (err as Error).message)
+    }
+
+    // Same event, also folded into the permanent daily aggregate (see
+    // migrations/0024_daily_view_stats.sql) so the Analytics tab's
+    // day-by-day visits graph and "all-time" totals never lose history to
+    // product_view_events's 90-day prune.
+    try {
+      const day = new Date(now).toISOString().slice(0, 10)
+      await env.ORDERS_DB.prepare(
+        `INSERT INTO daily_view_stats (date, country, page, count) VALUES (?, ?, ?, 1)
+         ON CONFLICT(date, country, page) DO UPDATE SET count = count + 1`,
+      )
+        .bind(day, country, page)
+        .run()
+    } catch (err) {
+      console.error("daily_view_stats upsert failed:", (err as Error).message)
     }
   }
 

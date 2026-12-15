@@ -442,6 +442,16 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .breakdown-item .tag { color:var(--ink-2); }
 .breakdown-item .num { font-weight:700; color:var(--ink); }
 
+/* ---- Visitor analytics day-by-day graph: plain flex/CSS bars, no chart
+   library -- one div per recorded day, height % of that day's share of the
+   busiest day, with a native title tooltip for the exact date/count and a
+   click handler to load that day's country+product breakdown. ---- */
+.va-graph { display:flex; align-items:flex-end; gap:3px; height:150px; padding:6px 2px 0; overflow-x:auto; }
+.va-bar-col { display:flex; align-items:flex-end; height:100%; min-width:6px; flex:1 1 auto; max-width:26px; cursor:pointer; }
+.va-bar { width:100%; background:var(--accent-soft); border-radius:3px 3px 0 0; min-height:3px; transition:background .12s; }
+.va-bar-col:hover .va-bar { background:var(--accent-strong); }
+.va-bar-col.selected .va-bar { background:var(--accent); }
+
 .subscribers-panel { max-width:none; }
 .subscribers-panel .sub-row { display:flex; justify-content:space-between; gap:12px; font-size:13.5px; padding:8px 0; border-bottom:1px solid var(--surface-2); }
 .subscribers-panel .sub-row:last-child { border-bottom:none; }
@@ -1077,16 +1087,26 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
       <div id="liveByCountry"></div>
     </div>
   </div>
-  <div class="breakdown" id="productViewsPanel" style="margin-top:0;">
+  <div class="breakdown" id="visitorAnalyticsPanel" style="margin-top:0;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:4px;">
-      <h3 style="margin:0;">Product views by country</h3>
-      <div style="display:flex;align-items:center;gap:8px;">
-        <input type="date" id="productViewsDate" style="font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);">
-        <button type="button" id="productViewsToday" class="header-btn">Today</button>
+      <h3 style="margin:0;">Visitor analytics</h3>
+      <div style="text-align:right;">
+        <div class="heading-sub" style="margin:0;">Total visits to date</div>
+        <div style="font-size:20px;font-weight:800;color:var(--ink);" id="vaTotalAllTime">—</div>
       </div>
     </div>
-    <p id="productViewsSummary" class="heading-sub" style="margin:0 0 10px;">Loading…</p>
-    <div id="productViewsList"></div>
+    <p class="heading-sub" style="margin:0 0 6px;">Every day since tracking started — click a bar, or pick a date, to see that day's visitors by country and product</p>
+    <div id="vaGraph" class="va-graph"><p class="heading-sub" style="margin:0;">Loading…</p></div>
+    <div id="vaGraphAxis" style="font-size:11px;color:var(--muted-soft);text-align:center;margin:2px 0 14px;"></div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+      <input type="date" id="vaDateInput" style="font:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);">
+      <button type="button" id="vaDateToday" class="header-btn">Today</button>
+    </div>
+    <h4 id="vaDayTitle" style="margin:0 0 4px;font-size:13px;color:var(--ink-2);">—</h4>
+    <p id="vaDaySummary" class="heading-sub" style="margin:0 0 10px;">Loading…</p>
+    <div id="vaDayList"></div>
+    <h4 style="margin:20px 0 8px;font-size:13px;color:var(--ink-2);">Product visits by country — all time</h4>
+    <div id="vaByProductCountry"></div>
   </div>
   <div class="breakdown" id="taxpanel">
     <h3>GST to lodge — Australia (10%) &amp; New Zealand (15%)</h3>
@@ -2016,46 +2036,95 @@ function updateLiveMapFocus(visitors) {
   });
 })();
 
-// ---- "Product views by country" (Analytics tab) — the historical, pickable
-// counterpart to the live-only focus swatches above: reads the persisted
-// product_view_events log via /admin-product-views so a day (today, or any
-// past day within the 90-day retention window) can be checked, not just this
-// instant. ----
-function localDateInputValue(d) {
-  const tzOffsetMs = d.getTimezoneOffset() * 60000;
-  return new Date(d.getTime() - tzOffsetMs).toISOString().slice(0, 10);
+// ---- "Visitor analytics" (Analytics tab) — a day-by-day visits graph plus
+// the historical, pickable "who looked at what, from where" breakdown that
+// used to live in the "Product views by country" panel. Both now read
+// /admin-visitor-analytics, backed by the permanent daily_view_stats
+// aggregate (migrations/0024) rather than the 90-day-pruned
+// product_view_events log, so the graph and the day drill-down both work
+// indefinitely far back, not just the last 90 days. ----
+let vaDays = []; // [{date: "YYYY-MM-DD", total}], ascending — date is the UTC
+// calendar day the views happened on (see visitor-ping.ts); this panel
+// doesn't convert that to the viewer's own timezone.
+let vaSelectedDate = null;
+
+function utcDateInputValue(d) {
+  return d.toISOString().slice(0, 10);
 }
-// Turns a <input type="date"> value (a plain "YYYY-MM-DD", meant in the
-// browser's own local timezone) into that day's local-midnight-to-next-
-// midnight range in epoch ms, so "today" matches what the date picker shows
-// regardless of server/UTC time.
-function dayRangeMsFromDateInput(value) {
-  const [y, m, d] = String(value || "").split("-").map(Number);
-  if (!y || !m || !d) return null;
-  return {
-    from: new Date(y, m - 1, d, 0, 0, 0, 0).getTime(),
-    to: new Date(y, m - 1, d + 1, 0, 0, 0, 0).getTime(),
-  };
+function vaDateLabel(dateStr) {
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 }
 
-async function loadProductViews(dateValue) {
-  const summary = document.getElementById("productViewsSummary");
-  const list = document.getElementById("productViewsList");
-  if (!summary || !list) return;
-  const range = dayRangeMsFromDateInput(dateValue);
-  if (!range) { summary.textContent = "Pick a date to see that day's views."; list.innerHTML = ""; return; }
-  summary.textContent = "Loading…";
+async function loadVisitorAnalytics() {
+  const totalEl = document.getElementById("vaTotalAllTime");
+  const graphEl = document.getElementById("vaGraph");
+  if (!graphEl) return;
   try {
-    const res = await fetch(`/admin-product-views?from=${range.from}&to=${range.to}`);
+    const res = await fetch("/admin-visitor-analytics");
+    if (reloadIfUnauthorized(res.status)) return;
+    const data = await res.json();
+    vaDays = data.days || [];
+    if (totalEl) totalEl.textContent = (data.totalAllTime || 0).toLocaleString();
+    renderVaGraph();
+    renderVaByProductCountry(data.byProductCountryAllTime || []);
+    const dateInput = document.getElementById("vaDateInput");
+    const defaultDate = vaDays.length ? vaDays[vaDays.length - 1].date : utcDateInputValue(new Date());
+    if (dateInput) dateInput.value = defaultDate;
+    loadVaDay(defaultDate);
+  } catch (e) {
+    graphEl.innerHTML = '<p class="heading-sub" style="margin:0;">Couldn\'t load visitor analytics — try again.</p>';
+  }
+}
+
+function renderVaGraph() {
+  const graphEl = document.getElementById("vaGraph");
+  const axisEl = document.getElementById("vaGraphAxis");
+  if (!graphEl) return;
+  if (!vaDays.length) {
+    graphEl.innerHTML = '<p class="heading-sub" style="margin:0;">No visits logged yet.</p>';
+    if (axisEl) axisEl.textContent = "";
+    return;
+  }
+  const max = Math.max(...vaDays.map((d) => d.total), 1);
+  graphEl.innerHTML = vaDays
+    .map((d) => {
+      const pct = Math.max(3, Math.round((d.total / max) * 100));
+      const selected = d.date === vaSelectedDate ? " selected" : "";
+      return `<div class="va-bar-col${selected}" data-date="${d.date}" title="${vaDateLabel(d.date)} — ${d.total} visit${d.total === 1 ? "" : "s"}"><div class="va-bar" style="height:${pct}%;"></div></div>`;
+    })
+    .join("");
+  graphEl.querySelectorAll(".va-bar-col").forEach((el) => {
+    el.addEventListener("click", () => {
+      const date = el.getAttribute("data-date");
+      const dateInput = document.getElementById("vaDateInput");
+      if (dateInput) dateInput.value = date;
+      loadVaDay(date);
+    });
+  });
+  if (axisEl) axisEl.textContent = `${vaDateLabel(vaDays[0].date)} — ${vaDateLabel(vaDays[vaDays.length - 1].date)}`;
+}
+
+async function loadVaDay(date) {
+  vaSelectedDate = date;
+  renderVaGraph();
+  const title = document.getElementById("vaDayTitle");
+  const summary = document.getElementById("vaDaySummary");
+  const list = document.getElementById("vaDayList");
+  if (!title || !summary || !list) return;
+  title.textContent = vaDateLabel(date);
+  summary.textContent = "Loading…";
+  list.innerHTML = "";
+  try {
+    const res = await fetch(`/admin-visitor-analytics?date=${encodeURIComponent(date)}`);
     if (reloadIfUnauthorized(res.status)) return;
     const data = await res.json();
     const rows = data.rows || [];
     if (!rows.length) {
-      summary.textContent = "No product views logged for this day.";
-      list.innerHTML = "";
+      summary.textContent = "No visits logged for this day.";
       return;
     }
-    summary.textContent = `${data.total} view${data.total === 1 ? "" : "s"} logged`;
+    summary.textContent = `${data.total} visit${data.total === 1 ? "" : "s"}, by country and product`;
     list.innerHTML = rows
       .map(
         (r) =>
@@ -2063,21 +2132,36 @@ async function loadProductViews(dateValue) {
       )
       .join("");
   } catch (e) {
-    summary.textContent = "Couldn't load product views — try again.";
+    summary.textContent = "Couldn't load this day — try again.";
   }
 }
 
-(function setupProductViewsPanel() {
-  const dateInput = document.getElementById("productViewsDate");
-  const todayBtn = document.getElementById("productViewsToday");
+function renderVaByProductCountry(rows) {
+  const el = document.getElementById("vaByProductCountry");
+  if (!el) return;
+  if (!rows.length) {
+    el.innerHTML = '<div class="breakdown-item"><span class="tag">No visits logged yet</span></div>';
+    return;
+  }
+  el.innerHTML = rows
+    .map(
+      (r) =>
+        `<div class="breakdown-item"><span class="tag">${countryFlagEmoji(r.country)} ${escapeHtml(countryName(r.country))} — ${escapeHtml(liveMapFocusLabel(r.page))}</span><span class="num">${r.count}</span></div>`,
+    )
+    .join("");
+}
+
+(function setupVisitorAnalyticsPanel() {
+  const dateInput = document.getElementById("vaDateInput");
+  const todayBtn = document.getElementById("vaDateToday");
   if (!dateInput) return;
-  dateInput.value = localDateInputValue(new Date());
-  dateInput.addEventListener("change", () => loadProductViews(dateInput.value));
+  dateInput.addEventListener("change", () => loadVaDay(dateInput.value));
   todayBtn?.addEventListener("click", () => {
-    dateInput.value = localDateInputValue(new Date());
-    loadProductViews(dateInput.value);
+    const today = utcDateInputValue(new Date());
+    dateInput.value = today;
+    loadVaDay(today);
   });
-  loadProductViews(dateInput.value);
+  loadVisitorAnalytics();
 })();
 
 // ---- "Live activity" toast stack — auto-pops per new visitor / page change,
