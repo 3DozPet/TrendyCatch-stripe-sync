@@ -1,4 +1,4 @@
-// POST /subscribe — the storefront's "get 5% off" email capture. Public and
+// POST /subscribe — the storefront's "get 10% off" email capture. Public and
 // anonymous (anyone browsing can sign up), but what it stores is NOT public:
 // the signup list is only ever read back through /admin-subscribers, which is
 // gated the same way as the rest of the dashboard (hasValidSession).
@@ -6,8 +6,10 @@
 // creating duplicates.
 //
 // Welcome coupon: the first signup for an email address is issued one
-// single-use code (5% off the first 30.00 of an order, so at most 1.50 off,
-// in the shopper's own currency) and it is emailed straight away via Resend.
+// single-use code (10% off, capped at 4.95 off, in the shopper's own
+// currency — only redeemable on an order of 49.95 or more; see
+// WELCOME_MIN_SPEND in create-checkout.ts, which owns the discount maths)
+// and it is emailed straight away via Resend.
 // An address that already has a code never gets a second one — this holds
 // for good, across any number of unsubscribe/resubscribe cycles, not just
 // while the address stays subscribed. The code is redeemed in
@@ -168,8 +170,8 @@ async function sendCouponEmail(apiKey: string, to: string, code: string): Promis
     <h2 style="font-size:22px;margin:0 0 12px;">Welcome to TrendyCatch</h2>
     <p style="font-size:15px;line-height:1.6;">Thanks for signing up. Here is your welcome code:</p>
     <p style="font-size:24px;font-weight:800;letter-spacing:2px;background:#f1eaff;border:1px dashed #5a3ec8;border-radius:12px;padding:14px;text-align:center;color:#43299e;">${code}</p>
-    <p style="font-size:15px;line-height:1.6;">It takes 5% off the first 30.00 of your order (up to 1.50 off, in your own currency). Enter it on any product page before you tap Add to cart.</p>
-    <p style="font-size:13px;line-height:1.6;color:#6e6480;">One code per email address, valid for one order. Expires 30 days from today.</p>
+    <p style="font-size:15px;line-height:1.6;">It takes 10% off (up to 4.95 off, in your own currency) on orders of 49.95 or more. Enter it on any product page before you tap Add to cart.</p>
+    <p style="font-size:13px;line-height:1.6;color:#6e6480;">One code per email address, valid for one order of 49.95 or more. Expires 30 days from today.</p>
     <p style="font-size:14px;"><a href="https://trendycatch.us/" style="color:#5a3ec8;font-weight:700;">Shop TrendyCatch</a></p>
     <p style="font-size:11px;line-height:1.6;color:#9b93a8;margin-top:24px;border-top:1px solid #eee;padding-top:12px;">You're getting this because you asked for a welcome code at trendycatch.us. <a href="${unsubscribeUrl}" style="color:#9b93a8;">Unsubscribe</a></p>
   </div>`

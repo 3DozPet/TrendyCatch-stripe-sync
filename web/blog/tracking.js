@@ -75,7 +75,14 @@
           localStorage.setItem("tc_external_id", tcExternalId);
         } catch (e) {}
       }
-      fbq("init", config.metaPixelId, tcExternalId ? { external_id: tcExternalId } : {});
+      // Same stored welcome-code email as index.html/product.html, if the
+      // visitor has already given it there.
+      var tcSubscribedEmail;
+      try { tcSubscribedEmail = localStorage.getItem("tc_subscribed_email"); } catch (e) {}
+      var tcAdvancedMatching = {};
+      if (tcExternalId) tcAdvancedMatching.external_id = tcExternalId;
+      if (tcSubscribedEmail) tcAdvancedMatching.em = tcSubscribedEmail;
+      fbq("init", config.metaPixelId, tcAdvancedMatching);
       fbq("track", "PageView");
     }
     if (config.tiktokPixelCode) {
