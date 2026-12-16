@@ -1744,7 +1744,15 @@ async function handleBuy(btn) {
     codeBox.open = true;
   }
 
-  const contactEmail = await promptCartEmail();
+  // Previously this awaited promptCartEmail(), a blocking modal shown on
+  // EVERY tap of Add to cart (not just once) asking for an email before
+  // proceeding to Stripe. Combined with the Limited-time-deal popup on page
+  // load, that meant two separate interruptions between landing and
+  // checkout. Stacked friction like that measurably suppresses purchases,
+  // so we now only use an email already known from a previous visit (set
+  // the first time someone actually types one in, via tc_email) and never
+  // block the buy flow with a popup to collect a new one.
+  const contactEmail = localStorage.getItem("tc_email") || null;
 
   const originalText = btn.textContent;
   allBuyButtons().forEach((b) => {
