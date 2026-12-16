@@ -896,6 +896,28 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 .od-open-link { background:none; border:none; padding:0; margin-left:auto; color:var(--accent); font-weight:700; font-size:12.5px; cursor:pointer; text-decoration:underline; }
 .history-order summary { gap:10px; }
 .history-order summary .summary-text { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Status filter tabs above Order history — click one to narrow the list to
+   that lifecycle status (same idea as Shopify's own order-list tabs). Built
+   dynamically from whatever statuses are actually present, so an Order
+   history with no returns in it never shows an empty "Returned" tab. */
+.history-filter-tabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+.history-filter-tab { font:inherit; font-size:12.5px; font-weight:700; padding:6px 12px; border-radius:999px; border:1px solid var(--border-strong); background:var(--surface); color:var(--ink-2); cursor:pointer; white-space:nowrap; }
+.history-filter-tab:hover { background:var(--surface-2); }
+.history-filter-tab.active { background:var(--ink); color:var(--surface); border-color:var(--ink); }
+/* Compact inline stepper — shown on every collapsed order row (not just on
+   click) so the whole list's progress is scannable at a glance. Deliberately
+   cheap: derived only from fields already loaded with the order (no live
+   17TRACK call per row — that stays in the full "Shipment tracking" box
+   inside each order's own detail). 4 stages: placed -> shipped -> delivered
+   -> review email sent (the post-delivery follow-up; see cron-delivery-
+   followup.ts). A cancelled/returned/refunded order shows its badge only —
+   those don't fit a forward-moving pipeline. */
+.od-mini-steps { display:flex; align-items:center; gap:3px; flex:none; }
+.od-mini-steps .dot { width:7px; height:7px; border-radius:50%; background:var(--border-strong); flex:none; }
+.od-mini-steps .bar { width:10px; height:2px; background:var(--border-strong); flex:none; }
+.od-mini-steps .dot.done { background:var(--success); }
+.od-mini-steps .bar.done { background:var(--success); }
+.od-mini-steps .dot.current { background:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.18); }
 
 /* ---- Add order manually modal ---- */
 #manualOrderModal .modal-box { max-width:640px; }
@@ -1203,7 +1225,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   </div>
 </div>
 
-<section class="panel history-panel" id="history"><div class="history-head"><div><h2>Order history</h2><p>View customer details and update fulfilment</p></div><label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap;"><input type="checkbox" id="historyShowArchived"> Show archived</label><button id="historyAddManual" type="button" class="header-btn" title="Add an order by hand — e.g. a payment from a Stripe account that isn't connected to Sync from Stripe">Add order manually</button><button id="historySyncStripe" type="button" class="header-btn" title="Pull in any Stripe orders missing from this list (e.g. ones placed before this dashboard existed)">Sync from Stripe</button><button id="historyRefresh" type="button">Refresh</button></div><p id="historyStatus" role="status">Loading orders…</p><div id="historyList"></div></section>
+<section class="panel history-panel" id="history"><div class="history-head"><div><h2>Order history</h2><p>View customer details and update fulfilment</p></div><label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap;"><input type="checkbox" id="historyShowArchived"> Show archived</label><button id="historyAddManual" type="button" class="header-btn" title="Add an order by hand — e.g. a payment from a Stripe account that isn't connected to Sync from Stripe">Add order manually</button><button id="historySyncStripe" type="button" class="header-btn" title="Pull in any Stripe orders missing from this list (e.g. ones placed before this dashboard existed)">Sync from Stripe</button><button id="historyRefresh" type="button">Refresh</button></div><div id="historyFilterTabs" class="history-filter-tabs"></div><p id="historyStatus" role="status">Loading orders…</p><div id="historyList"></div></section>
 
 <section class="panel history-panel" id="drafts"><div class="history-head"><div><h2>Drafts</h2><p>Orders added by hand — a payment that never flowed through Stripe sync</p></div><button id="draftsAddManual" type="button" class="header-btn" title="Add an order by hand">Add order manually</button><button id="draftsRefresh" type="button">Refresh</button></div><p id="draftsStatus" role="status">Loading drafts…</p><div id="draftsList"></div></section>
 
@@ -1372,7 +1394,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
         </div>
       </div>
       <div class="settings-row">
-        <div><div class="settings-row-label">Post-delivery follow-up</div><div class="settings-row-sub">Emails a customer ~5 days after an order is marked Delivered, asking how it's going and inviting a reply if anything's wrong &mdash; skipped for any order with a return in progress</div></div>
+        <div><div class="settings-row-label">Post-delivery follow-up</div><div class="settings-row-sub">Emails a customer ~7 days after an order is marked Delivered, asking how it's going and inviting a reply if anything's wrong &mdash; skipped for any order with a return in progress. Shown as "Review email" in Order history; can also be sent early by hand from an order's details.</div></div>
         <div class="settings-row-value">
           <label class="settings-toggle"><input type="checkbox" id="setDeliveryFollowup"><span class="settings-toggle-track"></span></label>
         </div>
@@ -3474,6 +3496,77 @@ function lifecycleBadgeInfo(order) {
   return { label: 'Unfulfilled', cls: 'st-unfulfilled' };
 }
 function statusBadgeEl(info) { const b = orderElement('span', info.label, 'od-badge'); b.classList.add('od-badge-lifecycle'); if (info.cls) b.classList.add(info.cls); return b; }
+// Compact 4-stage inline stepper (Order placed -> Shipped -> Delivered ->
+// Review email) shown on every collapsed Order history row — the badge
+// alone only says where an order sits *now*; this shows the path it's taken
+// to get there, at a glance, without clicking into every order. Cheap on
+// purpose: built entirely from fields the list already has (no per-row
+// 17TRACK call). A cancelled/returned/refunded order skips the stepper
+// (those don't fit a forward pipeline) and relies on its badge alone.
+const MINI_STEP_LABELS = ['Order placed', 'Shipped', 'Delivered', 'Review email sent'];
+function miniStepStage(order) {
+  if (order.return_status || order.fulfillment_status === 'cancelled') return -1;
+  if (order.followup_sent) return 4;
+  if (order.delivered_at) return 3;
+  if (order.fulfillment_status === 'fulfilled') return 2;
+  return 1;
+}
+function miniStepsEl(order) {
+  const stage = miniStepStage(order);
+  if (stage < 0) return null;
+  const wrap = orderElement('span', null, 'od-mini-steps');
+  wrap.title = MINI_STEP_LABELS.map((label, i) => `${i < stage ? '✓' : '○'} ${label}`).join('  ·  ');
+  MINI_STEP_LABELS.forEach((_, i) => {
+    if (i > 0) { const bar = orderElement('span', null, 'bar'); if (i <= stage - 1) bar.classList.add('done'); wrap.append(bar); }
+    const dot = orderElement('span', null, 'dot');
+    if (i + 1 < stage) dot.classList.add('done'); else if (i + 1 === stage) dot.classList.add('done', 'current');
+    wrap.append(dot);
+  });
+  return wrap;
+}
+// Which filter tab a row belongs to — same four lifecycle buckets the badge
+// already computes, so "Unfulfilled / Shipped / Delivered" in the tabs
+// always matches what the badge on each row says.
+function historyFilterKey(order) { return lifecycleBadgeInfo(order).cls || 'st-unfulfilled'; }
+let historyActiveFilter = 'all';
+// Rebuilds the tab bar from whatever statuses are actually present in the
+// currently-loaded orders (plus counts) — an "All" tab always first, then
+// Unfulfilled/Shipped/Delivered (in that pipeline order whenever any exist),
+// then anything else (Cancelled, Return requested/received, Refunded) only
+// if at least one order is in that state. Keeps the active tab selected
+// across a refresh when that status still exists; falls back to "All".
+const HISTORY_TAB_ORDER = ['st-unfulfilled', 'st-shipped', 'st-delivered', 'st-return_requested', 'st-return_received', 'st-refunded', 'st-cancelled'];
+const HISTORY_TAB_LABELS = { 'st-unfulfilled': 'Unfulfilled', 'st-shipped': 'Shipped', 'st-delivered': 'Delivered', 'st-return_requested': 'Return requested', 'st-return_received': 'Return received', 'st-refunded': 'Refunded', 'st-cancelled': 'Cancelled' };
+function buildHistoryFilterTabs(orders) {
+  const bar = document.getElementById('historyFilterTabs'); bar.replaceChildren();
+  const counts = {};
+  for (const o of orders) { const key = historyFilterKey(o); counts[key] = (counts[key] || 0) + 1; }
+  if (!HISTORY_TAB_ORDER.some((key) => counts[key])) { historyActiveFilter = 'all'; return; }
+  if (historyActiveFilter !== 'all' && !counts[historyActiveFilter]) historyActiveFilter = 'all';
+  const makeTab = (key, label, count) => {
+    const btn = orderElement('button', count == null ? label : `${label} (${count})`, 'history-filter-tab'); btn.type = 'button';
+    if (key === historyActiveFilter) btn.classList.add('active');
+    btn.addEventListener('click', () => { historyActiveFilter = key; applyHistoryFilters(); buildHistoryFilterTabs(latestOrders); });
+    bar.append(btn);
+  };
+  makeTab('all', 'All', orders.length);
+  for (const key of HISTORY_TAB_ORDER) if (counts[key]) makeTab(key, HISTORY_TAB_LABELS[key], counts[key]);
+}
+// Combines the status-tab filter with the existing "Show archived" checkbox
+// filter — a row only shows when it passes both.
+function applyHistoryFilters() {
+  const showArchived = document.getElementById('historyShowArchived').checked;
+  const archivedCount = latestOrders.filter((o) => o.archived_at).length;
+  document.querySelectorAll('#historyList > .history-order').forEach((entry) => {
+    const archivedHidden = !showArchived && entry.dataset.archived === '1';
+    const filterHidden = historyActiveFilter !== 'all' && entry.dataset.lifecycle !== historyActiveFilter;
+    entry.style.display = (archivedHidden || filterHidden) ? 'none' : '';
+  });
+  const status = document.getElementById('historyStatus');
+  if (latestOrders.length && archivedCount && !showArchived) {
+    status.textContent = `Showing up to ${latestOrders.length} orders (${archivedCount} archived, hidden)`;
+  }
+}
 // Stripe's own fraud read on the charge (captured once at sync time — see
 // stripe-orders.ts). "normal" is the overwhelming majority of orders and
 // isn't worth a badge; only elevated/highest show anything.
@@ -3505,6 +3598,7 @@ function syncInlineBadges(order) {
   document.querySelectorAll(`.history-order[data-order-id="${CSS.escape(order.id)}"] > summary .od-badge-lifecycle`).forEach((b) => b.replaceWith(statusBadgeEl(lifecycleBadgeInfo(order))));
   document.querySelectorAll(`.history-order[data-order-id="${CSS.escape(order.id)}"]`).forEach((entry) => {
     entry.dataset.archived = order.archived_at ? '1' : '0';
+    entry.dataset.lifecycle = historyFilterKey(order);
     const summary = entry.querySelector('summary');
     const existingArchivedBadge = summary.querySelector('.od-badge:not(.od-badge-lifecycle)');
     if (existingArchivedBadge) existingArchivedBadge.remove();
@@ -3512,8 +3606,11 @@ function syncInlineBadges(order) {
       const archivedBadge = orderElement('span', 'Archived', 'od-badge'); archivedBadge.style.background = 'var(--muted-soft)';
       summary.insertBefore(archivedBadge, summary.querySelector('.header-btn'));
     }
+    summary.querySelector('.od-mini-steps')?.remove();
+    const freshMiniSteps = miniStepsEl(order);
+    if (freshMiniSteps) summary.querySelector('.od-badge-lifecycle')?.after(freshMiniSteps);
   });
-  applyHistoryArchiveFilter();
+  applyHistoryFilters();
 }
 
 // Renders one order's line items as a small list, each with a tiny product
@@ -3552,11 +3649,14 @@ function buildOrderEntry(order, items, opts) {
   const entry=orderElement('details',null,'history-order');
   entry.dataset.orderId = order.id || '';
   entry.dataset.archived = order.archived_at ? '1' : '0';
+  entry.dataset.lifecycle = historyFilterKey(order);
   if (opts.nested) { entry.style.marginTop='10px'; entry.style.paddingLeft='14px'; entry.style.borderLeft='2px solid #e0e0e0'; }
   const total=Number(order.total_minor || 0)/100;
   const summary = orderElement('summary');
   const summaryText = orderElement('span', `${order.customer_name || 'Customer'} · ${order.currency} ${total.toFixed(2)}`, 'summary-text');
   summary.append(summaryText, statusBadgeEl(lifecycleBadgeInfo(order)));
+  const miniSteps = miniStepsEl(order);
+  if (miniSteps) summary.append(miniSteps);
   if (order.archived_at) { const archivedBadge = orderElement('span', 'Archived', 'od-badge'); archivedBadge.style.background = 'var(--muted-soft)'; summary.append(archivedBadge); }
   const riskInfo = riskBadgeInfo(order);
   if (riskInfo) summary.append(statusBadgeEl(riskInfo));
@@ -3587,6 +3687,33 @@ function buildOrderEntry(order, items, opts) {
   });
   confirmRow.append(confirmBtn, confirmStatus); entry.append(confirmRow);
 
+  // "Send review email" — manual trigger for the same post-delivery
+  // follow-up the cron sweep sends automatically ~7 days after Delivered
+  // (see cron-delivery-followup.ts / Settings > Notifications). Only shown
+  // once an order is actually Delivered — the email template assumes it's
+  // already arrived. Re-sendable (e.g. the customer asked for it again);
+  // the label just reflects whether one's already gone out.
+  if (order.delivered_at) {
+    const followupRow = orderElement('div', null, 'history-fields'); followupRow.style.marginTop = '4px';
+    const followupBtn = orderElement('button', order.followup_sent ? 'Resend review email' : 'Send review email'); followupBtn.type = 'button'; followupBtn.className = 'header-btn';
+    const followupStatus = orderElement('span'); followupStatus.setAttribute('role', 'status'); followupStatus.style.marginLeft = '10px'; followupStatus.style.fontSize = '13px'; followupStatus.style.color = '#666';
+    if (order.followup_sent) followupStatus.textContent = 'Already sent';
+    followupBtn.addEventListener('click', async () => {
+      followupBtn.disabled = true; followupStatus.textContent = 'Sending from support@trendycatch.us…';
+      try {
+        const r = await fetch('/admin-send-followup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id }) });
+        const d = await r.json().catch(() => ({}));
+        if (reloadIfUnauthorized(r.status)) return;
+        if (!r.ok) throw new Error(d.error || 'Unable to send review email');
+        order.followup_sent = true; followupBtn.textContent = 'Resend review email';
+        followupStatus.textContent = 'Sent from support@trendycatch.us';
+        syncInlineBadges(order);
+      } catch (err) { followupStatus.textContent = err.message || 'Unable to send review email'; }
+      finally { followupBtn.disabled = false; }
+    });
+    followupRow.append(followupBtn, followupStatus); entry.append(followupRow);
+  }
+
   const form=orderElement('form',null,'history-form'); const label=orderElement('label','Fulfilment'); const select=document.createElement('select'); select.name='status';
   for (const value of ['unfulfilled','fulfilled']) { const opt=orderElement('option',value==='fulfilled' ? 'Fulfilled' : 'Unfulfilled'); opt.value=value; opt.selected=value===order.fulfillment_status; select.append(opt); } label.append(select); form.append(label);
   const number=formInput(form,'Tracking number','number',order.tracking_number);
@@ -3601,6 +3728,8 @@ function buildOrderEntry(order, items, opts) {
       result.textContent = d.email && d.email.sent ? 'Saved · shipping email sent' : (d.email && d.email.error ? `Saved (email not sent: ${d.email.error})` : 'Saved');
       order.fulfillment_status=select.value; order.tracking_number=number.value; order.tracking_url=trackingUrl;
       const freshBadge = statusBadgeEl(lifecycleBadgeInfo(order)); summary.querySelector('.od-badge')?.replaceWith(freshBadge);
+      entry.dataset.lifecycle = historyFilterKey(order);
+      summary.querySelector('.od-mini-steps')?.remove(); const freshMini1 = miniStepsEl(order); if (freshMini1) freshBadge.after(freshMini1);
       refreshInlineTrackBox();
     } catch(err) { result.textContent=err.message || 'Unable to save'; } finally {button.disabled=false;} });
   entry.append(form);
@@ -3619,6 +3748,8 @@ function buildOrderEntry(order, items, opts) {
         order.delivered_at = fresh.delivered_at; order.updated_at = fresh.updated_at;
         select.value = order.fulfillment_status; number.value = order.tracking_number || '';
         const freshBadge = statusBadgeEl(lifecycleBadgeInfo(order)); summary.querySelector('.od-badge')?.replaceWith(freshBadge);
+        entry.dataset.lifecycle = historyFilterKey(order);
+        summary.querySelector('.od-mini-steps')?.remove(); const freshMini2 = miniStepsEl(order); if (freshMini2) freshBadge.after(freshMini2);
       }
       await refreshInlineTrackBox();
     } finally {
@@ -3830,6 +3961,30 @@ function openOrderDetailModal(order, items) {
   });
   confirmRow.append(confirmBtn, confirmStatus);
 
+  // Send review email — manual trigger for the same post-delivery follow-up
+  // the cron sweep sends automatically ~7 days after Delivered (see
+  // cron-delivery-followup.ts / Settings > Notifications). Hidden until the
+  // order is Delivered; the "Mark delivered" button below un-hides it the
+  // moment that happens, so staff don't need to reopen the modal.
+  const followupBtn = orderElement('button', order.followup_sent ? 'Resend review email' : 'Send review email'); followupBtn.type = 'button'; followupBtn.className = 'header-btn';
+  const followupStatus = orderElement('span'); followupStatus.setAttribute('role', 'status'); followupStatus.style.marginLeft = '10px'; followupStatus.style.fontSize = '13px'; followupStatus.style.color = 'var(--muted)';
+  if (order.followup_sent) followupStatus.textContent = 'Already sent';
+  followupBtn.hidden = !order.delivered_at;
+  followupBtn.addEventListener('click', async () => {
+    followupBtn.disabled = true; followupStatus.textContent = 'Sending from support@trendycatch.us…';
+    try {
+      const r = await fetch('/admin-send-followup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: order.id }) });
+      const d = await r.json().catch(() => ({}));
+      if (reloadIfUnauthorized(r.status)) return;
+      if (!r.ok) throw new Error(d.error || 'Unable to send review email');
+      order.followup_sent = true; followupBtn.textContent = 'Resend review email';
+      followupStatus.textContent = 'Sent from support@trendycatch.us';
+      syncInlineBadges(order);
+    } catch (err) { followupStatus.textContent = err.message || 'Unable to send review email'; }
+    finally { followupBtn.disabled = false; }
+  });
+  confirmRow.append(followupBtn, followupStatus);
+
   // Free-text email to this customer — for anything that isn't an order
   // confirmation or a reply to something they wrote in first. Reuses
   // /admin-inbox-reply (it only needs to/subject/text; it doesn't require a
@@ -4001,6 +4156,7 @@ function openOrderDetailModal(order, items) {
       order.delivered_at = next ? new Date().toISOString() : null;
       deliveredBtn.textContent = order.delivered_at ? 'Delivered ✓' : 'Mark delivered';
       deliveredBtn.classList.toggle('on', Boolean(order.delivered_at));
+      followupBtn.hidden = !order.delivered_at;
       badgesRefresh(); syncInlineBadges(order);
     } catch (err) { alert(err.message || 'Unable to save'); } finally { deliveredBtn.disabled = false; }
   });
@@ -4034,7 +4190,7 @@ function openOrderDetailModal(order, items) {
       order.archived_at = next ? new Date().toISOString() : null;
       archiveBtn.textContent = order.archived_at ? 'Archived ✓ (click to unarchive)' : 'Archive order';
       archiveBtn.classList.toggle('on', Boolean(order.archived_at));
-      applyHistoryArchiveFilter();
+      applyHistoryFilters();
     } catch (err) { alert(err.message || 'Unable to save'); } finally { archiveBtn.disabled = false; }
   });
   actionsRow.append(archiveBtn);
@@ -4167,20 +4323,11 @@ async function refetchOrderData(id) {
 }
 // "Show archived" is off by default (archived orders hidden), same as
 // Shopify's own Orders list — archiving only changes what's shown here, it
-// never touches the underlying order, so this is a pure client-side filter
-// over whatever came back from GET /admin-order-history.
-function applyHistoryArchiveFilter() {
-  const showArchived = document.getElementById('historyShowArchived').checked;
-  const archivedCount = latestOrders.filter((o) => o.archived_at).length;
-  document.querySelectorAll('#historyList > .history-order').forEach((entry) => {
-    entry.style.display = (!showArchived && entry.dataset.archived === '1') ? 'none' : '';
-  });
-  const status = document.getElementById('historyStatus');
-  if (latestOrders.length && archivedCount && !showArchived) {
-    status.textContent = `Showing up to ${latestOrders.length} orders (${archivedCount} archived, hidden)`;
-  }
-}
-document.getElementById('historyShowArchived').addEventListener('change', applyHistoryArchiveFilter);
+// never touches the underlying order. Combined with the status-tab filter in
+// applyHistoryFilters() (defined earlier, alongside buildHistoryFilterTabs) —
+// both are pure client-side filters over whatever came back from GET
+// /admin-order-history.
+document.getElementById('historyShowArchived').addEventListener('change', applyHistoryFilters);
 
 async function refreshHistory() {
   const status=document.getElementById('historyStatus'), list=document.getElementById('historyList');
@@ -4195,7 +4342,8 @@ async function refreshHistory() {
       const items = latestItems.filter(i=>i.order_id===order.id);
       list.append(buildOrderEntry(order, items));
     }
-    applyHistoryArchiveFilter();
+    buildHistoryFilterTabs(latestOrders);
+    applyHistoryFilters();
   } catch(error) { status.textContent=error.message || 'Order history unavailable'; }
 }
 document.getElementById('historyRefresh').addEventListener('click',refreshHistory);

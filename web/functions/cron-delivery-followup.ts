@@ -27,7 +27,7 @@ interface Env {
 }
 
 const MAX_PER_RUN = 20
-const FOLLOWUP_DAYS = 5
+const FOLLOWUP_DAYS = 7
 
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } })
