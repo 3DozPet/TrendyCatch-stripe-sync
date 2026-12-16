@@ -953,19 +953,6 @@ async function loadPixels() {
     return;
   }
 
-  if (config.metaPixelId) {
-    /* eslint-disable */
-    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
-    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
-    document,'script','https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', config.metaPixelId);
-    fbq('track', 'PageView');
-    /* eslint-enable */
-    window.__tcFbq = window.fbq;
-  }
-
   // Advanced matching: identify every visitor with a persistent anonymous
   // external_id (no PII) to raise event match quality. Generated
   // unconditionally — this used to live inside the `if (config.tiktokPixelCode)`
@@ -976,6 +963,15 @@ async function loadPixels() {
   // stops analytics.tiktok.com from loading (common, and independent of
   // whether Meta's own pixel loads) used to silently take Meta's external_id
   // down with it too, even though Meta had nothing to do with TikTok's pixel.
+  //
+  // Moved ABOVE the Meta pixel block below so it can be handed to
+  // fbq('init', ...) as advanced-matching data (Meta's pixel.js hashes it
+  // client-side, same as it does em/ph). Events Manager's match-quality
+  // panel flagged View content/PageView/Add to cart/Initiate checkout as
+  // "Update recommended" because these browser-side events carried no
+  // advanced-matching data at all — only the server-side CAPI copies of
+  // these events had external_id, which is why Purchase (CAPI-only) scored
+  // noticeably higher than the client+server events above it.
   try {
     let tcExternalId = localStorage.getItem("tc_external_id");
     if (!tcExternalId) {
@@ -985,6 +981,19 @@ async function loadPixels() {
     window.__tcExternalId = tcExternalId;
   } catch (e) {
     // localStorage unavailable (private browsing, blocked cookies, etc.) — skip external_id
+  }
+
+  if (config.metaPixelId) {
+    /* eslint-disable */
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+    n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+    document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', config.metaPixelId, window.__tcExternalId ? { external_id: window.__tcExternalId } : {});
+    fbq('track', 'PageView');
+    /* eslint-enable */
+    window.__tcFbq = window.fbq;
   }
 
   if (config.tiktokPixelCode) {

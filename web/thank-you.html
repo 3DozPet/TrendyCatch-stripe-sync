@@ -45,33 +45,52 @@
           n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
           t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
           document,'script','https://connect.facebook.net/en_US/fbevents.js');
-          fbq('init', config.metaPixelId);
+          // /order-summary (session-only, no plaintext PII — see its own
+          // header) returns em/ph as SHA-256 hashes when the paying
+          // customer's email/phone are known. Fetched BEFORE fbq('init') so
+          // this page's own Pixel init carries manual Advanced Matching
+          // (what Events Manager's "Set up manual advanced matching"
+          // diagnostic was flagging as missing) instead of calling init
+          // bare and never going back to add it. If there's no session id,
+          // or the lookup fails, init just runs with no advanced-matching
+          // data, same as before.
+          const sessionId = new URLSearchParams(location.search).get("session_id");
+          const order = sessionId
+            ? await fetch(`/order-summary?session_id=${encodeURIComponent(sessionId)}`)
+                .then((r) => (r.ok ? r.json() : null))
+                .catch(() => null)
+            : null;
+          const advancedMatching = {};
+          if (order?.em) advancedMatching.em = order.em;
+          if (order?.ph) advancedMatching.ph = order.ph;
+          // Same persistent anonymous id (tc_external_id) that index.html
+          // and product.html hand to fbq('init') — so Events Manager can
+          // tie this visitor's earlier View content/Add to cart events to
+          // this Purchase, not just em/ph. Pixel hashes it client-side.
+          try {
+            const tcExternalId = localStorage.getItem("tc_external_id");
+            if (tcExternalId) advancedMatching.external_id = tcExternalId;
+          } catch (e) { /* localStorage unavailable */ }
+          fbq('init', config.metaPixelId, advancedMatching);
           fbq('track', 'PageView');
           // Purchase: value, currency and products come from Stripe via
-          // /order-summary (which only answers "paid" for a paid session),
+          // order (above), which only answers "paid" for a paid session,
           // never from this page. Remembered per session id so a refresh or
           // a reopened tab doesn't send it again.
-          const sessionId = new URLSearchParams(location.search).get("session_id");
-          if (sessionId) {
+          if (sessionId && order?.paid) {
             const firedKey = `tc_meta_purchase_${sessionId}`;
             let alreadyFired = false;
             try { alreadyFired = localStorage.getItem(firedKey) === "1"; } catch (e) { /* storage blocked */ }
             if (!alreadyFired) {
-              fetch(`/order-summary?session_id=${encodeURIComponent(sessionId)}`)
-                .then((r) => (r.ok ? r.json() : null))
-                .then((order) => {
-                  if (!order || !order.paid) return;
-                  fbq('track', 'Purchase', {
-                    value: order.value,
-                    currency: order.currency,
-                    content_type: 'product',
-                    content_ids: order.contents.map((c) => c.id),
-                    contents: order.contents,
-                    num_items: order.contents.reduce((n, c) => n + (c.quantity || 1), 0),
-                  }, { eventID: order.eventId });
-                  try { localStorage.setItem(firedKey, "1"); } catch (e) { /* storage blocked */ }
-                })
-                .catch(() => { /* non-critical */ });
+              fbq('track', 'Purchase', {
+                value: order.value,
+                currency: order.currency,
+                content_type: 'product',
+                content_ids: order.contents.map((c) => c.id),
+                contents: order.contents,
+                num_items: order.contents.reduce((n, c) => n + (c.quantity || 1), 0),
+              }, { eventID: order.eventId });
+              try { localStorage.setItem(firedKey, "1"); } catch (e) { /* storage blocked */ }
             }
           }
         }
