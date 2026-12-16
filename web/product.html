@@ -502,7 +502,7 @@
       <a href="/#productGrid">Shop</a>
       <a href="/blog/">Blog</a>
       <a href="/my-orders.html">My Orders</a>
-      <a href="/#signupForm" class="cta">Get 5% Off</a>
+      <a href="/#signupForm" class="cta">Get 10% Off</a>
     </div>
     <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
@@ -551,7 +551,7 @@
         <details class="code-box" id="codeBox">
           <summary>Have a welcome code?</summary>
           <input type="text" id="couponInput" placeholder="Your code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" />
-          <p class="code-note">5% off the first 30.00 of your order (up to 1.50 off). One use per code, expires 30 days after it's issued.</p>
+          <p class="code-note">10% off (up to 4.95 off) on orders of 49.95 or more. One use per code, expires 30 days after it's issued.</p>
         </details>
         <button class="buy-btn" id="buyBtnMain">Add to cart</button>
         <p class="guarantee">🔒 Secure checkout with Stripe · 🚚 Free shipping to AU, NZ, US &amp; Canada</p>
@@ -983,6 +983,15 @@ async function loadPixels() {
     // localStorage unavailable (private browsing, blocked cookies, etc.) — skip external_id
   }
 
+  // Picked up if the visitor already gave their email via the welcome-code
+  // signup form on the homepage (that's the only page with the form) — same
+  // key, same raw-not-hashed handling as index.html.
+  try {
+    window.__tcSubscribedEmail = localStorage.getItem("tc_subscribed_email") || "";
+  } catch (e) {
+    window.__tcSubscribedEmail = "";
+  }
+
   if (config.metaPixelId) {
     /* eslint-disable */
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -990,7 +999,10 @@ async function loadPixels() {
     n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
     t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
     document,'script','https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', config.metaPixelId, window.__tcExternalId ? { external_id: window.__tcExternalId } : {});
+    fbq('init', config.metaPixelId, {
+      ...(window.__tcExternalId ? { external_id: window.__tcExternalId } : {}),
+      ...(window.__tcSubscribedEmail ? { em: window.__tcSubscribedEmail } : {}),
+    });
     fbq('track', 'PageView');
     /* eslint-enable */
     window.__tcFbq = window.fbq;

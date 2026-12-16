@@ -18,10 +18,16 @@ interface Env {
   TIKTOK_PIXEL_CODE?: string
 }
 
-// Welcome coupon (issued by /subscribe): 5% off the first 30.00 of the item
-// price, so never more than 1.50 off, in the checkout's own currency.
-const COUPON_PERCENT = 5
-const COUPON_SPEND_CAP = 30
+// Welcome coupon (issued by /subscribe): 10% off, capped at 4.95 off, and
+// only available once the order total (unit price + any bundle extras) is
+// at least 49.95 — a cart under that minimum can't redeem the code at all.
+// Unlike the old 5%-of-first-$30 formula, this discount is a flat 4.95 for
+// any order at or above the minimum (10% of 49.95 is 4.995, i.e. the cap
+// binds right at the minimum and stays flat above it) — "spend more, same
+// 4.95 off", not "spend more, save more".
+const WELCOME_PERCENT = 10
+const WELCOME_MIN_SPEND = 49.95
+const WELCOME_MAX_DISCOUNT = 4.95
 
 type CountryCode = "AU" | "NZ" | "US" | "CA" | "EU"
 
@@ -438,6 +444,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (couponCode) {
     const invalid = () => json({ error: "That code isn't valid or has already been used. Remove it to check out without a discount." }, 400)
     const expired = () => json({ error: "That code has expired. Remove it to check out without a discount." }, 400)
+    const belowMinimum = () =>
+      json({ error: `That code needs an order of at least $${WELCOME_MIN_SPEND.toFixed(2)}. Remove it to check out without a discount, or increase your quantity to qualify.` }, 400)
     if (!env.ORDERS_KV || !/^(TC-[A-Z0-9]{8}|[A-Z0-9]{6})$/.test(couponCode)) return invalid()
     const raw = await env.ORDERS_KV.get(couponKey)
     if (!raw) return invalid()
@@ -459,18 +467,21 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         }
       }
       // A record with no discountType is a pre-existing welcome coupon
-      // (issued by /subscribe before admin-created coupons existed) — keep
-      // its math exactly as it always was (that formula's COUPON_SPEND_CAP is
-      // a cap on qualifying SPEND, e.g. "5% off the first $30"). A record
-      // with discountType is one issued by /admin-create-coupon: 'amount' is
-      // a flat dollar amount off (never more than the item's own price);
-      // 'percent' is a percent off with maxDiscount as a cap on the resulting
-      // DISCOUNT dollar amount itself (e.g. "20% off, up to $5"), not on
-      // qualifying spend — those are different caps, so this is deliberately
-      // not reusing the legacy branch's formula shape.
+      // (issued by /subscribe). Gated on chargeAmount (the actual order
+      // total: unit price plus any bundle-quantity extras) being at least
+      // WELCOME_MIN_SPEND — a cart under that can't redeem this code at all,
+      // checked before any discount math runs. A record with discountType is
+      // one issued by /admin-create-coupon: 'amount' is a flat dollar amount
+      // off (never more than the item's own price); 'percent' is a percent
+      // off with maxDiscount as a cap on the resulting DISCOUNT dollar amount
+      // itself (e.g. "20% off, up to $5"), not on qualifying spend — those
+      // are different caps, so this is deliberately not reusing the legacy
+      // branch's formula shape.
       let discountMinor: number
       if (!couponRecord.discountType) {
-        discountMinor = Math.round(Math.min(unitPrice, COUPON_SPEND_CAP) * COUPON_PERCENT)
+        if (chargeAmount < WELCOME_MIN_SPEND) return belowMinimum()
+        const rawDiscount = chargeAmount * (WELCOME_PERCENT / 100)
+        discountMinor = Math.round(Math.min(rawDiscount, WELCOME_MAX_DISCOUNT) * 100)
       } else if (couponRecord.discountType === "amount") {
         discountMinor = Math.round(Number(couponRecord.value) * 100)
       } else {

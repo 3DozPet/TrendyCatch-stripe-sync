@@ -433,7 +433,7 @@
       <a href="#homeTracking">Track Order</a>
       <a href="/blog/">Blog</a>
       <a href="/my-orders.html">My Orders</a>
-      <a href="#signupForm" class="cta">Get 5% Off</a>
+      <a href="#signupForm" class="cta">Get 10% Off</a>
     </div>
     <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
@@ -450,7 +450,7 @@
       <p>Hand-picked gadgets that actually do what they promise. Shipped straight to your door.</p>
       <div class="hero-ctas">
         <a href="#productGrid" class="primary">Shop Bestsellers</a>
-        <a href="#signupForm" class="outline">Get 5% Off</a>
+        <a href="#signupForm" class="outline">Get 10% Off</a>
       </div>
     </div>
     <div class="hero-side" id="heroPhotosRight"></div>
@@ -489,8 +489,8 @@
 <nav class="pagination" id="productPagination" aria-label="Product pages"></nav>
 
 <section class="signup">
-  <h2>Get 5% off your first order</h2>
-  <p>Sign up and we'll email you a welcome code: 5% off the first $30 of your order (up to $1.50 off), valid for 30 days. One code per email. No spam, unsubscribe anytime.</p>
+  <h2>Get 10% off your first order</h2>
+  <p>Sign up and we'll email you a welcome code: 10% off orders of $49.95 or more (up to $4.95 off), valid for 30 days. One code per email. No spam, unsubscribe anytime.</p>
   <form id="signupForm" class="signup-form">
     <input type="email" id="signupEmail" placeholder="you@example.com" required autocomplete="email" />
     <button type="submit" id="signupBtn">Sign up</button>
@@ -651,6 +651,18 @@ async function loadPixels() {
     // localStorage unavailable (private browsing, blocked cookies, etc.) — skip external_id
   }
 
+  // Once a visitor has given their email via the welcome-code signup form
+  // (see signupForm handler below), it's kept here so every later page load
+  // — not just the one where they signed up — can hand it to fbq('init', ...)
+  // as advanced-matching data too (Meta's pixel.js hashes it client-side,
+  // same as external_id above). Raw, not pre-hashed: pixel.js only
+  // auto-hashes when the value isn't already a 64-hex-char SHA-256 string.
+  try {
+    window.__tcSubscribedEmail = localStorage.getItem("tc_subscribed_email") || "";
+  } catch (e) {
+    window.__tcSubscribedEmail = "";
+  }
+
   if (config.metaPixelId) {
     /* eslint-disable */
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -658,7 +670,10 @@ async function loadPixels() {
     n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
     t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
     document,'script','https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', config.metaPixelId, window.__tcExternalId ? { external_id: window.__tcExternalId } : {});
+    fbq('init', config.metaPixelId, {
+      ...(window.__tcExternalId ? { external_id: window.__tcExternalId } : {}),
+      ...(window.__tcSubscribedEmail ? { em: window.__tcSubscribedEmail } : {}),
+    });
     fbq('track', 'PageView');
     /* eslint-enable */
     window.__tcFbq = window.fbq;
@@ -1238,6 +1253,17 @@ document.getElementById("signupForm").addEventListener("submit", async (e) => {
       // later events in this session (AddToCart, InitiateCheckout, etc.)
       // match TikTok accounts better.
       if (window.__tcTtq) window.__tcTtq.identify({ email, external_id: window.__tcExternalId });
+      // Same upgrade for Meta: persist the email so every later page load
+      // (not just this one) sends it too, and re-init now so the rest of
+      // this page view's events benefit immediately.
+      try { localStorage.setItem("tc_subscribed_email", email); } catch (e) {}
+      window.__tcSubscribedEmail = email;
+      if (window.fbq && config.metaPixelId) {
+        fbq('init', config.metaPixelId, {
+          em: email,
+          ...(window.__tcExternalId ? { external_id: window.__tcExternalId } : {}),
+        });
+      }
       tcGaEvent(data.alreadySubscribed ? "signup_repeat" : "generate_lead", { lead_source: visitorSource, form: "welcome_coupon" });
       msg.className = "signup-msg success";
       msg.textContent = data.couponUsed
