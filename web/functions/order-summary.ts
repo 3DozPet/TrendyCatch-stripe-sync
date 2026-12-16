@@ -9,9 +9,17 @@
 // path.
 //
 // Everything returned comes from Stripe itself, never from the browser: the
-// page can't claim a purchase that wasn't paid, or a different value. No
-// customer details are returned — only the paid flag, order value, currency
-// and product ids — so a leaked thank-you link exposes nothing personal.
+// page can't claim a purchase that wasn't paid, or a different value. Order
+// value, currency and product ids are plain; em/ph (below) are SHA-256
+// hashes, never plaintext — so a leaked thank-you link still exposes nothing
+// personal, while letting thank-you.html pass them to the browser Pixel's
+// manual Advanced Matching (fbq('init', id, {em, ph})). Meta's pixel.js
+// detects an already-hashed 64-hex-char value and does not hash it again.
+// Hashed the same way as the server-side Conversions API call
+// (hashForMeta: trim + lowercase + sha256hex) so em/ph line up with what
+// stripe-sync-core.ts already sends, which is what clears the
+// "manual advanced matching" diagnostic without ever sending a plaintext
+// email/phone to the browser.
 //
 // eventId is built exactly the way stripe-sync-core.ts builds its own
 // (`stripe-<accountKey>-<first 16 hex of sha256(session id)>`), so when both
@@ -20,7 +28,7 @@
 // from Stripe account #1 (create-checkout.ts uses STRIPE_SECRET_KEY), hence
 // the fixed "1".
 
-import { buildOrderContents } from "./_lib/ad-tracking"
+import { buildOrderContents, hashForMeta } from "./_lib/ad-tracking"
 
 interface Env {
   STRIPE_SECRET_KEY: string
@@ -40,7 +48,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   let session: any
   try {
     const res = await fetch(
-      `https://api.stripe.com/v1/checkout/sessions/${sessionId}?expand[]=line_items.data.price.product`,
+      `https://api.stripe.com/v1/checkout/sessions/${sessionId}?expand[]=line_items.data.price.product&expand[]=customer_details`,
       { headers: { Authorization: `Bearer ${stripeSecretKey}` } },
     )
     session = await res.json().catch(() => null)
@@ -53,12 +61,17 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (session.payment_status !== "paid") return json({ paid: false })
 
   const contents = buildOrderContents(session.line_items?.data ?? [])
+  const customerDetails = session.customer_details
   return json({
     paid: true,
     eventId: `stripe-${ACCOUNT_KEY}-${(await sha256Hex(session.id)).slice(0, 16)}`,
     value: (session.amount_total ?? 0) / 100,
     currency: String(session.currency ?? "aud").toUpperCase(),
     contents: contents.map((c) => ({ id: c.content_id, quantity: c.quantity, item_price: c.price })),
+    // Hashed (SHA-256) server-side — never plaintext — for the browser
+    // Pixel's manual Advanced Matching. See file header.
+    em: await hashForMeta(customerDetails?.email ?? undefined),
+    ph: await hashForMeta(customerDetails?.phone ?? undefined),
   })
 }
 
