@@ -1154,6 +1154,20 @@ function newEventId() {
   return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+// Variant-aware ad content_id (mirrors create-checkout.ts's adContentId
+// exactly — same product.id + "-" + lowercased/slugified sku shape — so
+// Meta/TikTok see the same content_id for ViewContent/AddToCart/
+// InitiateCheckout/AddPaymentInfo here as Purchase reports server-side for
+// the same product+variant). Plain prod.id made every variant report
+// identically, so a White sale and an F30 sale of the same product were
+// indistinguishable for catalog/dynamic-ads matching. Falls back to plain
+// prod.id when nothing is selected (single-variant products).
+function adContentId(prod) {
+  if (!selectedVariantSku) return prod.id;
+  const slug = String(selectedVariantSku).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return slug ? `${prod.id}-${slug}` : prod.id;
+}
+
 // ViewContent: fired client-side here AND server-side via /track-view, both
 // carrying the same eventId so Meta/TikTok dedupe the two into one event
 // instead of double-counting — same pattern fireInitiateCheckout already
@@ -1174,8 +1188,8 @@ function fireViewContent(prod) {
   const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : currentCountry === "EU" ? "EUR" : "AUD";
   const value = getBundleTotal(prod, selectedVariantSku, selectedBundleQty);
   const eventId = newEventId();
-  if (window.__tcFbq) window.__tcFbq("track", "ViewContent", { content_ids: [prod.id], content_name: prod.title, currency, value }, { eventID: eventId });
-  if (window.__tcTtq) window.__tcTtq.track("ViewContent", { content_id: prod.id, content_name: prod.title, value, currency }, { event_id: eventId });
+  if (window.__tcFbq) window.__tcFbq("track", "ViewContent", { content_ids: [adContentId(prod)], content_name: prod.title, currency, value }, { eventID: eventId });
+  if (window.__tcTtq) window.__tcTtq.track("ViewContent", { content_id: adContentId(prod), content_name: prod.title, value, currency }, { event_id: eventId });
   tcGaEvent("view_item", { currency, value, items: [{ item_id: prod.id, item_name: prod.title, item_variant: selectedVariantSku || undefined, price: value, quantity: 1 }] });
   const { fbc: metaFbc, fbp: metaFbp } = getMetaClickIds();
   const payload = JSON.stringify({
@@ -1211,8 +1225,8 @@ function fireInitiateCheckout(prod, metaEventId) {
   // server-side Meta Conversions API InitiateCheckout event with the same
   // event_id — Meta dedupes the two into a single event instead of counting
   // this action twice.
-  if (window.__tcFbq) window.__tcFbq("track", "InitiateCheckout", { content_ids: [prod.id], content_name: prod.title, currency, value }, metaEventId ? { eventID: metaEventId } : undefined);
-  if (window.__tcTtq) window.__tcTtq.track("InitiateCheckout", { content_id: prod.id, content_name: prod.title, value, currency });
+  if (window.__tcFbq) window.__tcFbq("track", "InitiateCheckout", { content_ids: [adContentId(prod)], content_name: prod.title, currency, value }, metaEventId ? { eventID: metaEventId } : undefined);
+  if (window.__tcTtq) window.__tcTtq.track("InitiateCheckout", { content_id: adContentId(prod), content_name: prod.title, value, currency });
   tcGaEvent("begin_checkout", { currency, value, items: [{ item_id: prod.id, item_name: prod.title }] });
 }
 
@@ -1224,8 +1238,8 @@ function fireInitiateCheckout(prod, metaEventId) {
 function fireAddToCart(prod, addToCartEventId) {
   const value = getBundleTotal(prod, selectedVariantSku, selectedBundleQty);
   const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : currentCountry === "EU" ? "EUR" : "AUD";
-  if (window.__tcFbq) window.__tcFbq("track", "AddToCart", { content_ids: [prod.id], content_name: prod.title, currency, value }, addToCartEventId ? { eventID: addToCartEventId } : undefined);
-  if (window.__tcTtq) window.__tcTtq.track("AddToCart", { content_id: prod.id, content_name: prod.title, value, currency }, addToCartEventId ? { event_id: addToCartEventId } : undefined);
+  if (window.__tcFbq) window.__tcFbq("track", "AddToCart", { content_ids: [adContentId(prod)], content_name: prod.title, currency, value }, addToCartEventId ? { eventID: addToCartEventId } : undefined);
+  if (window.__tcTtq) window.__tcTtq.track("AddToCart", { content_id: adContentId(prod), content_name: prod.title, value, currency }, addToCartEventId ? { event_id: addToCartEventId } : undefined);
   tcGaEvent("add_to_cart", { currency, value, items: [{ item_id: prod.id, item_name: prod.title }] });
 }
 
@@ -1237,8 +1251,8 @@ function fireAddToCart(prod, addToCartEventId) {
 function fireAddPaymentInfo(prod, addPaymentInfoEventId) {
   const value = getBundleTotal(prod, selectedVariantSku, selectedBundleQty);
   const currency = currentCountry === "US" ? "USD" : currentCountry === "NZ" ? "NZD" : currentCountry === "CA" ? "CAD" : currentCountry === "EU" ? "EUR" : "AUD";
-  if (window.__tcFbq) window.__tcFbq("track", "AddPaymentInfo", { content_ids: [prod.id], content_name: prod.title, currency, value }, addPaymentInfoEventId ? { eventID: addPaymentInfoEventId } : undefined);
-  if (window.__tcTtq) window.__tcTtq.track("AddPaymentInfo", { content_id: prod.id, content_name: prod.title, value, currency }, addPaymentInfoEventId ? { event_id: addPaymentInfoEventId } : undefined);
+  if (window.__tcFbq) window.__tcFbq("track", "AddPaymentInfo", { content_ids: [adContentId(prod)], content_name: prod.title, currency, value }, addPaymentInfoEventId ? { eventID: addPaymentInfoEventId } : undefined);
+  if (window.__tcTtq) window.__tcTtq.track("AddPaymentInfo", { content_id: adContentId(prod), content_name: prod.title, value, currency }, addPaymentInfoEventId ? { event_id: addPaymentInfoEventId } : undefined);
   tcGaEvent("add_payment_info", { currency, value, items: [{ item_id: prod.id, item_name: prod.title }] });
 }
 

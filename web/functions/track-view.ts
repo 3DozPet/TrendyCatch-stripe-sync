@@ -85,7 +85,15 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const metaFbc = typeof body.metaFbc === "string" ? body.metaFbc.trim().slice(0, 500) : undefined
   const metaFbp = typeof body.metaFbp === "string" ? body.metaFbp.trim().slice(0, 500) : undefined
   const externalId = typeof body.externalId === "string" ? body.externalId.trim().slice(0, 200) : undefined
-  const contents = [{ content_id: product.id, content_type: "product", content_name: product.title, quantity: 1, price: unitPrice }]
+  // Variant-aware content_id, same shape as create-checkout.ts's
+  // adContentId — otherwise this server-side ViewContent reports plain
+  // product.id while the browser-side one (product.html's adContentId)
+  // reports the variant-specific id, and the two never dedupe/match on
+  // the same content_id despite sharing an eventId.
+  const adContentId = matchedVariant?.sku
+    ? `${product.id}-${matchedVariant.sku.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}`
+    : product.id
+  const contents = [{ content_id: adContentId, content_type: "product", content_name: product.title, quantity: 1, price: unitPrice }]
 
   if (env.META_CAPI_ACCESS_TOKEN && env.META_PIXEL_ID) {
     context.waitUntil(

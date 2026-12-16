@@ -209,6 +209,22 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const matchedVariant = availableVariants.find((v) => v.sku === body.variantSku)
   const variantLabel = matchedVariant ? matchedVariant.label : product.variant
 
+  // Ad-platform content_id (Meta/TikTok): plain product.id made every
+  // variant of a product report as the same content_id, so a sale of the
+  // White option and the F30 option were indistinguishable in Events
+  // Manager/catalog matching — no per-variant optimization or dynamic-ads
+  // matching was possible. Only applied when the product actually has
+  // selectable variants (matchedVariant set) with a real sku; a product
+  // with just one descriptive variant string keeps its plain product.id,
+  // same as before. Read by buildOrderContents() in ad-tracking.ts via the
+  // line item's price_data.product_data.metadata.product_id below — NOT the
+  // top-level metadata[product_id] further down, which stripe-sync-core.ts
+  // uses to look up the product for order creation/fulfillment and must
+  // stay the plain product.id.
+  const adContentId = matchedVariant?.sku
+    ? `${product.id}-${matchedVariant.sku.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}`
+    : product.id
+
   // A variant like a bigger pack or bag size can cost more than the base
   // product price. The charged amount always comes from this catalog file,
   // computed from the matched variant — never from a price the browser
@@ -275,7 +291,12 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const externalId = typeof body.externalId === "string" && body.externalId.trim() ? body.externalId.trim().slice(0, 200) : undefined
   const orderContents = [
     {
-      content_id: product.id,
+      // adContentId (variant-aware when the product has a matched sku) so
+      // InitiateCheckout/AddToCart report the same content_id as the
+      // Purchase event for this same session — see adContentId's own
+      // comment above for why plain product.id broke variant-level
+      // matching.
+      content_id: adContentId,
       content_type: "product",
       content_name: product.title,
       quantity: bundleQty,
@@ -519,7 +540,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   params.set("line_items[0][price_data][unit_amount]", String(Math.round(unitPrice * 100)))
   params.set("line_items[0][price_data][product_data][name]", product.title)
   params.set("line_items[0][price_data][product_data][description]", baseLineDescription)
-  params.set("line_items[0][price_data][product_data][metadata][product_id]", product.id)
+  params.set("line_items[0][price_data][product_data][metadata][product_id]", adContentId)
   params.set("line_items[0][price_data][product_data][metadata][variant]", variantLabel)
   // Bundle "buy more, save more": the first unit is always the full variant
   // price (line 0 above); every extra unit beyond it is a separate line item
@@ -532,7 +553,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     params.set("line_items[1][price_data][unit_amount]", String(Math.round(extraPerUnit * 100)))
     params.set("line_items[1][price_data][product_data][name]", `${product.title} — extra unit`)
     params.set("line_items[1][price_data][product_data][description]", `${variantLabel} (bundle add-on)`)
-    params.set("line_items[1][price_data][product_data][metadata][product_id]", product.id)
+    params.set("line_items[1][price_data][product_data][metadata][product_id]", adContentId)
     params.set("line_items[1][price_data][product_data][metadata][variant]", variantLabel)
   }
   params.set("metadata[product_id]", product.id)
