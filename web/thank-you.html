@@ -63,6 +63,14 @@
           const advancedMatching = {};
           if (order?.em) advancedMatching.em = order.em;
           if (order?.ph) advancedMatching.ph = order.ph;
+          // Same persistent anonymous id (tc_external_id) that index.html
+          // and product.html hand to fbq('init') — so Events Manager can
+          // tie this visitor's earlier View content/Add to cart events to
+          // this Purchase, not just em/ph. Pixel hashes it client-side.
+          try {
+            const tcExternalId = localStorage.getItem("tc_external_id");
+            if (tcExternalId) advancedMatching.external_id = tcExternalId;
+          } catch (e) { /* localStorage unavailable */ }
           fbq('init', config.metaPixelId, advancedMatching);
           fbq('track', 'PageView');
           // Purchase: value, currency and products come from Stripe via

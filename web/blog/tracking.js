@@ -63,7 +63,19 @@
       n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
       t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
       document,'script','https://connect.facebook.net/en_US/fbevents.js');
-      fbq("init", config.metaPixelId);
+      // Same persistent anonymous external_id as index.html/product.html,
+      // handed to fbq('init') as advanced-matching data (Meta hashes it
+      // client-side) — without it, blog PageViews were part of why Events
+      // Manager's match-quality panel flagged PageView site-wide.
+      var tcExternalId;
+      try { tcExternalId = localStorage.getItem("tc_external_id"); } catch (e) {}
+      if (!tcExternalId) {
+        try {
+          tcExternalId = crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2);
+          localStorage.setItem("tc_external_id", tcExternalId);
+        } catch (e) {}
+      }
+      fbq("init", config.metaPixelId, tcExternalId ? { external_id: tcExternalId } : {});
       fbq("track", "PageView");
     }
     if (config.tiktokPixelCode) {
