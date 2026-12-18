@@ -28,22 +28,20 @@
      the page most Facebook ad clicks actually land on. -->
 <link rel="preload" href="/products.json" as="fetch" crossorigin="anonymous" />
 <!--
-  Fonts loaded without blocking first paint (was a plain <link rel="stylesheet">,
-  flagged by PageSpeed as a render-blocking request). Split so the Fraunces
-  heading font uses display=optional instead of swap -- it's a distinctive
-  serif face very different from the system fallback, and swapping it in
-  after headings have already painted was the biggest layout-shift culprit
-  found on this site (CLS 0.847 on the homepage, almost all attributed to a
-  heading/paragraph reflow). Inter (body copy) keeps display=swap since that
-  swap doesn't noticeably change line heights.
+  Loaded as normal blocking stylesheets (NOT deferred via a media="print"
+  swap-trick) on purpose -- see web/index.html's head for the full writeup.
+  Short version: deferring this CSS also defers the @font-face RULE itself,
+  so the browser paints headings in the fallback font first and only decides
+  on Fraunces later, once the deferred stylesheet finally arrives -- and a
+  late swap at that point reflows already-painted text regardless of
+  font-display. Lighthouse's trace confirmed exactly this ("Web font
+  loaded" layout-shift events) as the single largest CLS culprit on this
+  site. Keeping these blocking makes the rule known before first paint, so
+  font-display's own timing (swap for Inter, optional for Fraunces -- same
+  as index.html) can do its job with no later reflow.
 -->
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=optional" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=optional" media="print" onload="this.media='all'" />
-<noscript>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" />
-</noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=optional" />
 <style>
   :root {
     /* Pastel palette: violet (primary), pink (accent), light blue (surfaces).

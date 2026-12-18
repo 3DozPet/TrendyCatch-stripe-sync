@@ -54,27 +54,30 @@
 <link rel="preconnect" href="https://s.alicdn.com" />
 <link rel="preconnect" href="https://cdn.shopify.com" crossorigin />
 <!--
-  Fonts loaded without blocking first paint (was a plain <link rel="stylesheet">,
-  flagged by PageSpeed as a render-blocking request costing ~700ms on mobile).
-  Split into two requests with different font-display strategies:
-   - Inter (body copy): display=swap is fine -- the fallback-to-Inter swap is a
-     small, same-style sans-serif change, so it doesn't move the layout.
-   - Fraunces (headings only): display=optional instead. Fraunces is a
-     distinctive serif display face with very different metrics from the
-     system fallback; swapping it in after the hero/headings have already
-     painted was the single largest layout-shift culprit in the Lighthouse
-     report (CLS 0.823 of 0.847 attributed to the hero section reflowing).
-     "optional" means the browser uses Fraunces only if it's already cached
-     or arrives within ~100ms, and keeps the fallback font for that pageview
-     otherwise -- no late swap, no reflow.
+  Loaded as normal blocking stylesheets (NOT deferred via a media="print"
+  swap-trick) on purpose. An earlier version of this fix deferred this CSS to
+  avoid a ~700ms render-block, but that backfired: deferring the stylesheet
+  also defers the @font-face RULE itself, so the browser lays out and paints
+  the hero text in the fallback font first, and only later -- once the
+  deferred CSS finally arrives and the @font-face rule becomes active for the
+  first time -- does font-display's block/swap timing even start. If the
+  (by-then-cached/fast) font file shows up inside that late window, it swaps
+  in right then, reflowing text that was already painted: Lighthouse's trace
+  confirmed this as "Web font loaded" layout-shift events, the single
+  largest CLS culprit on this page (0.823 of 0.847).
+  Keeping these as ordinary blocking <link>s makes the @font-face rule known
+  BEFORE first paint, so font-display's own timing can do its job and no
+  later swap/reflow happens. The preconnects above already remove most of
+  the original 700ms (it was mostly connection setup, not the tiny CSS
+  response itself), and font-display still keeps Fraunces (headings) from
+  holding up that first paint for long even so:
+   - Inter (body copy): display=swap.
+   - Fraunces (headings only): display=optional -- renders with the fallback
+     immediately if Fraunces isn't ready within ~100ms, and does not swap
+     later, so no reflow either way.
 -->
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=optional" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=optional" media="print" onload="this.media='all'" />
-<noscript>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" />
-</noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=optional" />
 <style>
   :root {
     /* Pastel palette shared with product.html: violet (primary), pink
