@@ -21,6 +21,13 @@
 <link rel="preconnect" href="https://sc04.alicdn.com" />
 <link rel="preconnect" href="https://s.alicdn.com" />
 <link rel="preconnect" href="https://cdn.shopify.com" crossorigin />
+<!-- Ad/analytics pixels (Meta, TikTok, Google Tag Manager/GA4) -- see
+     web/index.html's head for the full rationale. This is the page most
+     Facebook ad clicks land on, so getting the Meta pixel connecting sooner
+     matters for conversion tracking, not just load speed. -->
+<link rel="preconnect" href="https://www.googletagmanager.com" />
+<link rel="preconnect" href="https://connect.facebook.net" />
+<link rel="preconnect" href="https://analytics.tiktok.com" />
 <!-- products.json drives the whole page (title, price, and the main product
      photo), but is normally only requested once the page's script runs.
      Preloading it lets the browser start that fetch in parallel with HTML

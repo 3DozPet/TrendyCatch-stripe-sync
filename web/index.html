@@ -53,6 +53,15 @@
 <link rel="preconnect" href="https://sc04.alicdn.com" />
 <link rel="preconnect" href="https://s.alicdn.com" />
 <link rel="preconnect" href="https://cdn.shopify.com" crossorigin />
+<!-- Ad/analytics pixels (Meta, TikTok, Google Tag Manager/GA4). The Meta and
+     TikTok scripts below only load after the page's own `/config` fetch
+     resolves (see the `if (config.metaPixelId)` / `if (config.tiktokPixelCode)`
+     blocks further down), so without this hint their DNS+TLS handshake would
+     only start at that point -- with a Facebook ad campaign live, getting the
+     pixel firing sooner matters for conversion tracking, not just load speed. -->
+<link rel="preconnect" href="https://www.googletagmanager.com" />
+<link rel="preconnect" href="https://connect.facebook.net" />
+<link rel="preconnect" href="https://analytics.tiktok.com" />
 <!--
   Loaded as normal blocking stylesheets (NOT deferred via a media="print"
   swap-trick) on purpose. An earlier version of this fix deferred this CSS to
