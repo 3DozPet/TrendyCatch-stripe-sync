@@ -291,9 +291,12 @@
   .flash-banner strong { font-variant-numeric: tabular-nums; }
   /* The discount amount itself ("extra $5 off") gets its own bubble/pop pulse —
      a scale "maximise/minimise" breathing effect — so the number that actually
-     matters stands out from the rest of the banner's text. */
+     matters stands out from the rest of the banner's text. The margin is
+     load-bearing, not decorative: a transform doesn't push neighbouring
+     inline text out of the way, so without it the scaled-up state visibly
+     overlaps the words on either side ("extraA$5 offat checkout"). */
   .flash-banner .flash-amount {
-    display: inline-block; font-size: 1.15em; transform-origin: center;
+    display: inline-block; font-size: 1.15em; margin: 0 5px; transform-origin: center;
     animation: tcBubble 1.6s ease-in-out infinite;
   }
   @keyframes tcBubble {
