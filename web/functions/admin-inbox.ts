@@ -84,6 +84,24 @@ function belongsToInbox(e: any, mailbox: string): boolean {
   if (mailbox === "trade") return isTradeMail
   return !isAdminMail && !isTradeMail
 }
+// Senders the store owner has blocked or reported as spam (see
+// admin-blocklist.ts) — filtered out of every mailbox's list below so their
+// mail stops showing up across Inbox, Admin inbox and Trade inbox alike.
+// Blocking only ever affects what this dashboard displays; it can't reach
+// into Resend's receiving pipeline, so the mail itself is still received,
+// just no longer surfaced here.
+async function blockedAddresses(env: Env): Promise<Set<string>> {
+  if (!env.ORDERS_KV) return new Set()
+  try {
+    const raw = await env.ORDERS_KV.get("emailblocklist:all")
+    if (!raw) return new Set()
+    const parsed = JSON.parse(raw)
+    return new Set(Array.isArray(parsed) ? parsed.map((e: any) => String(e?.address || "").toLowerCase()) : [])
+  } catch {
+    return new Set()
+  }
+}
+
 function extractAddress(from: string): string {
   const m = String(from || "").match(/<([^<>]+)>/)
   return (m ? m[1] : String(from || "")).trim().toLowerCase()
@@ -325,8 +343,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const res = await fetch(`${API}?limit=50`, { headers })
     if (!res.ok) return json({ emails: [], error: providerError(res.status) })
     const data: any = await res.json()
+    const blocked = await blockedAddresses(env)
     const inbound = (Array.isArray(data?.data) ? data.data : [])
-      .filter((e: any) => belongsToInbox(e, mailbox))
+      .filter((e: any) => belongsToInbox(e, mailbox) && !blocked.has(extractAddress(e?.from)))
       .slice(0, 25)
       .map(summary)
 
@@ -368,7 +387,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     if (mailbox === "admin" || mailbox === "trade") {
       const known = new Set(inbound.map((e: any) => extractAddress(e.from)))
       for (const [addr, info] of perAddress) {
-        if (known.has(addr)) continue
+        if (known.has(addr) || blocked.has(addr)) continue
         emails.push({
           id: `sent:${addr}`,
           outgoing: true,
