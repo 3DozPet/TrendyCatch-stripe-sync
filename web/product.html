@@ -1054,10 +1054,18 @@ function maybeShowSubscribeSavePopup(prod) {
   if (localStorage.getItem("tc_subscribed") === "1") return;
   const seenKey = `tc_subscribe_popup_seen_${prod.id}`;
   if (sessionStorage.getItem(seenKey)) return;
-  setTimeout(() => {
+  const tryShow = () => {
     // Don't interrupt if the shopper left the page, or already subscribed
     // in the meantime (e.g. via the inline banner form).
     if (document.hidden || localStorage.getItem("tc_subscribed") === "1") return;
+    // Never show on top of the limited-time-deal popup -- two full-screen
+    // overlays stacked is confusing, not just doubly urgent. Check again
+    // shortly instead of giving up outright, since the shopper still
+    // deserves to see this once the other one's closed.
+    if (document.getElementById("ltdPopup").classList.contains("show")) {
+      setTimeout(tryShow, 1000);
+      return;
+    }
     sessionStorage.setItem(seenKey, "1");
     const symbol = COUNTRY_SYMBOL[currentCountry] || "$";
     const overlay = document.createElement("div");
@@ -1113,7 +1121,8 @@ function maybeShowSubscribeSavePopup(prod) {
       if (e.key === "Escape") dismiss();
     });
     setTimeout(() => input.focus(), 0);
-  }, 5500); // after the limited-time-deal popup's 3.5s, so the two never stack
+  };
+  setTimeout(tryShow, 5500); // after the limited-time-deal popup's 3.5s fire time, with its own re-check above in case that one's still open
 }
 
 // Maps a variant label like "Blush Pink" or "Cloud White" to a CSS colour
