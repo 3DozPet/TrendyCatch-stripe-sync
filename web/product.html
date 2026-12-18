@@ -932,21 +932,44 @@ function startFlashBanner(prod) {
   window.__tcFlashInterval = setInterval(tick, 1000);
 }
 
-// Swaps the flash banner's countdown text for a one-line email capture that
-// unlocks the flash discount — the "Subscribe & save more" prompt lives here
-// (and in the cart-email-card below) rather than gating checkout itself, so
-// a shopper can always still buy without subscribing; they just don't get
-// the extra discount until they do. Submitting goes straight through the
-// same /subscribe endpoint the homepage's "Get 10% off" form uses (one
-// subscriber list either way), which is also what sets the signed
-// tc_subscribed cookie create-checkout.ts checks before issuing the coupon.
+// Pairs the flash banner's real, already-running per-visitor countdown with
+// a one-line email capture that unlocks the flash discount — the "Subscribe
+// & save more" prompt lives here (and in the cart-email-card below) rather
+// than gating checkout itself, so a shopper can always still buy without
+// subscribing; they just don't get the extra discount until they do.
+// Submitting goes straight through the same /subscribe endpoint the
+// homepage's "Get 10% off" form uses (one subscriber list either way),
+// which is also what sets the signed tc_subscribed cookie
+// create-checkout.ts checks before issuing the coupon.
 function renderFlashSubscribePrompt(prod, symbol, amount) {
   const el = document.getElementById("flashBanner");
   const textEl = document.getElementById("flashBannerText");
   const formEl = document.getElementById("flashSubscribeForm");
-  el.classList.remove("is-upcoming");
-  textEl.innerHTML = `Subscribe for an extra <strong class="flash-amount">${symbol}${amount} off</strong> at checkout —`;
+  const winMs = prod.flashDiscount.windowHours * 60 * 60 * 1000;
   formEl.style.display = "";
+
+  // Show today's real per-visitor window ticking down even before this
+  // shopper has subscribed, rather than a plain static prompt -- the
+  // urgency here is honest (it's the same window create-checkout.ts
+  // actually checks, already running since they landed on the page), so
+  // there's no reason to hide the clock just because they haven't
+  // subscribed yet. Framed as urgency to SUBSCRIBE (not to buy), since
+  // that's the action this countdown is actually gating.
+  const tick = () => {
+    const cookie = readFlashCookie(prod.id);
+    const now = Date.now();
+    const active = !!cookie && cookie.day === todayUtcDate() && (now - cookie.start) < winMs;
+    el.classList.toggle("is-upcoming", !active);
+    if (active) {
+      const msLeft = winMs - (now - cookie.start);
+      textEl.innerHTML = `Subscribe in the next <strong>${formatHms(msLeft)}</strong> to lock in today's extra <strong class="flash-amount">${symbol}${amount} off</strong> at checkout —`;
+    } else {
+      textEl.innerHTML = `Today's window has ended — subscribe now and get an extra <strong class="flash-amount">${symbol}${amount} off</strong> when it resets tomorrow —`;
+    }
+  };
+  tick();
+  window.__tcFlashInterval = setInterval(tick, 1000);
+
   if (formEl.dataset.wired === "1") return;
   formEl.dataset.wired = "1";
   formEl.addEventListener("submit", async (e) => {
