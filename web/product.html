@@ -306,6 +306,24 @@
   @media (max-width: 480px) {
     .flash-banner { font-size: 14px; padding: 11px 14px; }
   }
+  /* Inline "subscribe to unlock" form shown inside the flash banner itself,
+     in place of the live countdown, until this browser has subscribed (see
+     renderFlashSubscribePrompt() and create-checkout.ts's requirement that
+     a verified tc_subscribed cookie be present before the flash coupon is
+     ever issued — no email on file, no discount at checkout). Wraps onto
+     its own line on narrow widths rather than squeezing the input. */
+  .flash-banner { flex-wrap: wrap; }
+  .flash-subscribe { display: flex; gap: 8px; width: 100%; margin-top: 2px; }
+  .flash-subscribe input {
+    flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: none;
+    font-size: 14px; font-family: inherit; color: var(--ink);
+  }
+  .flash-subscribe button {
+    flex-shrink: 0; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 800;
+    font-size: 13px; font-family: inherit; background: #fff; color: var(--price); cursor: pointer;
+  }
+  .flash-banner.is-upcoming .flash-subscribe button { color: var(--green-dark); }
+  .flash-subscribe button:disabled { opacity: 0.6; cursor: wait; }
   .payment-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
   .payment-badges span {
     display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--muted);
@@ -379,9 +397,11 @@
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* "Keep my cart" email prompt — shown once (then remembered) just before
-     a guest is sent to Stripe's checkout page, so an abandoned cart has an
-     email to follow up on. Never blocks the purchase: Skip proceeds too. */
+  /* "Subscribe & save more" prompt — shown once per session (see
+     maybeShowSubscribeSavePopup), only when this product has an active
+     flash-clearance discount this browser hasn't unlocked yet. Never blocks
+     a purchase: Skip (or clicking outside, or Escape) just dismisses it —
+     Add to cart keeps working with no email on file either way. */
   .cart-email-overlay {
     position: fixed; inset: 0; background: rgba(43, 34, 48, 0.35); display: flex;
     align-items: center; justify-content: center; z-index: 50; padding: 16px;
@@ -599,7 +619,13 @@
           <label>How many?</label>
           <div id="bundlePicker" class="bundle-grid"></div>
         </div>
-        <div class="flash-banner" id="flashBanner" style="display:none;"><span class="flash-dot"></span><span class="flash-tag">Stock clearance</span><span id="flashBannerText">—</span></div>
+        <div class="flash-banner" id="flashBanner" style="display:none;">
+          <span class="flash-dot"></span><span class="flash-tag">Stock clearance</span><span id="flashBannerText">—</span>
+          <form id="flashSubscribeForm" class="flash-subscribe" style="display:none;">
+            <input type="email" id="flashSubscribeEmail" inputmode="email" autocomplete="email" placeholder="you@example.com" required />
+            <button type="submit">Unlock</button>
+          </form>
+        </div>
         <div class="sale-timer" id="saleTimer" style="display:none;"><span class="dot-pulse"></span>Sale ends in <strong id="saleTimerText">--:--:--</strong></div>
         <div class="price-row">
           <div class="price" id="price"></div>
@@ -861,6 +887,7 @@ function formatHms(ms) {
 function startFlashBanner(prod) {
   const el = document.getElementById("flashBanner");
   const textEl = document.getElementById("flashBannerText");
+  const formEl = document.getElementById("flashSubscribeForm");
   if (window.__tcFlashInterval) {
     clearInterval(window.__tcFlashInterval);
     window.__tcFlashInterval = null;
@@ -874,6 +901,18 @@ function startFlashBanner(prod) {
   const symbol = COUNTRY_SYMBOL[currentCountry] || "$";
   const winMs = fd.windowHours * 60 * 60 * 1000;
   el.style.display = "";
+
+  // The flash discount is only ever issued at checkout to a shopper who has
+  // subscribed (create-checkout.ts requires a verified tc_subscribed cookie,
+  // set by /subscribe, alongside the time-window check below) — no email on
+  // file, no discount. So until THIS browser has subscribed, show an inline
+  // "subscribe to unlock" prompt here instead of a countdown that would
+  // otherwise promise a discount this shopper can't actually redeem yet.
+  if (localStorage.getItem("tc_subscribed") !== "1") {
+    renderFlashSubscribePrompt(prod, symbol, amount);
+    return;
+  }
+  formEl.style.display = "none";
   const tick = () => {
     const cookie = readFlashCookie(prod.id);
     const now = Date.now();
@@ -888,6 +927,56 @@ function startFlashBanner(prod) {
   };
   tick();
   window.__tcFlashInterval = setInterval(tick, 1000);
+}
+
+// Swaps the flash banner's countdown text for a one-line email capture that
+// unlocks the flash discount — the "Subscribe & save more" prompt lives here
+// (and in the cart-email-card below) rather than gating checkout itself, so
+// a shopper can always still buy without subscribing; they just don't get
+// the extra discount until they do. Submitting goes straight through the
+// same /subscribe endpoint the homepage's "Get 10% off" form uses (one
+// subscriber list either way), which is also what sets the signed
+// tc_subscribed cookie create-checkout.ts checks before issuing the coupon.
+function renderFlashSubscribePrompt(prod, symbol, amount) {
+  const el = document.getElementById("flashBanner");
+  const textEl = document.getElementById("flashBannerText");
+  const formEl = document.getElementById("flashSubscribeForm");
+  el.classList.remove("is-upcoming");
+  textEl.innerHTML = `Subscribe for an extra <strong class="flash-amount">${symbol}${amount} off</strong> at checkout —`;
+  formEl.style.display = "";
+  if (formEl.dataset.wired === "1") return;
+  formEl.dataset.wired = "1";
+  formEl.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("flashSubscribeEmail");
+    const email = input.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showToast("Please enter a valid email address.");
+      return;
+    }
+    const btn = formEl.querySelector("button");
+    btn.disabled = true;
+    btn.textContent = "…";
+    try {
+      const res = await fetch("/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, source: "flash_banner_" + prod.id, landingUrl: location.href }),
+      });
+      if (res.ok) {
+        localStorage.setItem("tc_subscribed", "1");
+        if (!localStorage.getItem("tc_email")) localStorage.setItem("tc_email", email);
+        showToast("Subscribed — your extra discount is unlocked at checkout.");
+        startFlashBanner(prod); // re-render straight into the live countdown state
+        return;
+      }
+      showToast("Something went wrong — please try again.");
+    } catch {
+      showToast("Network error — please try again.");
+    }
+    btn.disabled = false;
+    btn.textContent = "Unlock";
+  });
 }
 
 // Limited-time-deal popup — shown once per browser session per product,
@@ -946,47 +1035,82 @@ function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-// Shown once per browser, right before the Stripe redirect, so an
-// abandoned cart has an email to send a reminder to (Stripe itself never
-// hands back what a shopper typed into its own hosted page unless they
-// complete the purchase — see migrations/0016_abandoned_checkout_contacts.sql).
-// Remembered in localStorage so a repeat buyer is never asked twice, and
-// Skip always proceeds straight to checkout — this never blocks a sale.
-function promptCartEmail() {
-  const remembered = localStorage.getItem("tc_email");
-  if (remembered) return Promise.resolve(remembered);
-  return new Promise((resolve) => {
+// "Subscribe & save more" popup — shown once per browser session, a few
+// seconds after page load, but ONLY for a product with an active flash-
+// clearance discount this browser hasn't unlocked yet (see
+// renderFlashSubscribePrompt for the matching inline prompt inside the
+// banner itself — the two share the same /subscribe call and tc_subscribed
+// flag, so unlocking from either place unlocks both). Never blocks a
+// purchase: Skip, clicking outside, or Escape just dismisses it for the
+// rest of this session — Add to cart keeps working with no email on file
+// either way, they just don't get the flash discount until they subscribe.
+function maybeShowSubscribeSavePopup(prod) {
+  const fd = prod && prod.flashDiscount;
+  const amount = fd && fd.amounts ? fd.amounts[currentCountry] : undefined;
+  if (!fd || typeof amount !== "number" || amount <= 0) return;
+  if (localStorage.getItem("tc_subscribed") === "1") return;
+  const seenKey = `tc_subscribe_popup_seen_${prod.id}`;
+  if (sessionStorage.getItem(seenKey)) return;
+  setTimeout(() => {
+    // Don't interrupt if the shopper left the page, or already subscribed
+    // in the meantime (e.g. via the inline banner form).
+    if (document.hidden || localStorage.getItem("tc_subscribed") === "1") return;
+    sessionStorage.setItem(seenKey, "1");
+    const symbol = COUNTRY_SYMBOL[currentCountry] || "$";
     const overlay = document.createElement("div");
     overlay.className = "cart-email-overlay";
     overlay.innerHTML = `
       <div class="cart-email-card">
-        <h3>Don't lose your cart</h3>
-        <p>Add your email and we'll follow up if you don't finish checking out. Totally optional.</p>
+        <h3>Subscribe &amp; save ${symbol}${amount} more</h3>
+        <p>Add your email to unlock an extra ${symbol}${amount} off this order at checkout. Totally optional — you can still check out without it.</p>
         <input type="email" inputmode="email" placeholder="you@example.com" autocomplete="email">
         <div class="row">
-          <button type="button">Continue</button>
+          <button type="button">Subscribe</button>
           <button type="button" class="skip">Skip</button>
         </div>
       </div>`;
     document.body.appendChild(overlay);
     const input = overlay.querySelector("input");
-    const finish = (value) => {
-      overlay.remove();
-      if (value) localStorage.setItem("tc_email", value);
-      resolve(value || null);
+    const subscribeBtn = overlay.querySelector("button:not(.skip)");
+    const dismiss = () => overlay.remove();
+    const submit = async () => {
+      const email = input.value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        input.focus();
+        return;
+      }
+      subscribeBtn.disabled = true;
+      subscribeBtn.textContent = "…";
+      try {
+        const res = await fetch("/subscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, source: "cart_popup_" + prod.id, landingUrl: location.href }),
+        });
+        if (res.ok) {
+          localStorage.setItem("tc_subscribed", "1");
+          if (!localStorage.getItem("tc_email")) localStorage.setItem("tc_email", email);
+          dismiss();
+          showToast("Subscribed — your extra discount is unlocked at checkout.");
+          startFlashBanner(prod); // flip the inline banner into the unlocked state too
+          return;
+        }
+        showToast("Something went wrong — please try again.");
+      } catch {
+        showToast("Network error — please try again.");
+      }
+      subscribeBtn.disabled = false;
+      subscribeBtn.textContent = "Subscribe";
     };
-    overlay.querySelector("button:not(.skip)").addEventListener("click", () => {
-      const value = input.value.trim();
-      finish(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? value : null);
-    });
-    overlay.querySelector(".skip").addEventListener("click", () => finish(null));
-    overlay.addEventListener("click", (e) => { if (e.target === overlay) finish(null); });
+    subscribeBtn.addEventListener("click", submit);
+    overlay.querySelector(".skip").addEventListener("click", dismiss);
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) dismiss(); });
     input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") overlay.querySelector("button:not(.skip)").click();
-      if (e.key === "Escape") finish(null);
+      if (e.key === "Enter") submit();
+      if (e.key === "Escape") dismiss();
     });
     setTimeout(() => input.focus(), 0);
-  });
+  }, 5500); // after the limited-time-deal popup's 3.5s, so the two never stack
 }
 
 // Maps a variant label like "Blush Pink" or "Cloud White" to a CSS colour
@@ -1774,6 +1898,7 @@ function renderProduct() {
   startSaleTimer(product.saleTimerHours);
   startFlashBanner(product);
   maybeShowLimitedTimeDealPopup(product);
+  maybeShowSubscribeSavePopup(product);
 
   updatePriceDisplay();
 

@@ -7,6 +7,7 @@
 import { fireMetaCapiEvent, fireTikTokCapiEvent } from "./_lib/ad-tracking"
 import { getCustomerSession } from "./_lib/customer-auth"
 import { isWithinOwnWindow, verifyFlashCookie } from "./_lib/flash-timer"
+import { hasSubscribedCookie } from "./_lib/subscribe-cookie"
 
 interface Env {
   STRIPE_SECRET_KEY: string
@@ -540,11 +541,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   // live). Skipped whenever a welcome/admin coupon already created a
   // discount above -- Stripe Checkout Sessions only accept one discount per
   // session.
+  //
+  // Also gated on having subscribed: no email on file (no verified
+  // tc_subscribed cookie from /subscribe -- see _lib/subscribe-cookie.ts),
+  // no flash discount, however long the time window has been running. This
+  // is what product.html's inline "subscribe to unlock" banner prompt and
+  // the "Subscribe & save more" popup both exist to drive -- the discount
+  // this shopper sees advertised only ever actually gets applied here once
+  // they've subscribed.
   if (!stripeCouponId && product.flashDiscount?.amounts && typeof product.flashDiscount.windowHours === "number" && env.ORDERS_KV) {
     const flashAmount = product.flashDiscount.amounts[country]
     const flashCookie = await verifyFlashCookie(request, env.ORDERS_KV, product.id)
     const windowActive = isWithinOwnWindow(flashCookie, product.flashDiscount.windowHours)
-    if (windowActive && typeof flashAmount === "number" && flashAmount > 0) {
+    const hasSubscribed = await hasSubscribedCookie(request, env.ORDERS_KV)
+    if (windowActive && hasSubscribed && typeof flashAmount === "number" && flashAmount > 0) {
       try {
         const discountMinor = Math.max(0, Math.min(Math.round(flashAmount * 100), Math.round(unitPrice * 100)))
         if (discountMinor > 0) {

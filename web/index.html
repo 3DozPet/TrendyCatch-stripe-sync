@@ -1303,6 +1303,14 @@ document.getElementById("signupForm").addEventListener("submit", async (e) => {
       // (not just this one) sends it too, and re-init now so the rest of
       // this page view's events benefit immediately.
       try { localStorage.setItem("tc_subscribed_email", email); } catch (e) {}
+      // Also flip the same flags product.html's flash-clearance banner
+      // checks (tc_subscribed/tc_email) -- signing up here unlocks that
+      // product-page discount too, since both forms hit the same
+      // /subscribe endpoint and the same tc_subscribed cookie it sets.
+      try {
+        localStorage.setItem("tc_subscribed", "1");
+        if (!localStorage.getItem("tc_email")) localStorage.setItem("tc_email", email);
+      } catch (e) {}
       window.__tcSubscribedEmail = email;
       if (window.fbq && config.metaPixelId) {
         fbq('init', config.metaPixelId, {

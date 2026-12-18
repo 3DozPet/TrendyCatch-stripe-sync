@@ -22,6 +22,8 @@
 // keyed off whether a code already exists / was already emailed, not off
 // the current subscribed/unsubscribed flag.
 
+import { createSubscribedCookie } from "./_lib/subscribe-cookie"
+
 interface Env {
   ORDERS_KV?: KVNamespace
   RESEND_API_KEY?: string
@@ -154,7 +156,18 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     console.error("subscribers:all index update failed (signup was still recorded):", (err as Error).message)
   }
 
-  return json({ ok: true, alreadySubscribed: alreadyHadCode, emailed, emailStatus, couponUsed: alreadyUsed })
+  // Every successful subscribe sets the signed tc_subscribed cookie,
+  // regardless of whether this is a brand-new signup, a resubscribe, or a
+  // repeat submit of an address that already has a coupon — subscribing is
+  // what unlocks the flash-clearance discount at checkout (see
+  // _lib/subscribe-cookie.ts and create-checkout.ts), and that should hold
+  // every time this endpoint succeeds, not only on a subscriber's first-ever
+  // signup.
+  return json(
+    { ok: true, alreadySubscribed: alreadyHadCode, emailed, emailStatus, couponUsed: alreadyUsed },
+    200,
+    { "Set-Cookie": await createSubscribedCookie(env.ORDERS_KV) },
+  )
 }
 
 // Unambiguous characters only (no 0/O, 1/I/L) so a code is easy to type.
@@ -212,6 +225,6 @@ async function sha256Hex(input: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("")
 }
 
-function json(data: unknown, status = 200): Response {
-  return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } })
+function json(data: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
+  return new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", ...extraHeaders } })
 }
