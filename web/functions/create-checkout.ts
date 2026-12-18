@@ -6,6 +6,7 @@
 
 import { fireMetaCapiEvent, fireTikTokCapiEvent } from "./_lib/ad-tracking"
 import { getCustomerSession } from "./_lib/customer-auth"
+import { isWithinOwnWindow, verifyFlashCookie } from "./_lib/flash-timer"
 
 interface Env {
   STRIPE_SECRET_KEY: string
@@ -29,26 +30,10 @@ const WELCOME_PERCENT = 10
 const WELCOME_MIN_SPEND = 49.95
 const WELCOME_MAX_DISCOUNT = 4.95
 
-// Flash-clearance discount window: resets itself every day at a fixed UTC
-// boundary and stays "live" for only windowHours, with no server-side state
-// needed (same epoch-aligned trick product.html's sale-timer pill already
-// uses for its countdown). windowStartUtcHour: 0, windowHours: 3 means the
-// window is 00:00-03:00 UTC every day, which lands in evening prime time for
-// US/CA (Checked against AEDT/NZDT too: that's midday the next day in
-// Australia/NZ, also a reasonable browsing window) -- change these two
-// numbers in products.json to move it. The "previous day's window" check
-// covers a window that starts late enough in the UTC day to still be
-// running past midnight UTC (not needed for the 0/3 default, but keeps this
-// correct if windowStartUtcHour is ever changed to something like 23).
-function isFlashWindowActive(windowStartUtcHour: number, windowHours: number, now = Date.now()): boolean {
-  const DAY_MS = 24 * 60 * 60 * 1000
-  const winMs = windowHours * 60 * 60 * 1000
-  const dayStart = Math.floor(now / DAY_MS) * DAY_MS
-  const winStart = dayStart + windowStartUtcHour * 60 * 60 * 1000
-  if (now >= winStart && now < winStart + winMs) return true
-  const prevStart = winStart - DAY_MS
-  return now >= prevStart && now < prevStart + winMs
-}
+// Flash-clearance discount: each shopper's own 3-hour (windowHours) window
+// starts the moment they land on the product page -- see _lib/flash-timer.ts
+// for the signed per-visitor cookie this reads and isWithinOwnWindow() for
+// the "still running" check used below.
 
 type CountryCode = "AU" | "NZ" | "US" | "CA" | "EU"
 
@@ -180,15 +165,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     bundleQtyExtra?: Record<string, Record<CountryCode, number>>
     bundleMaxQty?: number
     bundleMinQty?: number
-    // Daily flash-clearance discount window (see flashDiscountMinorOff()
-    // below for how this is turned into an actual amount-off coupon): a flat
-    // $ amount, per country, that's only honoured while the current UTC time
-    // falls inside the window — never from anything the browser sends, and
-    // never changing the displayed product-page price, only the amount
-    // actually charged at checkout.
+    // Flash-clearance discount: a flat $ amount, per country, honoured only
+    // while THIS shopper's own per-visitor window (see _lib/flash-timer.ts)
+    // is still running -- never from anything the browser sends, and never
+    // changing the displayed product-page price, only the amount actually
+    // charged at checkout.
     flashDiscount?: {
       amounts?: Partial<Record<CountryCode, number>>
-      windowStartUtcHour?: number
       windowHours?: number
     }
   }> = await productsRes.json()
@@ -545,17 +528,22 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   // Flash-clearance discount: an extra flat $ amount off, per country, only
-  // while isFlashWindowActive() says the current UTC time is inside this
-  // product's daily window -- gated here, server-side, on server time, so it
-  // can never be forced active by a crafted request, and it only ever shows
-  // up as a discount line at checkout, never as a changed price on the
-  // product page itself (product.html's own banner is purely informational
-  // and uses the same window maths just to announce when it's live).
-  // Skipped whenever a welcome/admin coupon already created a discount above
-  // -- Stripe Checkout Sessions only accept one discount per session.
-  if (!stripeCouponId && product.flashDiscount?.amounts && typeof product.flashDiscount.windowHours === "number") {
+  // while THIS shopper's own per-visitor window is still running -- their
+  // window started the moment they landed on the product page (see
+  // _lib/flash-timer.ts), not some fixed clock the whole site shares. Read
+  // from the same signed cookie product.html.ts issued on that visit, so it
+  // can never be forced active by a crafted request (a missing, expired or
+  // tampered cookie just means no discount, same as never having visited).
+  // It only ever shows up as a discount line at checkout, never as a changed
+  // price on the product page itself (the page's own banner is purely
+  // informational and reads the same cookie just to announce when it's
+  // live). Skipped whenever a welcome/admin coupon already created a
+  // discount above -- Stripe Checkout Sessions only accept one discount per
+  // session.
+  if (!stripeCouponId && product.flashDiscount?.amounts && typeof product.flashDiscount.windowHours === "number" && env.ORDERS_KV) {
     const flashAmount = product.flashDiscount.amounts[country]
-    const windowActive = isFlashWindowActive(product.flashDiscount.windowStartUtcHour || 0, product.flashDiscount.windowHours)
+    const flashCookie = await verifyFlashCookie(request, env.ORDERS_KV, product.id)
+    const windowActive = isWithinOwnWindow(flashCookie, product.flashDiscount.windowHours)
     if (windowActive && typeof flashAmount === "number" && flashAmount > 0) {
       try {
         const discountMinor = Math.max(0, Math.min(Math.round(flashAmount * 100), Math.round(unitPrice * 100)))

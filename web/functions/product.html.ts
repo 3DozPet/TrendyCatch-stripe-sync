@@ -25,6 +25,8 @@
 // static counterpart); shadowing alone works fine (admin.html.ts, which
 // never touches HTMLRewriter); only the combination of shadowing + piping
 // next()'s response through HTMLRewriter fails silently.
+import { createFlashCookie, todayUtcDate, verifyFlashCookie } from "./_lib/flash-timer"
+
 interface Product {
   id: string
   title: string
@@ -32,10 +34,16 @@ interface Product {
   images?: string[]
   image?: string
   prices?: Record<string, number>
+  // Daily flash-clearance discount: when present, this visitor's own
+  // 3-hour (or whatever windowHours says) countdown starts the moment they
+  // land on this page -- see the flash-timer cookie logic below and
+  // _lib/flash-timer.ts for the full reasoning.
+  flashDiscount?: { windowHours?: number }
 }
 
 interface Env {
   ASSETS: Fetcher
+  ORDERS_KV?: KVNamespace
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
@@ -100,7 +108,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   }
   const ldJson = JSON.stringify(ld).replace(/</g, "\\u003c")
 
-  return new HTMLRewriter()
+  const rewritten = new HTMLRewriter()
     .on("title", {
       element(el) {
         el.setInnerContent(title)
@@ -148,4 +156,29 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       },
     })
     .transform(response)
+
+  // Flash-clearance "my own 3-hour window" timer: starts the moment THIS
+  // shopper lands on the page (not a fixed clock the whole site shares).
+  // Only ever issued for a product that actually configures flashDiscount
+  // (right now just this one) -- every other product gets no such cookie.
+  // A visit with no existing cookie, or one left over from a previous UTC
+  // day, gets a brand-new window starting right now; a visit that already
+  // has today's cookie is left untouched so an existing window keeps
+  // ticking down instead of being restarted by every page refresh.
+  if (product.flashDiscount && env.ORDERS_KV) {
+    try {
+      const existing = await verifyFlashCookie(request, env.ORDERS_KV, product.id)
+      const today = todayUtcDate()
+      if (!existing || existing.day !== today) {
+        const setCookie = await createFlashCookie(env.ORDERS_KV, product.id, today)
+        const withCookie = new Response(rewritten.body, rewritten)
+        withCookie.headers.append("Set-Cookie", setCookie)
+        return withCookie
+      }
+    } catch {
+      // Best-effort only -- a KV hiccup here must never break the page.
+    }
+  }
+
+  return rewritten
 }

@@ -782,24 +782,33 @@ function startSaleTimer(hours) {
 }
 
 // Flash-clearance discount banner — purely informational urgency. The real
-// discount is a flat $ amount applied as a Stripe coupon at checkout (see
-// isFlashWindowActive in functions/create-checkout.ts), server-side and
-// server-time-gated, never a changed price on this page. This banner just
-// announces, per the shopper's own country, whether that checkout discount
-// is live right now or when it next comes around — using the exact same
-// epoch-aligned window maths as the server, so the countdown shown here
-// always agrees with what actually happens at checkout. The window resets
-// itself every day (product.flashDiscount.windowHours live out of 24) and
-// never "carries over": once it hits zero it's gone until tomorrow's window.
-function flashWindowState(windowStartUtcHour, windowHours, now) {
-  const DAY_MS = 24 * 60 * 60 * 1000;
-  const winMs = windowHours * 60 * 60 * 1000;
-  const dayStart = Math.floor(now / DAY_MS) * DAY_MS;
-  const winStart = dayStart + windowStartUtcHour * 60 * 60 * 1000;
-  const winEnd = winStart + winMs;
-  if (now >= winStart && now < winEnd) return { active: true, msLeft: winEnd - now };
-  if (now < winStart) return { active: false, msLeft: winStart - now };
-  return { active: false, msLeft: winStart + DAY_MS - now };
+// discount is a flat $ amount applied as a Stripe coupon at checkout, gated
+// server-side on a signed per-visitor cookie (see _lib/flash-timer.ts) that
+// functions/product.html.ts sets the moment THIS shopper lands on the page
+// — not a fixed clock the whole site shares. This banner reads that same
+// cookie just to announce whether the window is still running or has run
+// out for today, so what it shows always agrees with what create-checkout.ts
+// actually charges. Resets to a fresh window on the next UTC day's first
+// visit — never "carries over" within the same day once it hits zero.
+function readFlashCookie(productId) {
+  const name = "tc_flash_" + String(productId).replace(/[^a-zA-Z0-9_-]/g, "");
+  const match = document.cookie.match(new RegExp("(?:^|; )" + name + "=([^;]*)"));
+  if (!match) return null;
+  const raw = decodeURIComponent(match[1]);
+  const dot = raw.indexOf(".");
+  if (dot === -1) return null;
+  try {
+    const b64 = raw.slice(0, dot).replace(/-/g, "+").replace(/_/g, "/");
+    const padded = b64 + "===".slice((b64.length + 3) % 4);
+    const json = decodeURIComponent(Array.prototype.map.call(atob(padded), (c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join(""));
+    return JSON.parse(json);
+  } catch {
+    return null;
+  }
+}
+
+function todayUtcDate() {
+  return new Date().toISOString().slice(0, 10);
 }
 
 function formatHms(ms) {
@@ -825,14 +834,19 @@ function startFlashBanner(prod) {
     return;
   }
   const symbol = COUNTRY_SYMBOL[currentCountry] || "$";
-  const startHour = fd.windowStartUtcHour || 0;
+  const winMs = fd.windowHours * 60 * 60 * 1000;
   el.style.display = "";
   const tick = () => {
-    const state = flashWindowState(startHour, fd.windowHours, Date.now());
-    el.classList.toggle("is-upcoming", !state.active);
-    textEl.innerHTML = state.active
-      ? `Flash sale live now — extra <strong>${symbol}${amount} off</strong> at checkout, ends in <strong>${formatHms(state.msLeft)}</strong>. Hurry, don't miss the window!`
-      : `Next flash sale in <strong>${formatHms(state.msLeft)}</strong> — extra <strong>${symbol}${amount} off</strong> at checkout`;
+    const cookie = readFlashCookie(prod.id);
+    const now = Date.now();
+    const active = !!cookie && cookie.day === todayUtcDate() && (now - cookie.start) < winMs;
+    el.classList.toggle("is-upcoming", !active);
+    if (active) {
+      const msLeft = winMs - (now - cookie.start);
+      textEl.innerHTML = `Flash sale live now — extra <strong>${symbol}${amount} off</strong> at checkout, ends in <strong>${formatHms(msLeft)}</strong>. Hurry, don't miss the window!`;
+    } else {
+      textEl.innerHTML = `Today's flash window has ended — extra <strong>${symbol}${amount} off</strong> starts fresh on your next visit`;
+    }
   };
   tick();
   window.__tcFlashInterval = setInterval(tick, 1000);
