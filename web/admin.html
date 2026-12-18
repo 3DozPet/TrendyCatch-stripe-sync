@@ -993,6 +993,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
 <a href="#admininbox"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg></span>Admin inbox<span class="nav-badge" id="adminInboxBadge"></span></a>
 <a href="#tradeinbox"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg></span>Trade inbox<span class="nav-badge" id="tradeInboxBadge"></span></a>
 <a href="#sentemails"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 6l8 7 8-7"/></svg></span>Sent emails</a>
+<a href="#blockedsenders"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.5 5.5l13 13"/></svg></span>Blocked senders</a>
 <div class="side-title">STORE</div>
 <a href="#settings"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Settings</a>
 <a href="#activitylog"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg></span>Activity log</a>
@@ -1191,11 +1192,27 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   </div>
 </section>
 
+<section class="panel" id="blockedsenders">
+  <div class="section-heading" style="margin-top:0;"><div><h2>Blocked senders</h2><p>Addresses you've blocked or reported as spam — their mail stops showing in Inbox, Admin inbox and Trade inbox alike. This doesn't stop their mail from arriving, only from being shown here.</p></div></div>
+  <div class="breakdown subscribers-panel" style="max-width:860px;margin:0 auto;">
+    <div style="display:flex;gap:8px;margin-bottom:14px;">
+      <input type="email" id="blocklistAddInput" placeholder="name@example.com" style="flex:1;font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);">
+      <button type="button" class="header-btn" id="blocklistAddBtn">Block address</button>
+    </div>
+    <p id="blocklistStatus" role="status" style="color:#e0245e;min-height:1.2em;"></p>
+    <div id="blocklistList"></div>
+  </div>
+</section>
+
 <div class="mail-win-back" id="mailWin" role="dialog" aria-modal="true" aria-labelledby="mailWinSubject">
   <div class="mail-win">
     <div class="mail-win-head">
       <div><h3 id="mailWinSubject"></h3><p id="mailWinMeta"></p></div>
-      <button type="button" class="header-btn" id="mailWinClose">Close</button>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" class="header-btn" id="mailWinSpam" style="display:none;" title="Hide this sender from every inbox and mark the reason as spam">🚩 Report spam</button>
+        <button type="button" class="header-btn" id="mailWinBlock" style="display:none;color:#e0245e;" title="Hide this sender from every inbox from now on">🚫 Block sender</button>
+        <button type="button" class="header-btn" id="mailWinClose">Close</button>
+      </div>
     </div>
     <div class="mail-win-body">
       <div class="mail-win-col">
@@ -2635,6 +2652,34 @@ document.getElementById("mailWinClose").addEventListener("click", closeMailWin);
 document.getElementById("mailWin").addEventListener("click", (ev) => { if (ev.target.id === "mailWin") closeMailWin(); });
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeMailWin(); });
 
+// Block / report-spam buttons in the mail window — only shown when reading
+// an actual inbound email (not a compose window, not one of our own
+// outgoing-only "sent:" placeholder rows, since there's no sender to block).
+async function blockSenderFromMailWin(reason) {
+  if (!mailWinCurrent || mailWinCurrent.compose || mailWinCurrent.outgoing) return;
+  const address = senderAddress(mailWinCurrent.from);
+  if (!address) return;
+  const label = reason === "spam" ? "report this sender as spam" : "block this sender";
+  if (!confirm(`${reason === "spam" ? "Report" : "Block"} ${address}? Their mail will stop showing in every inbox here.`)) return;
+  try {
+    const res = await fetch("/admin-blocklist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ address, reason }),
+    });
+    if (!res.ok) { alert(`Couldn't ${label} — try again.`); return; }
+    closeMailWin();
+    pollInboxes();
+    if (typeof blocklistPanel !== "undefined") blocklistPanel.load();
+  } catch (e) {
+    alert(`Couldn't ${label} — try again.`);
+  }
+}
+document.getElementById("mailWinBlock").addEventListener("click", () => blockSenderFromMailWin("blocked"));
+document.getElementById("mailWinSpam").addEventListener("click", () => blockSenderFromMailWin("spam"));
+// Toggled from openMail/openCompose below (search "mailWinBlock").style.display
+
+
 // cfg: { mailbox: "customer"|"admin", listId, badgeId, seenKey, composeBtnId,
 // fromAddress }. Each controller keeps its own list of emails and its own
 // read/unread state, and talks to /admin-inbox?mailbox=<mailbox>.
@@ -2760,6 +2805,8 @@ function makeInboxController(cfg) {
     document.getElementById("mailWinReply").placeholder = "Write your message…";
     document.getElementById("mailWinSend").textContent = "Send";
     document.getElementById("mailWinStatus").textContent = "";
+    document.getElementById("mailWinBlock").style.display = "none";
+    document.getElementById("mailWinSpam").style.display = "none";
     resetMailAttachments();
     document.getElementById("mailWin").classList.add("open");
   }
@@ -2768,6 +2815,11 @@ function makeInboxController(cfg) {
     if (!summary) return;
     mailWinCurrent = { ...summary, mailbox: cfg.mailbox, fromAddress: cfg.fromAddress, authHeaders: authHeaders() };
     const address = senderAddress(summary.from);
+    // Block/report-spam only make sense for a real inbound email — not our
+    // own outgoing-only "sent:" placeholder rows, which have no sender to
+    // block.
+    document.getElementById("mailWinBlock").style.display = summary.outgoing ? "none" : "";
+    document.getElementById("mailWinSpam").style.display = summary.outgoing ? "none" : "";
     document.getElementById("mailWinSubject").style.display = "";
     document.getElementById("mailWinSubject").textContent = summary.subject;
     document.getElementById("mailWinMeta").textContent = summary.outgoing
@@ -5272,6 +5324,74 @@ setInterval(loadTradeAccounts, 60000);
 function pollInboxes() { customerInbox.poll(); adminInbox.poll(); tradeInbox.poll(); }
 pollInboxes();
 setInterval(pollInboxes, 60000);
+
+// ---- Blocked senders panel: list/add/remove against /admin-blocklist. ----
+const blocklistPanel = {
+  async load() {
+    const listEl = document.getElementById('blocklistList');
+    const status = document.getElementById('blocklistStatus');
+    try {
+      const res = await fetch('/admin-blocklist', { cache: 'no-store' });
+      if (reloadIfUnauthorized(res.status)) return;
+      const data = await res.json();
+      if (data.error && !Array.isArray(data.blocked)) { status.textContent = data.error; listEl.innerHTML = ''; return; }
+      const blocked = data.blocked || [];
+      if (!blocked.length) {
+        listEl.innerHTML = `<div class="sub-row" style="cursor:default"><span class="sub-email">No blocked senders yet.</span></div>`;
+        return;
+      }
+      listEl.innerHTML = blocked
+        .map((b) => `<div class="sub-row" style="cursor:default" data-address="${escapeHtml(b.address)}">
+          <span class="sub-email">${escapeHtml(b.address)} <span class="sub-subject">— ${b.reason === 'spam' ? '🚩 reported spam' : '🚫 blocked'}</span></span>
+          <span class="sub-meta">${escapeHtml(timeAgo(b.blockedAt))}<button type="button" class="header-btn blocklist-unblock" style="margin-left:10px;padding:3px 9px;font-size:12px;">Unblock</button></span>
+        </div>`)
+        .join('');
+    } catch (e) {
+      status.textContent = 'Could not load the blocked senders list — try again shortly.';
+    }
+  },
+};
+document.getElementById('blocklistAddBtn').addEventListener('click', async () => {
+  const input = document.getElementById('blocklistAddInput');
+  const status = document.getElementById('blocklistStatus');
+  const address = input.value.trim().toLowerCase();
+  if (!address) { status.textContent = 'Enter an email address first.'; return; }
+  status.textContent = 'Blocking…';
+  try {
+    const res = await fetch('/admin-blocklist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ address, reason: 'blocked' }),
+    });
+    if (reloadIfUnauthorized(res.status)) return;
+    if (!res.ok) { status.textContent = 'Could not block that address — try again.'; return; }
+    input.value = '';
+    status.textContent = '';
+    blocklistPanel.load();
+    pollInboxes();
+  } catch (e) {
+    status.textContent = 'Could not block that address — try again.';
+  }
+});
+document.getElementById('blocklistAddInput').addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter') document.getElementById('blocklistAddBtn').click();
+});
+document.getElementById('blocklistList').addEventListener('click', async (ev) => {
+  const btn = ev.target.closest('.blocklist-unblock');
+  if (!btn) return;
+  const row = btn.closest('[data-address]');
+  const address = row && row.dataset.address;
+  if (!address) return;
+  btn.disabled = true; btn.textContent = 'Unblocking…';
+  try {
+    const res = await fetch(`/admin-blocklist?address=${encodeURIComponent(address)}`, { method: 'DELETE' });
+    if (reloadIfUnauthorized(res.status)) return;
+    if (!res.ok) { btn.disabled = false; btn.textContent = 'Unblock'; return; }
+    blocklistPanel.load();
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Unblock';
+  }
+});
 setInterval(poll, 5000);
 setInterval(pollStats, 10000);
 setInterval(pollLiveVisitors, 5000);
@@ -6306,6 +6426,7 @@ const panelLoaders = {
   drafts: refreshDraftsPanel,
   abandoned: refreshAbandoned,
   tradeaccounts: initTradeAccountsPanel,
+  blockedsenders: () => blocklistPanel.load(),
 };
 const loadedPanels = new Set();
 
