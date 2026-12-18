@@ -319,7 +319,10 @@
   .flash-subscribe { display: flex; gap: 8px; width: 100%; margin-top: 2px; }
   .flash-subscribe input {
     flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: none;
-    font-size: 14px; font-family: inherit; color: var(--ink);
+    /* 16px, not 14px: iOS Safari auto-zooms the whole page when a focused
+       input's font-size is under 16px, which is a jarring way to start
+       typing an email on a banner that's meant to feel lightweight. */
+    font-size: 16px; font-family: inherit; color: var(--ink);
   }
   .flash-subscribe button {
     flex-shrink: 0; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 800;
@@ -417,7 +420,10 @@
   .cart-email-card p { margin: 0 0 14px; font-size: 13px; color: var(--muted); line-height: 1.4; }
   .cart-email-card input {
     width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 999px;
-    padding: 11px 16px; font-size: 14px; margin-bottom: 12px; font-family: inherit;
+    /* 16px, not 14px: same iOS Safari auto-zoom-on-focus issue as the
+       inline banner's email input -- this popup is the other email field
+       the subscribe-gating feature added. */
+    padding: 11px 16px; font-size: 16px; margin-bottom: 12px; font-family: inherit;
   }
   .cart-email-card .row { display: flex; align-items: center; gap: 14px; }
   .cart-email-card button {
