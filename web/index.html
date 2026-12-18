@@ -47,7 +47,34 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<!-- Product photos are hotlinked from these CDNs; preconnect so the first
+     above-the-fold image can start downloading sooner (helps mobile LCP). -->
+<link rel="preconnect" href="https://ae-pic-a1.aliexpress-media.com" />
+<link rel="preconnect" href="https://sc04.alicdn.com" />
+<link rel="preconnect" href="https://s.alicdn.com" />
+<link rel="preconnect" href="https://cdn.shopify.com" crossorigin />
+<!--
+  Fonts loaded without blocking first paint (was a plain <link rel="stylesheet">,
+  flagged by PageSpeed as a render-blocking request costing ~700ms on mobile).
+  Split into two requests with different font-display strategies:
+   - Inter (body copy): display=swap is fine -- the fallback-to-Inter swap is a
+     small, same-style sans-serif change, so it doesn't move the layout.
+   - Fraunces (headings only): display=optional instead. Fraunces is a
+     distinctive serif display face with very different metrics from the
+     system fallback; swapping it in after the hero/headings have already
+     painted was the single largest layout-shift culprit in the Lighthouse
+     report (CLS 0.823 of 0.847 attributed to the hero section reflowing).
+     "optional" means the browser uses Fraunces only if it's already cached
+     or arrives within ~100ms, and keeps the fallback font for that pageview
+     otherwise -- no late swap, no reflow.
+-->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=optional" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&display=optional" media="print" onload="this.media='all'" />
+<noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap" />
+</noscript>
 <style>
   :root {
     /* Pastel palette shared with product.html: violet (primary), pink
@@ -909,9 +936,17 @@ function renderProducts() {
   const start = (currentPage - 1) * PRODUCTS_PER_PAGE;
   const pageProducts = visible.slice(start, start + PRODUCTS_PER_PAGE);
 
-  pageProducts.forEach((product) => {
+  pageProducts.forEach((product, index) => {
     const images = (product.images && product.images.length ? product.images : [product.image]).filter(Boolean);
     const primaryImage = images[0] || "";
+    // The first couple of grid cards sit above the fold (the mobile grid is
+    // 2 columns), so lazy-loading their image delays browser discovery of
+    // what Lighthouse treats as the LCP element ("LCP request discovery"
+    // flag). Load those eagerly, and mark the very first as highest
+    // priority; everything below the fold stays lazy as before.
+    const isAboveFold = index < 2;
+    const imgLoadingAttr = isAboveFold ? "eager" : "lazy";
+    const imgFetchPriorityAttr = index === 0 ? ' fetchpriority="high"' : "";
     const variants = product.variants || [];
     if (variants.length && !selectedVariant[product.id]) {
       selectedVariant[product.id] = variants[0].sku;
@@ -941,7 +976,7 @@ function renderProducts() {
     card.innerHTML = `
       <div class="thumb">
         ${badgesHtml(pricing, product.id)}
-        <img src="${primaryImage}" alt="${escapeHtml(product.title)}" loading="lazy"
+        <img src="${primaryImage}" alt="${escapeHtml(product.title)}" loading="${imgLoadingAttr}"${imgFetchPriorityAttr}
              onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
         <div class="fallback" style="display:none;">📦</div>
       </div>
