@@ -3966,7 +3966,6 @@
     "saleTimerHours": 72,
     "flashDiscount": {
       "amounts": { "AU": 5, "CA": 5, "US": 3, "NZ": 5, "EU": 3 },
-      "windowStartUtcHour": 0,
       "windowHours": 3
     }
   },
