@@ -1,0 +1,85 @@
+name: Optimize product images into R2
+
+# One-off (re-runnable) fix for the "Improve image delivery" item from the
+# mobile PageSpeed Insights audit -- see scripts/optimize-product-images.mjs
+# for the full rationale. Manual trigger only: this uploads to the live
+# trendycatch-media R2 bucket and opens a PR with the products.json
+# changes, so it's run deliberately rather than on every push.
+#
+# Needs two repo secrets that don't exist yet (see the PR this workflow
+# opens, or the task summary, for exactly how to create them):
+#   CLOUDFLARE_API_TOKEN   - an API token scoped to "Workers R2 Storage: Edit"
+#                            for this account
+#   CLOUDFLARE_ACCOUNT_ID  - this Cloudflare account's ID
+on:
+  workflow_dispatch: {}
+
+jobs:
+  optimize-images:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --no-save sharp wrangler
+
+      - name: Download, compress and re-host product images
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/optimize-product-images.mjs
+
+      - name: Open a PR with the updated products.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- web/products.json; then
+            echo "No image URLs changed -- nothing to open a PR for."
+            exit 0
+          fi
+
+          BRANCH="fix/optimize-product-images-$(date +%Y%m%d-%H%M%S)"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add web/products.json
+          git commit -m "Re-host product images through R2, resized and compressed
+
+          Downloads every AliExpress/Alibaba-hotlinked product photo,
+          resizes it to 1000px (the largest size the storefront actually
+          displays, on the product page's main image) and re-encodes it as
+          WebP, then uploads the result to the trendycatch-media R2 bucket
+          and points products.json at the new trendycatch.us/media/... URL.
+
+          This was the single biggest item ('Improve image delivery',
+          2.6-4.4MB of savings) from the mobile PageSpeed Insights audit
+          that PR #167 otherwise fixed."
+          git push origin "$BRANCH"
+          gh pr create \
+            --title "Re-host product images through R2 (image delivery fix)" \
+            --body "Automated run of \`scripts/optimize-product-images.mjs\`.
+
+          ## What this does
+          Every hotlinked AliExpress/Alibaba product photo in \`web/products.json\`
+          is downloaded, resized to 1000px on the long side, re-encoded as
+          WebP, and uploaded to the existing \`trendycatch-media\` R2 bucket
+          (served at \`trendycatch.us/media/...\` by the functions that already
+          handle admin-uploaded media). \`products.json\` is rewritten to point
+          at the new URLs.
+
+          See the job log for the full list of before/after sizes.
+
+          ## Test plan
+          - [ ] Spot-check a handful of products on the deploy preview --
+                photos still look sharp at their displayed size
+          - [ ] Re-run PageSpeed Insights mobile against the preview/production
+                URL and confirm the 'Improve image delivery' item is gone or
+                much smaller
+          - [ ] Merge once confirmed"
