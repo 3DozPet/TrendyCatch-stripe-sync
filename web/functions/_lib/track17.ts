@@ -231,6 +231,25 @@ function hasRealStatus(shipment: any): boolean {
   return providers.some((p: any) => Array.isArray(p?.events) && p.events.length > 0)
 }
 
+// A single gettrackinfo call can come back with MORE THAN ONE entry for the
+// same tracking number -- confirmed directly on a real order (Lindy Ramini's
+// AP00863711239380): because every number gets registered twice (once plain
+// auto-detect, once forced to carrier 100555/Intelcom (CA) for the CA
+// fallback above), a plain no-carrier lookup returns BOTH registrations in
+// one response, e.g. [{carrier:100555, status:"NotFound"}, {carrier:190271
+// (Cainiao), status:"Delivered"}]. Using .find() here always grabbed
+// whichever one 17TRACK listed first, which was consistently the empty
+// Intelcom (CA) placeholder -- so every non-Canada order (the real carrier
+// data sitting right next to it, unread) silently showed "just started
+// tracking" forever, even fully delivered ones. This picks, among every
+// entry that matches the number, the first one that actually has real
+// status, and only falls back to the first entry at all if none do.
+function pickMatch(entries: any[], n: string): any | undefined {
+  const matches = entries.filter((s) => typeof s?.number === "string" && s.number.toUpperCase() === n.toUpperCase())
+  if (!matches.length) return undefined
+  return matches.find((m) => hasRealStatus(m)) || matches[0]
+}
+
 // Looks up every number's live status. For any number that comes back with
 // nothing real from the plain (auto-detect) lookup -- not accepted, or
 // accepted with no milestones yet, which is what a carrier-ambiguous
@@ -243,7 +262,7 @@ export async function lookupTrack17WithFallbacks(env: Track17Env, numbers: strin
   if (!clean.length) return result
   const plain = await gettrackinfoRaw(env, clean)
   let unresolved = clean.filter((n) => {
-    const match = plain.find((s) => typeof s?.number === "string" && s.number.toUpperCase() === n.toUpperCase())
+    const match = pickMatch(plain, n)
     if (match && hasRealStatus(match)) { result.set(n.toUpperCase(), match); return false }
     return true
   })
@@ -251,7 +270,7 @@ export async function lookupTrack17WithFallbacks(env: Track17Env, numbers: strin
     if (!unresolved.length) break
     const withCarrier = await gettrackinfoRaw(env, unresolved, carrier)
     unresolved = unresolved.filter((n) => {
-      const match = withCarrier.find((s) => typeof s?.number === "string" && s.number.toUpperCase() === n.toUpperCase())
+      const match = pickMatch(withCarrier, n)
       if (match && hasRealStatus(match)) { result.set(n.toUpperCase(), match); return false }
       return true
     })
