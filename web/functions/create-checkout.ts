@@ -29,6 +29,27 @@ const WELCOME_PERCENT = 10
 const WELCOME_MIN_SPEND = 49.95
 const WELCOME_MAX_DISCOUNT = 4.95
 
+// Flash-clearance discount window: resets itself every day at a fixed UTC
+// boundary and stays "live" for only windowHours, with no server-side state
+// needed (same epoch-aligned trick product.html's sale-timer pill already
+// uses for its countdown). windowStartUtcHour: 0, windowHours: 3 means the
+// window is 00:00-03:00 UTC every day, which lands in evening prime time for
+// US/CA (Checked against AEDT/NZDT too: that's midday the next day in
+// Australia/NZ, also a reasonable browsing window) -- change these two
+// numbers in products.json to move it. The "previous day's window" check
+// covers a window that starts late enough in the UTC day to still be
+// running past midnight UTC (not needed for the 0/3 default, but keeps this
+// correct if windowStartUtcHour is ever changed to something like 23).
+function isFlashWindowActive(windowStartUtcHour: number, windowHours: number, now = Date.now()): boolean {
+  const DAY_MS = 24 * 60 * 60 * 1000
+  const winMs = windowHours * 60 * 60 * 1000
+  const dayStart = Math.floor(now / DAY_MS) * DAY_MS
+  const winStart = dayStart + windowStartUtcHour * 60 * 60 * 1000
+  if (now >= winStart && now < winStart + winMs) return true
+  const prevStart = winStart - DAY_MS
+  return now >= prevStart && now < prevStart + winMs
+}
+
 type CountryCode = "AU" | "NZ" | "US" | "CA" | "EU"
 
 const CURRENCY_BY_COUNTRY: Record<CountryCode, string> = {
@@ -159,6 +180,17 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     bundleQtyExtra?: Record<string, Record<CountryCode, number>>
     bundleMaxQty?: number
     bundleMinQty?: number
+    // Daily flash-clearance discount window (see flashDiscountMinorOff()
+    // below for how this is turned into an actual amount-off coupon): a flat
+    // $ amount, per country, that's only honoured while the current UTC time
+    // falls inside the window — never from anything the browser sends, and
+    // never changing the displayed product-page price, only the amount
+    // actually charged at checkout.
+    flashDiscount?: {
+      amounts?: Partial<Record<CountryCode, number>>
+      windowStartUtcHour?: number
+      windowHours?: number
+    }
   }> = await productsRes.json()
 
   const product = products.find((p) => p.id === productId)
@@ -437,6 +469,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const couponKey = couponCode ? `coupon:${couponCode}` : ""
   let couponRecord: any = null
   let stripeCouponId = ""
+  let isFlashDiscountApplied = false
   const stripeHeaders = {
     Authorization: `Bearer ${stripeSecretKey}`,
     "Content-Type": "application/x-www-form-urlencoded",
@@ -511,6 +544,43 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
   }
 
+  // Flash-clearance discount: an extra flat $ amount off, per country, only
+  // while isFlashWindowActive() says the current UTC time is inside this
+  // product's daily window -- gated here, server-side, on server time, so it
+  // can never be forced active by a crafted request, and it only ever shows
+  // up as a discount line at checkout, never as a changed price on the
+  // product page itself (product.html's own banner is purely informational
+  // and uses the same window maths just to announce when it's live).
+  // Skipped whenever a welcome/admin coupon already created a discount above
+  // -- Stripe Checkout Sessions only accept one discount per session.
+  if (!stripeCouponId && product.flashDiscount?.amounts && typeof product.flashDiscount.windowHours === "number") {
+    const flashAmount = product.flashDiscount.amounts[country]
+    const windowActive = isFlashWindowActive(product.flashDiscount.windowStartUtcHour || 0, product.flashDiscount.windowHours)
+    if (windowActive && typeof flashAmount === "number" && flashAmount > 0) {
+      try {
+        const discountMinor = Math.max(0, Math.min(Math.round(flashAmount * 100), Math.round(unitPrice * 100)))
+        if (discountMinor > 0) {
+          const flashCouponParams = new URLSearchParams()
+          flashCouponParams.set("amount_off", String(discountMinor))
+          flashCouponParams.set("currency", currency)
+          flashCouponParams.set("duration", "once")
+          flashCouponParams.set("max_redemptions", "1")
+          flashCouponParams.set("name", "Flash clearance sale")
+          const flashCouponRes = await fetch("https://api.stripe.com/v1/coupons", { method: "POST", headers: stripeHeaders, body: flashCouponParams.toString() })
+          const flashCreated: any = await flashCouponRes.json()
+          if (flashCouponRes.ok && flashCreated?.id) {
+            stripeCouponId = flashCreated.id
+            isFlashDiscountApplied = true
+          } else {
+            console.error("Flash discount coupon create failed (checkout still proceeds at full price):", JSON.stringify(flashCreated))
+          }
+        }
+      } catch (err) {
+        console.error("Flash discount coupon could not be created (checkout still proceeds at full price):", err instanceof Error ? err.message : err)
+      }
+    }
+  }
+
   const params = new URLSearchParams()
   params.set("mode", "payment")
   params.set("success_url", `${siteUrl}/thank-you.html?session_id={CHECKOUT_SESSION_ID}`)
@@ -582,7 +652,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (metaFbp) params.set("metadata[meta_fbp]", metaFbp)
   if (stripeCouponId) {
     params.set("discounts[0][coupon]", stripeCouponId)
-    params.set("metadata[welcome_code]", couponCode)
+    if (couponCode) params.set("metadata[welcome_code]", couponCode)
+    if (isFlashDiscountApplied) params.set("metadata[flash_discount]", "1")
   }
 
   // Checkout page colours, matching the storefront's pastel theme (violet
@@ -646,7 +717,10 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   // Remember which checkout the code is tied to, so it can't be used twice.
-  if (stripeCouponId && env.ORDERS_KV) {
+  // Only for the manual welcome/admin coupon path (couponRecord) — the flash
+  // discount has no single-use code to track; a shopper who orders at any
+  // point while the clock hasn't hit zero gets it, with no per-code limit.
+  if (couponCode && stripeCouponId && env.ORDERS_KV) {
     await env.ORDERS_KV.put(couponKey, JSON.stringify({ ...couponRecord, status: "pending", sessionId: session.id, pendingAt: new Date().toISOString() }))
   }
 

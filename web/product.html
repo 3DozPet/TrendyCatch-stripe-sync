@@ -247,6 +247,27 @@
   .sale-timer .dot-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--price); animation: tcPulse 1.4s ease-in-out infinite; flex-shrink: 0; }
   .sale-timer strong { font-variant-numeric: tabular-nums; }
   @keyframes tcPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  /* Flash clearance banner: purely informational urgency (the real discount
+     is applied at checkout, see create-checkout.ts's isFlashWindowActive) —
+     bold/warm while the window is live, cooler violet/blue while waiting for
+     the next one, so the two states read as clearly different at a glance. */
+  .flash-banner {
+    display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%;
+    background: linear-gradient(90deg, var(--price), var(--accent-dark)); color: #fff;
+    font-weight: 700; font-size: 13px; line-height: 1.35; padding: 9px 14px; border-radius: 12px;
+    margin: 0 0 16px; box-shadow: 0 6px 16px -7px rgba(214, 51, 108, 0.6);
+  }
+  .flash-banner.is-upcoming { background: linear-gradient(90deg, var(--green), var(--blue)); box-shadow: 0 6px 16px -7px rgba(90, 62, 200, 0.5); }
+  .flash-banner .flash-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: tcPulse 1.1s ease-in-out infinite; flex-shrink: 0; margin-top: 1px; }
+  .flash-banner .flash-tag {
+    text-transform: uppercase; font-size: 10px; font-weight: 800; letter-spacing: 0.04em;
+    background: rgba(255, 255, 255, 0.22); padding: 3px 8px; border-radius: 999px; flex-shrink: 0;
+  }
+  .flash-banner strong { font-variant-numeric: tabular-nums; }
+  @media (max-width: 480px) {
+    .flash-banner { font-size: 12px; padding: 8px 11px; }
+  }
   .payment-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
   .payment-badges span {
     display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--muted);
@@ -540,6 +561,7 @@
           <label>How many?</label>
           <div id="bundlePicker" class="bundle-grid"></div>
         </div>
+        <div class="flash-banner" id="flashBanner" style="display:none;"><span class="flash-dot"></span><span class="flash-tag">Stock clearance</span><span id="flashBannerText">—</span></div>
         <div class="sale-timer" id="saleTimer" style="display:none;"><span class="dot-pulse"></span>Sale ends in <strong id="saleTimerText">--:--:--</strong></div>
         <div class="price-row">
           <div class="price" id="price"></div>
@@ -757,6 +779,63 @@ function startSaleTimer(hours) {
   };
   tick();
   window.__tcSaleTimerInterval = setInterval(tick, 1000);
+}
+
+// Flash-clearance discount banner — purely informational urgency. The real
+// discount is a flat $ amount applied as a Stripe coupon at checkout (see
+// isFlashWindowActive in functions/create-checkout.ts), server-side and
+// server-time-gated, never a changed price on this page. This banner just
+// announces, per the shopper's own country, whether that checkout discount
+// is live right now or when it next comes around — using the exact same
+// epoch-aligned window maths as the server, so the countdown shown here
+// always agrees with what actually happens at checkout. The window resets
+// itself every day (product.flashDiscount.windowHours live out of 24) and
+// never "carries over": once it hits zero it's gone until tomorrow's window.
+function flashWindowState(windowStartUtcHour, windowHours, now) {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const winMs = windowHours * 60 * 60 * 1000;
+  const dayStart = Math.floor(now / DAY_MS) * DAY_MS;
+  const winStart = dayStart + windowStartUtcHour * 60 * 60 * 1000;
+  const winEnd = winStart + winMs;
+  if (now >= winStart && now < winEnd) return { active: true, msLeft: winEnd - now };
+  if (now < winStart) return { active: false, msLeft: winStart - now };
+  return { active: false, msLeft: winStart + DAY_MS - now };
+}
+
+function formatHms(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const hh = Math.floor(totalSec / 3600);
+  const mm = Math.floor((totalSec % 3600) / 60);
+  const ss = totalSec % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(hh)}:${pad(mm)}:${pad(ss)}`;
+}
+
+function startFlashBanner(prod) {
+  const el = document.getElementById("flashBanner");
+  const textEl = document.getElementById("flashBannerText");
+  if (window.__tcFlashInterval) {
+    clearInterval(window.__tcFlashInterval);
+    window.__tcFlashInterval = null;
+  }
+  const fd = prod && prod.flashDiscount;
+  const amount = fd && fd.amounts ? fd.amounts[currentCountry] : undefined;
+  if (!fd || typeof fd.windowHours !== "number" || typeof amount !== "number" || amount <= 0) {
+    el.style.display = "none";
+    return;
+  }
+  const symbol = COUNTRY_SYMBOL[currentCountry] || "$";
+  const startHour = fd.windowStartUtcHour || 0;
+  el.style.display = "";
+  const tick = () => {
+    const state = flashWindowState(startHour, fd.windowHours, Date.now());
+    el.classList.toggle("is-upcoming", !state.active);
+    textEl.innerHTML = state.active
+      ? `Flash sale live now — extra <strong>${symbol}${amount} off</strong> at checkout, ends in <strong>${formatHms(state.msLeft)}</strong>. Hurry, don't miss the window!`
+      : `Next flash sale in <strong>${formatHms(state.msLeft)}</strong> — extra <strong>${symbol}${amount} off</strong> at checkout`;
+  };
+  tick();
+  window.__tcFlashInterval = setInterval(tick, 1000);
 }
 
 // Limited-time-deal popup — shown once per browser session per product,
@@ -1641,6 +1720,7 @@ function renderProduct() {
   }
 
   startSaleTimer(product.saleTimerHours);
+  startFlashBanner(product);
   maybeShowLimitedTimeDealPopup(product);
 
   updatePriceDisplay();

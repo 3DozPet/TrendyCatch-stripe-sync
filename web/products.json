@@ -3963,7 +3963,12 @@
       "closingTitle": "Treat yourself to a little comfort",
       "closingSub": "Cordless warmth and massage, gift-boxed, delivered free."
     },
-    "saleTimerHours": 72
+    "saleTimerHours": 72,
+    "flashDiscount": {
+      "amounts": { "AU": 5, "CA": 5, "US": 3, "NZ": 5, "EU": 3 },
+      "windowStartUtcHour": 0,
+      "windowHours": 3
+    }
   },
   {
     "id": "auto-rotating-ionic-hair-styler",
