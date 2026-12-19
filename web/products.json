@@ -6664,5 +6664,221 @@
       "closingTitle": "Keep it within reach",
       "closingSub": "Cordless suction for the car and the house, delivered free."
     }
+  },
+  {
+    "id": "interactive-led-floor-projector",
+    "title": "Interactive LED Floor Projector Game",
+    "hook": "A press-and-play LED floor projector that lights up a pond scene on your floor or wall — stomp or jump to score, with a fun ladybug, dinosaur or whale design to pick from.",
+    "images": [
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sd5a6e0db19b2435ab479ba49240affa5W.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S9a5f807f7ef64ff59ace9f87bf105b10I.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sa0c832cccef74871bc5541e0e1541ad2Z.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Saa5c4b233ae84766be919fbb9d08f664b.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sffe49045423246d8921ddc4dd2c1b1efE.jpg"
+    ],
+    "variant": "Ladybug Design",
+    "variants": [
+      {
+        "label": "Ladybug Design",
+        "sku": "BUG",
+        "prices": {
+          "AU": 49.95,
+          "CA": 49.95,
+          "NZ": 49.95,
+          "US": 44.95,
+          "EU": 44.95
+        },
+        "compareAt": {
+          "AU": 99.95,
+          "CA": 99.95,
+          "NZ": 99.95,
+          "US": 89.95,
+          "EU": 89.95
+        }
+      },
+      {
+        "label": "Dinosaur Design",
+        "sku": "DINOSAUR",
+        "prices": {
+          "AU": 49.95,
+          "CA": 49.95,
+          "NZ": 49.95,
+          "US": 44.95,
+          "EU": 44.95
+        },
+        "compareAt": {
+          "AU": 99.95,
+          "CA": 99.95,
+          "NZ": 99.95,
+          "US": 89.95,
+          "EU": 89.95
+        }
+      },
+      {
+        "label": "Ocean Whale Design",
+        "sku": "OCEAN",
+        "prices": {
+          "AU": 49.95,
+          "CA": 49.95,
+          "NZ": 49.95,
+          "US": 44.95,
+          "EU": 44.95
+        },
+        "compareAt": {
+          "AU": 99.95,
+          "CA": 99.95,
+          "NZ": 99.95,
+          "US": 89.95,
+          "EU": 89.95
+        }
+      }
+    ],
+    "prices": {
+      "AU": 49.95,
+      "CA": 49.95,
+      "NZ": 49.95,
+      "US": 44.95,
+      "EU": 44.95
+    },
+    "compareAt": {
+      "AU": 99.95,
+      "CA": 99.95,
+      "NZ": 99.95,
+      "US": 89.95,
+      "EU": 89.95
+    },
+    "detail": {
+      "eyebrow": "MOTION-SENSOR · LED FLOOR GAME",
+      "bullets": [
+        "Press start and stomp or jump to score points",
+        "Colourful animated LED projection scene on the floor or wall",
+        "3 fun designs to pick from — Ladybug, Dinosaur and Ocean Whale",
+        "Plug-and-play, no app and no extra batteries to buy",
+        "Great for kids' active play, party games, screen-free family nights"
+      ],
+      "features": [
+        {
+          "icon": "🐞",
+          "title": "Press start, then play",
+          "text": "Set it down, press the start button, and stomp or jump on the lit-up pattern to score."
+        },
+        {
+          "icon": "✨",
+          "title": "Bright animated projection",
+          "text": "Projects a colourful, moving pond or jungle scene across the floor — characters, lily pads and more depending on the design."
+        },
+        {
+          "icon": "🔌",
+          "title": "Plug-and-play",
+          "text": "Built-in power, ready to go out of the box — no app, pairing or batteries required."
+        },
+        {
+          "icon": "🎉",
+          "title": "Screen-free family fun",
+          "text": "An active alternative to screen time, keeping kids moving at home or at a party."
+        },
+        {
+          "icon": "🎨",
+          "title": "3 designs to choose from",
+          "text": "Pick the look that suits your child — Ladybug, Dinosaur or Ocean Whale."
+        }
+      ],
+      "howItWorks": [
+        {
+          "title": "Set it down",
+          "text": "Place it on the floor facing an open space, carpet or hard floor both work."
+        },
+        {
+          "title": "Press start",
+          "text": "Press the button on top to launch the light-up pattern."
+        },
+        {
+          "title": "Stomp & score",
+          "text": "Jump or stomp on the lit shapes as they appear to rack up points."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Does it need batteries?",
+          "a": "No. It's built-in powered and plug-and-play, ready to use out of the box."
+        },
+        {
+          "q": "Which design will I get?",
+          "a": "Pick your favourite from the 3 available — Ladybug, Dinosaur or Ocean Whale — using the option picker above."
+        },
+        {
+          "q": "Does it need an app?",
+          "a": "No app needed. It works straight out of the box."
+        },
+        {
+          "q": "What age is it suitable for?",
+          "a": "It's designed as an active play toy for kids, ideal for family game nights and parties."
+        },
+        {
+          "q": "Is it safe for active indoor play?",
+          "a": "Yes, it's designed for jumping and stomping on carpet or hard floors. Keep breakable items clear of the play area as with any active game."
+        },
+        {
+          "q": "How long does delivery take?",
+          "a": "Orders are usually dispatched within 1 to 3 business days and arrive in roughly 8 to 18 business days depending on your country, with tracking. Shipping is free."
+        },
+        {
+          "q": "What if I'm not happy with it?",
+          "a": "You can request a return within 30 days of receiving it if it's unused and in its original packaging. Email support@trendycatch.us with your order number."
+        }
+      ],
+      "featuresTitle": "Press start, then get moving",
+      "featuresIntro": "No app, no batteries to buy — set it down, press start, and let the stomping begin.",
+      "colours": {
+        "title": "Pick your design",
+        "intro": "3 designs available — choose the one that fits your family.",
+        "items": [
+          {
+            "label": "Ladybug Design",
+            "sku": "BUG",
+            "image": "https://ae-pic-a1.aliexpress-media.com/kf/S9a5f807f7ef64ff59ace9f87bf105b10I.jpg"
+          },
+          {
+            "label": "Dinosaur Design",
+            "sku": "DINOSAUR",
+            "image": "https://ae-pic-a1.aliexpress-media.com/kf/Saa5c4b233ae84766be919fbb9d08f664b.jpg"
+          },
+          {
+            "label": "Ocean Whale Design",
+            "sku": "OCEAN",
+            "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sffe49045423246d8921ddc4dd2c1b1efE.jpg"
+          }
+        ]
+      },
+      "specs": [
+        [
+          "Gameplay",
+          "Press start, then jump/stomp to score"
+        ],
+        [
+          "Power",
+          "Built-in, plug-and-play"
+        ],
+        [
+          "App required",
+          "No"
+        ],
+        [
+          "Designs",
+          "Ladybug, Dinosaur, Ocean Whale"
+        ],
+        [
+          "Recommended age",
+          "14 years and under (family/party game)"
+        ],
+        [
+          "Best use",
+          "Kids' active play, party games, screen-free family nights"
+        ]
+      ],
+      "closingTitle": "Get the whole family moving",
+      "closingSub": "Plug-and-play LED floor projection, delivered free."
+    },
+    "saleTimerHours": 72
   }
 ]
