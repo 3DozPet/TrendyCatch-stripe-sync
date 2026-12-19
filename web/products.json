@@ -6895,7 +6895,14 @@
     },
     "saleTimerHours": 72,
     "flashDiscount": {
-      "windowHours": 3
+      "windowHours": 3,
+      "amounts": {
+        "AU": 5,
+        "NZ": 5,
+        "US": 5,
+        "CA": 5,
+        "EU": 5
+      }
     }
   }
 ]
