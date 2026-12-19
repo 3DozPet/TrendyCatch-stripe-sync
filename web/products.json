@@ -6668,7 +6668,7 @@
   {
     "id": "interactive-led-floor-projector",
     "title": "Interactive LED Floor Projector Game",
-    "hook": "A press-and-play LED floor projector that lights up a pond scene on your floor or wall — stomp or jump to score, with a fun ladybug, dinosaur or whale design to pick from.",
+    "hook": "A press-and-play LED floor projector that lights up a glowing scene on your floor — one big button to start, then stomp or jump to pop and score. Pick a Ladybug, Dinosaur or Ocean Whale design.",
     "images": [
       "https://ae-pic-a1.aliexpress-media.com/kf/Sd5a6e0db19b2435ab479ba49240affa5W.jpg",
       "https://ae-pic-a1.aliexpress-media.com/kf/S9a5f807f7ef64ff59ace9f87bf105b10I.jpg",
@@ -6750,17 +6750,28 @@
     "detail": {
       "eyebrow": "MOTION-SENSOR · LED FLOOR GAME",
       "bullets": [
-        "Press start and stomp or jump to score points",
-        "Colourful animated LED projection scene on the floor or wall",
+        "One big button — press it and the scene lights up",
+        "Stomp = pop: step on a projected creature and it bursts to life",
+        "Soft night-light glow from a ring around the base",
         "3 fun designs to pick from — Ladybug, Dinosaur and Ocean Whale",
-        "Plug-and-play, no app and no extra batteries to buy",
+        "USB rechargeable, no app and no extra batteries to buy",
         "Great for kids' active play, party games, screen-free family nights"
       ],
       "features": [
         {
+          "icon": "🔘",
+          "title": "One big button",
+          "text": "A single button to press — no setup, no app, the projection lights up straight away."
+        },
+        {
           "icon": "🐞",
-          "title": "Press start, then play",
-          "text": "Set it down, press the start button, and stomp or jump on the lit-up pattern to score."
+          "title": "Stomp = pop",
+          "text": "Step on a projected creature in the scene and watch it react — simple, satisfying gameplay for little feet."
+        },
+        {
+          "icon": "🌙",
+          "title": "Soft night-light glow",
+          "text": "A gentle glowing ring around the base doubles as a calming night light once play winds down."
         },
         {
           "icon": "✨",
@@ -6768,14 +6779,9 @@
           "text": "Projects a colourful, moving pond or jungle scene across the floor — characters, lily pads and more depending on the design."
         },
         {
-          "icon": "🔌",
-          "title": "Plug-and-play",
-          "text": "Built-in power, ready to go out of the box — no app, pairing or batteries required."
-        },
-        {
-          "icon": "🎉",
-          "title": "Screen-free family fun",
-          "text": "An active alternative to screen time, keeping kids moving at home or at a party."
+          "icon": "🔋",
+          "title": "USB rechargeable",
+          "text": "Charges by USB — no app, pairing or disposable batteries required."
         },
         {
           "icon": "🎨",
@@ -6789,18 +6795,18 @@
           "text": "Place it on the floor facing an open space, carpet or hard floor both work."
         },
         {
-          "title": "Press start",
-          "text": "Press the button on top to launch the light-up pattern."
+          "title": "Press the big button",
+          "text": "One press lights up the projected scene — no app, no pairing."
         },
         {
           "title": "Stomp & score",
-          "text": "Jump or stomp on the lit shapes as they appear to rack up points."
+          "text": "Jump or stomp on the lit-up creatures as they appear to make them pop and rack up points."
         }
       ],
       "faq": [
         {
           "q": "Does it need batteries?",
-          "a": "No. It's built-in powered and plug-and-play, ready to use out of the box."
+          "a": "No. It's USB rechargeable, so there's no disposable batteries to buy."
         },
         {
           "q": "Which design will I get?",
@@ -6808,15 +6814,19 @@
         },
         {
           "q": "Does it need an app?",
-          "a": "No app needed. It works straight out of the box."
+          "a": "No app needed. Press the one big button and it's ready to play."
         },
         {
           "q": "What age is it suitable for?",
-          "a": "It's designed as an active play toy for kids, ideal for family game nights and parties."
+          "a": "It's recommended for ages 3 and up, as an active play toy for family game nights and parties."
         },
         {
           "q": "Is it safe for active indoor play?",
           "a": "Yes, it's designed for jumping and stomping on carpet or hard floors. Keep breakable items clear of the play area as with any active game."
+        },
+        {
+          "q": "Can it be used as a night light too?",
+          "a": "Yes — the ring of light around the base gives a soft glow, nice for winding down after play."
         },
         {
           "q": "How long does delivery take?",
@@ -6827,8 +6837,8 @@
           "a": "You can request a return within 30 days of receiving it if it's unused and in its original packaging. Email support@trendycatch.us with your order number."
         }
       ],
-      "featuresTitle": "Press start, then get moving",
-      "featuresIntro": "No app, no batteries to buy — set it down, press start, and let the stomping begin.",
+      "featuresTitle": "One button, instant play",
+      "featuresIntro": "Press the big button and the floor lights up — no app, no batteries to buy, just stomp and score.",
       "colours": {
         "title": "Pick your design",
         "intro": "3 designs available — choose the one that fits your family.",
@@ -6853,15 +6863,19 @@
       "specs": [
         [
           "Gameplay",
-          "Press start, then jump/stomp to score"
+          "Press the button, then jump/stomp to pop and score"
         ],
         [
           "Power",
-          "Built-in, plug-and-play"
+          "USB rechargeable"
         ],
         [
           "App required",
           "No"
+        ],
+        [
+          "Size",
+          "Approx. 15cm (Ladybug/Ocean Whale), 20cm (Dinosaur)"
         ],
         [
           "Designs",
@@ -6869,7 +6883,7 @@
         ],
         [
           "Recommended age",
-          "14 years and under (family/party game)"
+          "3 years and up"
         ],
         [
           "Best use",
