@@ -6666,7 +6666,7 @@
     }
   },
   {
-    "id": "interactive-led-floor-projector",
+    "id": "interactive-led-floor-projector-game",
     "title": "Interactive LED Floor Projector Game",
     "hook": "A press-and-play LED floor projector that lights up a glowing scene on your floor — one big button to start, then stomp or jump to pop and score. Pick a Ladybug, Dinosaur or Ocean Whale design.",
     "images": [
@@ -6895,7 +6895,14 @@
     },
     "saleTimerHours": 72,
     "flashDiscount": {
-      "windowHours": 3
+      "windowHours": 3,
+      "amounts": {
+        "AU": 5,
+        "NZ": 5,
+        "US": 5,
+        "CA": 5,
+        "EU": 5
+      }
     }
   }
 ]
