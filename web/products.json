@@ -6664,5 +6664,241 @@
       "closingTitle": "Keep it within reach",
       "closingSub": "Cordless suction for the car and the house, delivered free."
     }
+  },
+  {
+    "id": "interactive-led-floor-projector",
+    "title": "Interactive LED Floor Projector Game",
+    "hook": "A motion-sensing LED floor projector that lights up and reacts to jumps, stomps and paws — an active indoor game for kids' parties, and a chase toy cats can't leave alone.",
+    "images": [
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sc658b53c4e1f4ddea06e1599811280c8C.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/Sb328a32834404f49af94e59b0b4517e6F.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S8f53c4a46f974ca8bbcb915a59e640c5b.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S0f0cb585bf974ce98e6fe2fa9658b9f08.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S15b7fa20969146c4b94def8bc29fa7dbD.jpg",
+      "https://ae-pic-a1.aliexpress-media.com/kf/S4e06c327b12b4283ad44920164c6b7735.jpg"
+    ],
+    "variant": "Ladybug Design",
+    "variants": [
+      {
+        "label": "Ladybug Design",
+        "sku": "LADYBUG",
+        "prices": {
+          "AU": 49.95,
+          "CA": 49.95,
+          "NZ": 49.95,
+          "US": 44.95,
+          "EU": 44.95
+        },
+        "compareAt": {
+          "AU": 99.95,
+          "CA": 99.95,
+          "NZ": 99.95,
+          "US": 89.95,
+          "EU": 89.95
+        }
+      },
+      {
+        "label": "Paw Design",
+        "sku": "PAW",
+        "prices": {
+          "AU": 49.95,
+          "CA": 49.95,
+          "NZ": 49.95,
+          "US": 44.95,
+          "EU": 44.95
+        },
+        "compareAt": {
+          "AU": 99.95,
+          "CA": 99.95,
+          "NZ": 99.95,
+          "US": 89.95,
+          "EU": 89.95
+        }
+      },
+      {
+        "label": "Black Cat Design",
+        "sku": "BLACK-CAT",
+        "prices": {
+          "AU": 49.95,
+          "CA": 49.95,
+          "NZ": 49.95,
+          "US": 44.95,
+          "EU": 44.95
+        },
+        "compareAt": {
+          "AU": 99.95,
+          "CA": 99.95,
+          "NZ": 99.95,
+          "US": 89.95,
+          "EU": 89.95
+        }
+      },
+      {
+        "label": "White Cat Design",
+        "sku": "WHITE-CAT",
+        "prices": {
+          "AU": 49.95,
+          "CA": 49.95,
+          "NZ": 49.95,
+          "US": 44.95,
+          "EU": 44.95
+        },
+        "compareAt": {
+          "AU": 99.95,
+          "CA": 99.95,
+          "NZ": 99.95,
+          "US": 89.95,
+          "EU": 89.95
+        }
+      }
+    ],
+    "prices": {
+      "AU": 49.95,
+      "CA": 49.95,
+      "NZ": 49.95,
+      "US": 44.95,
+      "EU": 44.95
+    },
+    "compareAt": {
+      "AU": 99.95,
+      "CA": 99.95,
+      "NZ": 99.95,
+      "US": 89.95,
+      "EU": 89.95
+    },
+    "detail": {
+      "eyebrow": "MOTION-SENSOR · LED FLOOR GAME",
+      "bullets": [
+        "Lights up and reacts the moment it senses a jump, stomp or paw",
+        "Colourful animated LED projection scene on the floor or wall",
+        "4 fun designs to pick from — Ladybug, Paw, Black Cat and White Cat",
+        "Plug-and-play, no app and no extra batteries to buy",
+        "Great for kids' active play, party games, or as a cat chase toy"
+      ],
+      "features": [
+        {
+          "icon": "🐞",
+          "title": "Motion-sensing play",
+          "text": "Detects jumps, stomps or paws and reacts instantly with light and sound-free animation."
+        },
+        {
+          "icon": "✨",
+          "title": "Bright animated projection",
+          "text": "Projects a colourful, moving scene across the floor — pond critters, mice or more depending on the design."
+        },
+        {
+          "icon": "🔌",
+          "title": "Plug-and-play",
+          "text": "Built-in power, ready to go out of the box — no app, pairing or batteries required."
+        },
+        {
+          "icon": "🎉",
+          "title": "Active indoor fun",
+          "text": "Keeps kids moving and engaged indoors, and gives cats a hunting-style game to chase."
+        },
+        {
+          "icon": "🎨",
+          "title": "4 designs to choose from",
+          "text": "Pick the look that suits your home or your little one — Ladybug, Paw, Black Cat or White Cat."
+        }
+      ],
+      "howItWorks": [
+        {
+          "title": "Place it",
+          "text": "Set it on the floor facing an open space, carpet or hard floor both work."
+        },
+        {
+          "title": "Switch on",
+          "text": "It's plug-and-play — no app, no pairing, just power it on."
+        },
+        {
+          "title": "Jump, stomp or chase",
+          "text": "Movement over the projection triggers the lights — the more it's played with, the more it reacts."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Does it need batteries?",
+          "a": "No. It's built-in powered and plug-and-play, ready to use out of the box."
+        },
+        {
+          "q": "Is it for kids, or for cats?",
+          "a": "Both. It's an active motion game for kids' play and parties, and the moving projected shapes also make a great chase toy for cats."
+        },
+        {
+          "q": "Which design will I get?",
+          "a": "Pick your favourite from the 4 available — Ladybug, Paw, Black Cat or White Cat — using the option picker above."
+        },
+        {
+          "q": "Does it need an app?",
+          "a": "No app needed. It works straight out of the box."
+        },
+        {
+          "q": "Is it safe for active indoor play?",
+          "a": "Yes, it's designed for jumping and stomping on carpet or hard floors. Keep breakable items clear of the play area as with any active game."
+        },
+        {
+          "q": "How long does delivery take?",
+          "a": "Orders are usually dispatched within 1 to 3 business days and arrive in roughly 8 to 18 business days depending on your country, with tracking. Shipping is free."
+        },
+        {
+          "q": "What if I'm not happy with it?",
+          "a": "You can request a return within 30 days of receiving it if it's unused and in its original packaging. Email support@trendycatch.us with your order number."
+        }
+      ],
+      "featuresTitle": "Lights up the moment play starts",
+      "featuresIntro": "No app, no batteries to buy — just switch it on and start jumping, stomping or chasing.",
+      "colours": {
+        "title": "Pick your design",
+        "intro": "4 designs available — choose the one that fits your home.",
+        "items": [
+          {
+            "label": "Ladybug Design",
+            "sku": "LADYBUG",
+            "image": "https://ae-pic-a1.aliexpress-media.com/kf/Sb328a32834404f49af94e59b0b4517e6F.jpg"
+          },
+          {
+            "label": "Paw Design",
+            "sku": "PAW",
+            "image": "https://ae-pic-a1.aliexpress-media.com/kf/S15b7fa20969146c4b94def8bc29fa7dbD.jpg"
+          },
+          {
+            "label": "Black Cat Design",
+            "sku": "BLACK-CAT",
+            "image": "https://ae-pic-a1.aliexpress-media.com/kf/S0f0cb585bf974ce98e6fe2fa9658b9f08.jpg"
+          },
+          {
+            "label": "White Cat Design",
+            "sku": "WHITE-CAT",
+            "image": "https://ae-pic-a1.aliexpress-media.com/kf/S4e06c327b12b4283ad44920164c6b7735.jpg"
+          }
+        ]
+      },
+      "specs": [
+        [
+          "Trigger",
+          "Motion-sensing (jump, stomp or paw)"
+        ],
+        [
+          "Power",
+          "Built-in, plug-and-play"
+        ],
+        [
+          "App required",
+          "No"
+        ],
+        [
+          "Designs",
+          "Ladybug, Paw, Black Cat, White Cat"
+        ],
+        [
+          "Best use",
+          "Kids' active play, party games, cat chase toy"
+        ]
+      ],
+      "closingTitle": "Get the whole room moving",
+      "closingSub": "Plug-and-play LED floor projection, delivered free."
+    },
+    "saleTimerHours": 72
   }
 ]
