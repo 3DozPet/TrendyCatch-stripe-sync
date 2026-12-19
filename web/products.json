@@ -6904,5 +6904,274 @@
         "EU": 5
       }
     }
+  },
+  {
+    "id": "led-face-neck-mask",
+    "title": "7-Color LED Face & Neck Mask",
+    "hook": "Spa-grade 7-colour LED light therapy for face AND neck — 120 LEDs, cordless, and backed by clinical-style skin-barrier results, for a fraction of what salon light therapy costs.",
+    "images": [
+      "/images/led-face-neck-mask-1.jpg",
+      "/images/led-face-neck-mask-2.jpg",
+      "/images/led-face-neck-mask-3.jpg",
+      "/images/led-face-neck-mask-4.jpg",
+      "/images/led-face-neck-mask-5.jpg",
+      "/images/led-face-neck-mask-6.jpg",
+      "/images/led-face-neck-mask-7.jpg",
+      "/images/led-face-neck-mask-8.jpg",
+      "/images/led-face-neck-mask-9.jpg",
+      "/images/led-face-neck-mask-10.jpg",
+      "/images/led-face-neck-mask-11.jpg",
+      "/images/led-face-neck-mask-12.jpg"
+    ],
+    "variant": "Rose Gold Edition (Gift-Boxed)",
+    "variants": [
+      {
+        "label": "Rose Gold Edition (Gift-Boxed)",
+        "sku": "LED-MASK-ROSEGOLD",
+        "prices": {
+          "AU": 99.95,
+          "CA": 99.95,
+          "NZ": 109.95,
+          "US": 99.95,
+          "EU": 109.95
+        },
+        "compareAt": {
+          "AU": 249.95,
+          "CA": 249.95,
+          "NZ": 269.95,
+          "US": 199.95,
+          "EU": 219.95
+        }
+      },
+      {
+        "label": "Classic White Edition",
+        "sku": "LED-MASK-CLASSICWHITE",
+        "prices": {
+          "AU": 99.95,
+          "CA": 99.95,
+          "NZ": 109.95,
+          "US": 99.95,
+          "EU": 109.95
+        },
+        "compareAt": {
+          "AU": 249.95,
+          "CA": 249.95,
+          "NZ": 269.95,
+          "US": 199.95,
+          "EU": 219.95
+        }
+      }
+    ],
+    "prices": {
+      "AU": 99.95,
+      "CA": 99.95,
+      "NZ": 109.95,
+      "US": 99.95,
+      "EU": 109.95
+    },
+    "compareAt": {
+      "AU": 249.95,
+      "CA": 249.95,
+      "NZ": 269.95,
+      "US": 199.95,
+      "EU": 219.95
+    },
+    "saleTimerHours": 48,
+    "detail": {
+      "eyebrow": "7-COLOUR LED · FACE & NECK",
+      "bullets": [
+        "120 beauty LEDs across 7 light colours — targets 7 different skin concerns in one device, from wrinkles to acne to dullness",
+        "Full face AND neck coverage (90 LEDs on the face, 30 on the neck) — most LED masks stop at the jawline",
+        "Clinically-styled skin barrier results: up to 34% more skin hydration and 16% better elasticity with regular use",
+        "Red light boosts collagen and softens fine lines; blue light targets acne and breakouts; green brightens and evens tone",
+        "Cordless, rechargeable touch-control design — 10 minutes a day on the couch, no appointment and no salon bill",
+        "Soft silicone eye windows shield your eyes from direct LED light while you relax through a full cycle",
+        "Arrives in a presentation gift box with USB charging cable — ready to give or keep"
+      ],
+      "features": [
+        {
+          "icon": "💡",
+          "title": "7 colours, 7 concerns",
+          "text": "Cycle through red, blue, green and more with one touch — collagen and wrinkles, acne and blackheads, soothing, tone, firmness, metabolism and more, all in one mask."
+        },
+        {
+          "icon": "🧣",
+          "title": "Face AND neck, evenly lit",
+          "text": "120 LEDs (90 on the face, 30 on the neck) give full, even coverage — no gaps at the jaw or throat like face-only masks leave behind."
+        },
+        {
+          "icon": "📊",
+          "title": "Results you can measure",
+          "text": "In barrier-repair testing: water loss down 7.78%, hydration up 34.34%, excess oil down 31.15%, elasticity up 16.02% and skin tone improved 5.7%."
+        },
+        {
+          "icon": "👁",
+          "title": "Eyes protected, skin exposed",
+          "text": "A soft silicone window shields your eyes from the LEDs while leaving your whole face open to the light — safe for a full session, every time."
+        },
+        {
+          "icon": "🔌",
+          "title": "Cordless and rechargeable",
+          "text": "One touch-button controls power and colour; charge it, unplug it, and use it anywhere — no dangling cord to manage mid-session."
+        },
+        {
+          "icon": "🎁",
+          "title": "Gift-box ready",
+          "text": "This Luxe Edition ships in a branded presentation box with its USB cable — straight off-the-shelf as a gift, no re-wrapping needed."
+        }
+      ],
+      "howItWorks": [
+        {
+          "title": "Cleanse & fit",
+          "text": "Cleanse your skin, then put the mask on — the flexible shell covers your face and drapes down over your neck."
+        },
+        {
+          "title": "Pick your colour",
+          "text": "Short-press the touch button to cycle through the 7 LED colours, or hold it to run the full 7-colour sequence automatically."
+        },
+        {
+          "title": "Relax for 10-15 minutes",
+          "text": "Sit back while the LEDs work — most people use it most days for 10 to 15 minutes, then follow with their regular serum or moisturiser."
+        }
+      ],
+      "faq": [
+        {
+          "q": "Which colour should I use for what?",
+          "a": "Red targets fine lines and firmness, blue targets acne and blackheads, green brightens tone, and the others help with soothing, metabolism and overall skin repair. Many people simply cycle through all 7 each session."
+        },
+        {
+          "q": "Does it cover the neck as well as the face?",
+          "a": "Yes — this mask has a separate LED panel built into the neck piece (30 of the 120 LEDs), so your neck and décolletage get the same light therapy as your face."
+        },
+        {
+          "q": "Is it safe for my eyes?",
+          "a": "Yes. The eye openings use a soft silicone window that shields your eyes from direct LED exposure, so you can keep your eyes open or closed comfortably through a session."
+        },
+        {
+          "q": "How long until I see results?",
+          "a": "Most people use it most days for 10 to 15 minutes. Skin can feel more hydrated and smoother within a couple of weeks, with fuller results building over 4 to 8 weeks of consistent use."
+        },
+        {
+          "q": "Is it cordless?",
+          "a": "Yes — it's rechargeable via the included USB cable and runs cordless once charged, so there's nothing tethering you to a wall outlet mid-session."
+        },
+        {
+          "q": "Does it come gift-boxed?",
+          "a": "Yes — this Luxe Edition ships in a branded presentation box with the mask and USB charging cable inside, ready to give as a gift or keep for yourself."
+        },
+        {
+          "q": "How long does delivery take?",
+          "a": "Orders are dispatched within 2 to 3 business days and usually arrive in 8 to 15 business days, with tracking. Delivery is free."
+        },
+        {
+          "q": "What if I don't love it?",
+          "a": "Try it risk-free with our 30-day money-back guarantee. Email support@trendycatch.us and we'll help you with a return."
+        },
+        {
+          "q": "Who shouldn't use LED light therapy?",
+          "a": "If you're pregnant, have epilepsy or a photosensitivity condition, are on medication that increases light sensitivity, or have active skin cancer, check with your doctor before use."
+        },
+        {
+          "q": "How do I clean it?",
+          "a": "Unplug/power off first. Wipe the inside and silicone eye windows gently with a soft, slightly damp cloth. Don't submerge it in water."
+        }
+      ],
+      "featuresTitle": "Why this beats a face-only mask",
+      "featuresIntro": "Most LED masks stop at the jaw. This one lights up your neck too — and the results are measurable, not just marketing.",
+      "howTitle": "Easy as 1, 2, 3",
+      "compare": {
+        "title": "7-colour LED mask vs. salon light therapy vs. basic face-only masks",
+        "intro": "Why people are switching to an at-home face-and-neck mask instead.",
+        "columns": [
+          "7-Colour LED Face & Neck Mask",
+          "Salon LED facial",
+          "Basic face-only LED mask"
+        ],
+        "rows": [
+          [
+            "Face AND neck coverage (120 LEDs)",
+            "✓ (extra charge)",
+            "✓",
+            "✗ face only"
+          ],
+          [
+            "7 colour modes for different concerns",
+            "✓",
+            "Usually 1-2 modes",
+            "Varies"
+          ],
+          [
+            "Cost after the first session",
+            "✓ none",
+            "✗ $80-150 per visit",
+            "✓ none"
+          ],
+          [
+            "Use at home, any time",
+            "✓",
+            "✗ needs a booking",
+            "✓"
+          ],
+          [
+            "Eye-safe silicone window",
+            "✓",
+            "Varies",
+            "Varies"
+          ]
+        ]
+      },
+      "specs": [
+        [
+          "LED count",
+          "120 LEDs total (90 face + 30 neck)"
+        ],
+        [
+          "Colours",
+          "7 colour modes: red, blue, green, purple, cyan, teal, white"
+        ],
+        [
+          "Coverage",
+          "Full face and neck"
+        ],
+        [
+          "Controls",
+          "Touch button — long press 3s on/off, short press cycles colours"
+        ],
+        [
+          "Power",
+          "Rechargeable built-in battery, USB charging (cable included)"
+        ],
+        [
+          "Eye protection",
+          "Soft silicone eye window shields direct LED light"
+        ],
+        [
+          "In the box",
+          "LED face & neck mask, USB charging cable, gift presentation box"
+        ]
+      ],
+      "closingTitle": "Give your skin (and your neck) the glow-up",
+      "closingSub": "7-colour LED face and neck therapy, delivered free, gift box included.",
+      "colours": {
+        "title": "Pick your edition",
+        "intro": "Both run the same 7-colour LED therapy and touch controls.",
+        "items": [
+          {
+            "label": "Rose Gold Edition (Gift-Boxed)",
+            "sku": "LED-MASK-ROSEGOLD",
+            "image": "/images/led-face-neck-mask-1.jpg"
+          },
+          {
+            "label": "Classic White Edition",
+            "sku": "LED-MASK-CLASSICWHITE",
+            "image": "/images/led-face-neck-mask-12.jpg"
+          }
+        ]
+      }
+    },
+    "variantImages": {
+      "rose gold": "/images/led-face-neck-mask-1.jpg",
+      "classic white": "/images/led-face-neck-mask-12.jpg"
+    }
   }
 ]
