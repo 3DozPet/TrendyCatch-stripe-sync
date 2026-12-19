@@ -4457,6 +4457,19 @@ document.getElementById('draftsAddManual').addEventListener('click', () => {
 function abandonedRecoveryBadge(recovered) {
   return recovered ? { label: 'Recovered', cls: 'pay-paid' } : { label: 'Not recovered', cls: 'pay-unpaid' };
 }
+// Shared by both the inline row buttons and the detail-modal buttons --
+// see admin-abandoned-checkout-status.ts for what 'archived' vs 'deleted'
+// vs null actually do (both are local-only hide flags; neither touches
+// Stripe). Throws on failure so callers can show the error their own way;
+// returns false (not thrown) on a 401 redirect, since reloadIfUnauthorized
+// already handles that.
+async function postAbandonedCheckoutStatus(checkout, next) {
+  const r = await fetch('/admin-abandoned-checkout-status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: checkout.id, status: next }) });
+  if (reloadIfUnauthorized(r.status)) return false;
+  const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to update');
+  checkout.status = next;
+  return true;
+}
 function buildAbandonedRow(checkout) {
   const row = orderElement('div', null, 'sub-row');
   row.style.cursor = 'pointer';
@@ -4467,6 +4480,26 @@ function buildAbandonedRow(checkout) {
   metaLine.style.color = 'var(--muted)'; metaLine.style.fontSize = '12px'; metaLine.style.marginTop = '3px';
   left.append(metaLine);
   const right = orderElement('span', null, 'sub-meta');
+  // Archive/Delete right on the row -- same actions as the detail modal's
+  // buttons, so a "No email" row with nothing else actionable on it can be
+  // cleared without opening it first. Placed before the email badge, as asked.
+  const archiveBtn = orderElement('button', checkout.status === 'archived' ? 'Unarchive' : 'Archive');
+  archiveBtn.type = 'button'; archiveBtn.className = 'header-btn'; archiveBtn.style.marginRight = '6px';
+  archiveBtn.addEventListener('click', async (ev) => {
+    ev.stopPropagation();
+    archiveBtn.disabled = true;
+    try { if (await postAbandonedCheckoutStatus(checkout, checkout.status === 'archived' ? null : 'archived')) refreshAbandoned(); }
+    catch (err) { alert(err.message || 'Unable to update'); archiveBtn.disabled = false; }
+  });
+  const deleteBtn = orderElement('button', 'Delete'); deleteBtn.type = 'button'; deleteBtn.className = 'header-btn'; deleteBtn.style.marginRight = '8px';
+  deleteBtn.addEventListener('click', async (ev) => {
+    ev.stopPropagation();
+    if (!confirm('Delete this abandoned checkout?\n\nThis only hides it from this dashboard — Stripe has no delete for an expired checkout, so it still exists there. There\'s no restore button here; bringing it back needs a direct database fix.')) return;
+    deleteBtn.disabled = true;
+    try { if (await postAbandonedCheckoutStatus(checkout, 'deleted')) refreshAbandoned(); }
+    catch (err) { alert(err.message || 'Unable to update'); deleteBtn.disabled = false; }
+  });
+  right.append(archiveBtn, deleteBtn);
   right.append(statusBadgeEl(checkout.email ? { label: 'Has email', cls: 'pay-paid' } : { label: 'No email', cls: 'pay-unpaid' }));
   right.append(statusBadgeEl(abandonedRecoveryBadge(checkout.recovered)));
   if (checkout.status === 'archived') { const b = statusBadgeEl({ label: 'Archived', cls: '' }); b.style.background = 'var(--muted-soft)'; right.append(b); }
@@ -4582,10 +4615,7 @@ async function openAbandonedDetailModal(checkout) {
   async function setAbandonedStatus(next) {
     archiveBtn.disabled = true; deleteBtn.disabled = true;
     try {
-      const r = await fetch('/admin-abandoned-checkout-status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: checkout.id, status: next }) });
-      if (reloadIfUnauthorized(r.status)) return;
-      const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to update');
-      checkout.status = next;
+      if (!(await postAbandonedCheckoutStatus(checkout, next))) return;
       document.getElementById('abandonedDetailModal').hidden = true;
       refreshAbandoned();
     } catch (err) {
