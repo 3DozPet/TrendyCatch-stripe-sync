@@ -502,6 +502,11 @@ header .status { font-size:13px; color:var(--muted); display:flex; align-items:c
 .inbox-panel .inbox-body { white-space:pre-wrap; word-break:break-word; font-size:13.5px; background:var(--surface-2); border-radius:8px; padding:12px; margin:4px 0 10px; }
 .subscribers-panel .sub-meta { color:var(--muted); font-size:12.5px; white-space:nowrap; }
 
+/* ---- Inbox lists: a fixed-height scrollable window (~12 rows) so a
+   busy inbox doesn't keep stretching the page taller — past that point
+   older rows scroll up out of view inside the box instead. ---- */
+#inboxList, #adminInboxList, #tradeInboxList { max-height:480px; overflow-y:auto; }
+
 /* ---- Section headings (Orders / Customers / Products / live) ---- */
 .section-heading { max-width:1200px; margin:34px auto 14px; display:flex; align-items:end; justify-content:space-between; gap:12px; flex-wrap:wrap; }
 .section-heading h2 { font-size:18px; margin:0; font-weight:800; color:var(--ink); letter-spacing:-.01em; }
