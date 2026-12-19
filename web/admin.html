@@ -1265,7 +1265,7 @@ main#orderList { display:flex; flex-direction:column; gap:12px; }
   </div>
 </section>
 
-<section class="panel history-panel" id="abandoned"><div class="history-head"><div><h2>Abandoned checkouts</h2><p>Stripe checkouts a customer started but never finished paying</p></div><button id="abandonedRefresh" type="button">Refresh</button></div><p id="abandonedStatus" role="status">Loading…</p><div class="breakdown subscribers-panel" style="max-width:1100px;margin:0 auto;"><div id="abandonedList"></div></div></section>
+<section class="panel history-panel" id="abandoned"><div class="history-head"><div><h2>Abandoned checkouts</h2><p>Stripe checkouts a customer started but never finished paying</p></div><label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);white-space:nowrap;"><input type="checkbox" id="abandonedShowArchived"> Show archived</label><button id="abandonedRefresh" type="button">Refresh</button></div><p id="abandonedStatus" role="status">Loading…</p><div class="breakdown subscribers-panel" style="max-width:1100px;margin:0 auto;"><div id="abandonedList"></div></div></section>
 
 <div class="modal-overlay" id="abandonedDetailModal" hidden>
   <div class="modal-box">
@@ -4469,6 +4469,7 @@ function buildAbandonedRow(checkout) {
   const right = orderElement('span', null, 'sub-meta');
   right.append(statusBadgeEl(checkout.email ? { label: 'Has email', cls: 'pay-paid' } : { label: 'No email', cls: 'pay-unpaid' }));
   right.append(statusBadgeEl(abandonedRecoveryBadge(checkout.recovered)));
+  if (checkout.status === 'archived') { const b = statusBadgeEl({ label: 'Archived', cls: '' }); b.style.background = 'var(--muted-soft)'; right.append(b); }
   if (checkout.email) {
     const emailBtn = orderElement('button', 'Email'); emailBtn.type = 'button'; emailBtn.className = 'header-btn'; emailBtn.style.marginLeft = '8px';
     emailBtn.title = `Email ${checkout.email}`;
@@ -4566,6 +4567,39 @@ async function openAbandonedDetailModal(checkout) {
       previewBtn.textContent = 'Preview email';
     } finally { previewBtn.disabled = false; }
   });
+
+  // Archive / Delete -- these rows come live from Stripe on every load (see
+  // admin-abandoned-checkouts.ts), so unlike an order there's nothing here
+  // to actually delete; both buttons just set a local hide-flag
+  // (migration 0025). Archive is reversible via the "Show archived"
+  // checkbox on the list; Delete isn't -- there's no restore button, same
+  // as the Trendler queue's "Remove from queue" confirm wording.
+  const manageRow = orderElement('div', null, 'history-fields'); manageRow.style.marginTop = '12px';
+  const archiveBtn = orderElement('button', checkout.status === 'archived' ? 'Archived ✓ (click to unarchive)' : 'Archive');
+  archiveBtn.type = 'button'; archiveBtn.className = 'header-btn'; if (checkout.status === 'archived') archiveBtn.classList.add('on');
+  const deleteBtn = orderElement('button', 'Delete'); deleteBtn.type = 'button'; deleteBtn.className = 'header-btn'; deleteBtn.style.marginLeft = '8px';
+  const manageStatus = orderElement('span'); manageStatus.setAttribute('role', 'status'); manageStatus.style.marginLeft = '10px'; manageStatus.style.fontSize = '13px'; manageStatus.style.color = '#666';
+  async function setAbandonedStatus(next) {
+    archiveBtn.disabled = true; deleteBtn.disabled = true;
+    try {
+      const r = await fetch('/admin-abandoned-checkout-status', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: checkout.id, status: next }) });
+      if (reloadIfUnauthorized(r.status)) return;
+      const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Unable to update');
+      checkout.status = next;
+      document.getElementById('abandonedDetailModal').hidden = true;
+      refreshAbandoned();
+    } catch (err) {
+      manageStatus.textContent = err.message || 'Unable to update';
+      archiveBtn.disabled = false; deleteBtn.disabled = false;
+    }
+  }
+  archiveBtn.addEventListener('click', () => setAbandonedStatus(checkout.status === 'archived' ? null : 'archived'));
+  deleteBtn.addEventListener('click', () => {
+    if (!confirm('Delete this abandoned checkout?\n\nThis only hides it from this dashboard — Stripe has no delete for an expired checkout, so it still exists there. There\'s no restore button here; bringing it back needs a direct database fix.')) return;
+    setAbandonedStatus('deleted');
+  });
+  manageRow.append(archiveBtn, deleteBtn, manageStatus);
+  body.append(manageRow);
 }
 document.getElementById('abClose').addEventListener('click', () => { document.getElementById('abandonedDetailModal').hidden = true; });
 document.getElementById('abandonedDetailModal').addEventListener('click', (e) => { if (e.target.id === 'abandonedDetailModal') document.getElementById('abandonedDetailModal').hidden = true; });
@@ -4573,7 +4607,8 @@ async function refreshAbandoned() {
   const status = document.getElementById('abandonedStatus'), list = document.getElementById('abandonedList');
   status.textContent = 'Loading…';
   try {
-    const response = await fetch('/admin-abandoned-checkouts', { cache: 'no-store' });
+    const showArchived = document.getElementById('abandonedShowArchived').checked;
+    const response = await fetch(`/admin-abandoned-checkouts${showArchived ? '?showArchived=1' : ''}`, { cache: 'no-store' });
     if (reloadIfUnauthorized(response.status)) return;
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Abandoned checkouts unavailable');
@@ -4585,6 +4620,7 @@ async function refreshAbandoned() {
   } catch (error) { status.textContent = error.message || 'Abandoned checkouts unavailable'; }
 }
 document.getElementById('abandonedRefresh').addEventListener('click', refreshAbandoned);
+document.getElementById('abandonedShowArchived').addEventListener('change', refreshAbandoned);
 
 // ---- Add order manually modal ----
 function moItemRow(values) {
