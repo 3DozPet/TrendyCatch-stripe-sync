@@ -73,7 +73,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     unsubscribed: false,
   }
 
-  // Welcome codes expire 30 days after they're issued (not 30 days from
+  // Coupon codes expire 30 days after they're issued (not 30 days from
   // signup, which is the same moment for a brand-new code anyway — this
   // field is only ever written once, here, and never refreshed by a later
   // resubscribe). create-checkout.ts checks this at redemption time.
@@ -181,12 +181,12 @@ async function sendCouponEmail(apiKey: string, to: string, code: string): Promis
   const unsubscribeUrl = `https://trendycatch.us/unsubscribe?email=${encodeURIComponent(to)}`
   const html = `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;max-width:520px;margin:0 auto;color:#2b2230;">
     <h2 style="font-size:22px;margin:0 0 12px;">Welcome to TrendyCatch</h2>
-    <p style="font-size:15px;line-height:1.6;">Thanks for signing up. Here is your welcome code:</p>
+    <p style="font-size:15px;line-height:1.6;">Thanks for signing up. Here is your coupon code:</p>
     <p style="font-size:24px;font-weight:800;letter-spacing:2px;background:#f1eaff;border:1px dashed #5a3ec8;border-radius:12px;padding:14px;text-align:center;color:#43299e;">${code}</p>
     <p style="font-size:15px;line-height:1.6;">It takes 10% off (up to 4.95 off, in your own currency) on orders of 49.95 or more. Enter it on any product page before you tap Add to cart.</p>
     <p style="font-size:13px;line-height:1.6;color:#6e6480;">One code per email address, valid for one order of 49.95 or more. Expires 30 days from today.</p>
     <p style="font-size:14px;"><a href="https://trendycatch.us/" style="color:#5a3ec8;font-weight:700;">Shop TrendyCatch</a></p>
-    <p style="font-size:11px;line-height:1.6;color:#9b93a8;margin-top:24px;border-top:1px solid #eee;padding-top:12px;">You're getting this because you asked for a welcome code at trendycatch.us. <a href="${unsubscribeUrl}" style="color:#9b93a8;">Unsubscribe</a></p>
+    <p style="font-size:11px;line-height:1.6;color:#9b93a8;margin-top:24px;border-top:1px solid #eee;padding-top:12px;">You're getting this because you asked for a coupon code at trendycatch.us. <a href="${unsubscribeUrl}" style="color:#9b93a8;">Unsubscribe</a></p>
   </div>`
   try {
     // List-Unsubscribe + List-Unsubscribe-Post (RFC 8058) give Gmail/Yahoo/etc
@@ -201,7 +201,7 @@ async function sendCouponEmail(apiKey: string, to: string, code: string): Promis
       body: JSON.stringify({
         from: "TrendyCatch <support@trendycatch.us>",
         to: [to],
-        subject: "Your TrendyCatch welcome code",
+        subject: "Your TrendyCatch coupon code",
         html,
         headers: {
           "List-Unsubscribe": `<${unsubscribeUrl}>, <mailto:support@trendycatch.us?subject=unsubscribe>`,

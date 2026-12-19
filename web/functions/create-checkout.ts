@@ -182,6 +182,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     return json({ error: "Unknown product" }, 404)
   }
 
+  // Default stock-clearance discount: applies to every product unless it
+  // explicitly sets its own flashDiscount, or opts out with
+  // `flashDiscount: false` / `null` in its catalog entry. Must mirror
+  // web/product.html's client-side DEFAULT_FLASH_DISCOUNT and
+  // product.html.ts's own copy (cookie issuance) so the banner shown and
+  // the discount actually charged always agree. Flat $5 everywhere is also
+  // the hard cap this store uses -- never two discounts at once (see the
+  // "Skipped whenever a welcome/admin coupon already created a discount"
+  // check below), so a shopper is never able to stack this with any other
+  // code for more than $5 off.
+  if (!Object.prototype.hasOwnProperty.call(product, "flashDiscount")) {
+    product.flashDiscount = { windowHours: 3, amounts: { AU: 5, NZ: 5, US: 5, CA: 5, EU: 5 } }
+  }
+
   // Some products can't be delivered everywhere (e.g. not to NZ). Such a
   // product lists the countries it ships to; checkout is refused elsewhere,
   // and Stripe only accepts a shipping address in one of those countries.
@@ -516,14 +530,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       couponParams.set("currency", currency)
       couponParams.set("duration", "once")
       couponParams.set("max_redemptions", "1")
-      couponParams.set("name", couponRecord.discountType ? "Discount code" : "Welcome code")
+      couponParams.set("name", couponRecord.discountType ? "Discount code" : "Coupon code")
       couponParams.set("metadata[welcome_code]", couponCode)
       const couponRes = await fetch("https://api.stripe.com/v1/coupons", { method: "POST", headers: stripeHeaders, body: couponParams.toString() })
       const created: any = await couponRes.json()
       if (!couponRes.ok || !created?.id) throw new Error(created?.error?.message || "coupon create failed")
       stripeCouponId = created.id
     } catch (err) {
-      console.error("Welcome code could not be applied:", err instanceof Error ? err.message : err)
+      console.error("Coupon code could not be applied:", err instanceof Error ? err.message : err)
       return json({ error: "We couldn't apply that code just now. Please try again, or remove it to check out." }, 502)
     }
   }

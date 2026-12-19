@@ -3893,7 +3893,7 @@ function openOrderDetailModal(order, items) {
       .then((d) => {
         if (!d) return;
         couponRow.replaceChildren();
-        if (!d.subscribed) { couponRow.textContent = 'Never signed up for the welcome code.'; return; }
+        if (!d.subscribed) { couponRow.textContent = 'Never signed up for the coupon code.'; return; }
         const codeEl = document.createElement('code'); codeEl.textContent = d.couponCode || '—';
         couponRow.append(document.createTextNode('Code '), codeEl);
         if (!d.couponEmailedAt) couponRow.append(document.createTextNode(' · not yet sent'));

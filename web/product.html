@@ -590,7 +590,6 @@
       <a href="/#productGrid">Shop</a>
       <a href="/blog/">Blog</a>
       <a href="/my-orders.html">My Orders</a>
-      <a href="/#signupForm" class="cta">Get 10% Off</a>
     </div>
     <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
@@ -644,7 +643,7 @@
           <div class="price-note" id="priceNote">Free delivery</div>
         </div>
         <details class="code-box" id="codeBox">
-          <summary>Have a welcome code?</summary>
+          <summary>Have a coupon code?</summary>
           <input type="text" id="couponInput" placeholder="Your code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" />
           <p class="code-note">10% off (up to 4.95 off) on orders of 49.95 or more. One use per code, expires 30 days after it's issued.</p>
         </details>
@@ -901,7 +900,19 @@ function startFlashBanner(prod) {
     clearInterval(window.__tcFlashInterval);
     window.__tcFlashInterval = null;
   }
-  const fd = prod && prod.flashDiscount;
+  // Default stock-clearance offer: every product gets this $5-off,
+  // 3-hour, subscribe-gated flash discount unless it explicitly sets its
+  // own flashDiscount, or opts out with `flashDiscount: false` / `null`.
+  // This keeps the feature applied store-wide, new products included,
+  // without having to touch every product's catalog entry.
+  const DEFAULT_FLASH_DISCOUNT = {
+    windowHours: 3,
+    amounts: { AU: 5, NZ: 5, US: 5, CA: 5, EU: 5 },
+  };
+  const fd =
+    prod && Object.prototype.hasOwnProperty.call(prod, "flashDiscount")
+      ? prod.flashDiscount
+      : DEFAULT_FLASH_DISCOUNT;
   if (!fd || typeof fd.windowHours !== "number") {
     el.style.display = "none";
     return;
@@ -1967,8 +1978,13 @@ function renderProduct() {
 
   startSaleTimer(product.saleTimerHours);
   startFlashBanner(product);
-  maybeShowLimitedTimeDealPopup(product);
-  maybeShowSubscribeSavePopup(product);
+  // Limited-time-deal popup and the full-screen "Subscribe & save" popup
+  // are both turned off site-wide: the inline stock-clearance badge above
+  // already shows the same 3-hour, resets-daily countdown and email box as
+  // soon as the shopper opens the page, and a full-screen overlay is a bad
+  // mobile experience / duplicates that same offer.
+  // maybeShowLimitedTimeDealPopup(product);
+  // maybeShowSubscribeSavePopup(product);
 
   updatePriceDisplay();
 
@@ -2089,7 +2105,7 @@ function renderProduct() {
 }
 
 async function handleBuy(btn) {
-  // Most people never notice the collapsed "Have a welcome code?" box, so
+  // Most people never notice the collapsed "Have a coupon code?" box, so
   // the first time someone taps Add to cart in a session (with no code
   // entered yet) we reveal it as a non-blocking nudge. This used to `return`
   // here and make the shopper tap Add to cart a SECOND time to actually
