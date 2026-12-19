@@ -1002,7 +1002,7 @@ function renderFlashSubscribePrompt(prod, symbol, amount, winMs) {
       const msLeft = winMs - (now - cookie.start);
       textEl.innerHTML = `Subscribe in the next <strong>${formatHms(msLeft)}</strong> to lock in today's extra <strong class="flash-amount">${symbol}${amount} off</strong> at checkout —`;
     } else {
-      textEl.innerHTML = `Today's window has ended — subscribe now and get an extra <strong class="flash-amount">${symbol}${amount} off</strong> when it resets tomorrow —`;
+      textEl.innerHTML = `Today's window has ended — subscribe now to get an extra <strong class="flash-amount">${symbol}${amount} off</strong> on your next visit —`;
     }
   };
   tick();
