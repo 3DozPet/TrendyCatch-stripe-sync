@@ -165,6 +165,16 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   // day, gets a brand-new window starting right now; a visit that already
   // has today's cookie is left untouched so an existing window keeps
   // ticking down instead of being restarted by every page refresh.
+  // Default stock-clearance window: every product gets this unless it
+  // explicitly sets its own flashDiscount, or opts out with
+  // `flashDiscount: false` / `null` in its catalog entry. Keeps the cookie
+  // issuance (and so the live countdown) applied store-wide without having
+  // to edit every product. Must mirror web/product.html's client-side
+  // DEFAULT_FLASH_DISCOUNT and create-checkout.ts's own copy.
+  if (product && !Object.prototype.hasOwnProperty.call(product, "flashDiscount")) {
+    product.flashDiscount = { windowHours: 3 }
+  }
+
   if (product.flashDiscount && env.ORDERS_KV) {
     try {
       const existing = await verifyFlashCookie(request, env.ORDERS_KV, product.id)
