@@ -6893,6 +6893,9 @@
       "closingTitle": "Get the whole family moving",
       "closingSub": "Plug-and-play LED floor projection, delivered free."
     },
-    "saleTimerHours": 72
+    "saleTimerHours": 72,
+    "flashDiscount": {
+      "windowHours": 3
+    }
   }
 ]
