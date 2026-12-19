@@ -1784,6 +1784,13 @@ function renderProduct() {
       if (lower.includes("warm")) return "#ffce85";
       if (lower.includes("cool")) return "#d7ecff";
       if (lower.includes("multi")) return "conic-gradient(from 0deg, #ff5f6d, #ffc371, #47cf73, #3aa0ff, #a66bff, #ff5f6d)";
+      // Character/theme designs (e.g. the LED floor projector's Ladybug /
+      // Dinosaur / Ocean Whale designs) aren't literal colour names, so they
+      // fall through colourFromLabel — give them a themed dot colour instead
+      // of the grey fallback.
+      if (lower.includes("ladybug")) return "#d62828";
+      if (lower.includes("dinosaur")) return "#2e7d32";
+      if (lower.includes("ocean") || lower.includes("whale")) return "#1e88e5";
       return colourFromLabel(key) || "#ccc";
     }
 
