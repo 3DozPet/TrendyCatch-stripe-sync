@@ -47,6 +47,7 @@ const RECOVERY_BACK_BUFFER_MS = 60 * 60 * 1000
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (!env.ORDERS_KV) return reply({ error: 'Session storage is not configured' }, 503)
   if (!(await hasValidSession(request, env.ORDERS_KV))) return reply({ error: 'Unauthorized' }, 401)
+  const showArchived = new URL(request.url).searchParams.get('showArchived') === '1'
 
   const accounts: { label: string; key: string }[] = []
   if (env.STRIPE_SECRET_KEY) accounts.push({ label: 'account 1', key: env.STRIPE_SECRET_KEY })
@@ -114,7 +115,33 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     }
   }
 
+  // Archive/Delete status (migration 0025) -- a local flag per Stripe
+  // session id, since these rows have no other local record of their own.
+  // 'deleted' is always dropped from the list; 'archived' is dropped too
+  // unless the "Show archived" toggle is on, same as Order history.
+  const statusBySession = new Map<string, string>()
+  if (env.ORDERS_DB && raw.length) {
+    try {
+      const rows = await queryInChunks<{ session_id: string; status: string }>(
+        env.ORDERS_DB, raw.map((s) => s.id),
+        (placeholders) => `SELECT session_id, status FROM abandoned_checkout_status WHERE session_id IN (${placeholders})`,
+      )
+      for (const row of rows) statusBySession.set(row.session_id, row.status)
+    } catch (error) {
+      // abandoned_checkout_status may not exist yet if migration 0025 hasn't
+      // been applied -- fail open (nothing hidden) rather than error the
+      // whole panel out, same as every other best-effort lookup above.
+      failures.push(`Archive/delete status lookup failed: ${(error as Error).message}`)
+    }
+  }
+
   const checkouts = raw
+    .filter((s) => {
+      const status = statusBySession.get(s.id)
+      if (status === 'deleted') return false
+      if (status === 'archived' && !showArchived) return false
+      return true
+    })
     .sort((a, b) => Number(b.created || 0) - Number(a.created || 0))
     .slice(0, 200)
     .map((s) => {
@@ -133,6 +160,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
         currency: String(s.currency || '').toUpperCase(),
         amount_total: s.amount_total ?? null,
         recovered,
+        status: statusBySession.get(s.id) || null,
       }
     })
 
