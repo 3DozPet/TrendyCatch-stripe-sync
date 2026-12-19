@@ -528,7 +528,7 @@
 
 <section class="signup">
   <h2>Get 10% off your first order</h2>
-  <p>Sign up and we'll email you a welcome code: 10% off orders of $49.95 or more (up to $4.95 off), valid for 30 days. One code per email. No spam, unsubscribe anytime.</p>
+  <p>Sign up and we'll email you a coupon code: 10% off orders of $49.95 or more (up to $4.95 off), valid for 30 days. One code per email. No spam, unsubscribe anytime.</p>
   <form id="signupForm" class="signup-form">
     <input type="email" id="signupEmail" placeholder="you@example.com" required autocomplete="email" />
     <button type="submit" id="signupBtn">Sign up</button>
@@ -1321,13 +1321,13 @@ document.getElementById("signupForm").addEventListener("submit", async (e) => {
       tcGaEvent(data.alreadySubscribed ? "signup_repeat" : "generate_lead", { lead_source: visitorSource, form: "welcome_coupon" });
       msg.className = "signup-msg success";
       msg.textContent = data.couponUsed
-        ? "Looks like you've already used your welcome code on a past order."
+        ? "Looks like you've already used your coupon code on a past order."
         : data.alreadySubscribed
           ? (data.emailed
-              ? "You're already on the list — we've re-sent your welcome code, check your inbox (and spam folder)."
-              : "You're already on the list — your welcome code was already emailed to this address. Check your spam folder, or email support@trendycatch.us.")
+              ? "You're already on the list — we've re-sent your coupon code, check your inbox (and spam folder)."
+              : "You're already on the list — your coupon code was already emailed to this address. Check your spam folder, or email support@trendycatch.us.")
           : data.emailed
-            ? "You're on the list — check your inbox (and spam folder) for your welcome code."
+            ? "You're on the list — check your inbox (and spam folder) for your coupon code."
             : "You're on the list, but we couldn't email your code just now. Email support@trendycatch.us and we'll send it.";
       emailInput.value = "";
     } else {

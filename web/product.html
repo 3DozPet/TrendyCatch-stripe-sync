@@ -642,8 +642,8 @@
           <div class="trade-pill" id="tradePill" style="display:none;">Trade price</div>
           <div class="price-note" id="priceNote">Free delivery</div>
         </div>
-        <details class="code-box" id="codeBox" style="display:none;">
-          <summary>Have a welcome code?</summary>
+        <details class="code-box" id="codeBox">
+          <summary>Have a coupon code?</summary>
           <input type="text" id="couponInput" placeholder="Your code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" />
           <p class="code-note">10% off (up to 4.95 off) on orders of 49.95 or more. One use per code, expires 30 days after it's issued.</p>
         </details>
@@ -2105,7 +2105,7 @@ function renderProduct() {
 }
 
 async function handleBuy(btn) {
-  // Most people never notice the collapsed "Have a welcome code?" box, so
+  // Most people never notice the collapsed "Have a coupon code?" box, so
   // the first time someone taps Add to cart in a session (with no code
   // entered yet) we reveal it as a non-blocking nudge. This used to `return`
   // here and make the shopper tap Add to cart a SECOND time to actually

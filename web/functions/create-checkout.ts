@@ -530,14 +530,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       couponParams.set("currency", currency)
       couponParams.set("duration", "once")
       couponParams.set("max_redemptions", "1")
-      couponParams.set("name", couponRecord.discountType ? "Discount code" : "Welcome code")
+      couponParams.set("name", couponRecord.discountType ? "Discount code" : "Coupon code")
       couponParams.set("metadata[welcome_code]", couponCode)
       const couponRes = await fetch("https://api.stripe.com/v1/coupons", { method: "POST", headers: stripeHeaders, body: couponParams.toString() })
       const created: any = await couponRes.json()
       if (!couponRes.ok || !created?.id) throw new Error(created?.error?.message || "coupon create failed")
       stripeCouponId = created.id
     } catch (err) {
-      console.error("Welcome code could not be applied:", err instanceof Error ? err.message : err)
+      console.error("Coupon code could not be applied:", err instanceof Error ? err.message : err)
       return json({ error: "We couldn't apply that code just now. Please try again, or remove it to check out." }, 502)
     }
   }
