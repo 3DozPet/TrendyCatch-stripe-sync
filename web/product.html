@@ -915,21 +915,18 @@ function startFlashBanner(prod) {
   // No discount amount configured for this product (or this country):
   // show a plain "stock clearance" countdown with no discount wording and
   // no subscribe gate -- there's nothing to unlock, so there's nothing to
-  // ask for an email for. Still the same real per-visitor window the
-  // cookie above tracks, just displayed without a dollar figure attached.
+  // ask for an email for. Always-on urgency: an epoch-aligned recurring
+  // cycle (same maths as the "Sale ends in" pill / LTD popup), so it keeps
+  // counting down and resets straight to a fresh countdown rather than
+  // ever showing a dead "window has ended, check back tomorrow" state.
   if (!hasDiscount) {
     formEl.style.display = "none";
+    el.classList.remove("is-upcoming");
     const tick = () => {
-      const cookie = readFlashCookie(prod.id);
       const now = Date.now();
-      const active = !!cookie && cookie.day === todayUtcDate() && (now - cookie.start) < winMs;
-      el.classList.toggle("is-upcoming", !active);
-      if (active) {
-        const msLeft = winMs - (now - cookie.start);
-        textEl.innerHTML = `Stock clearance ends in <strong>${formatHms(msLeft)}</strong> — don't miss it!`;
-      } else {
-        textEl.innerHTML = `Today's stock clearance window has ended — check back tomorrow`;
-      }
+      const cycleStart = Math.floor(now / winMs) * winMs;
+      const msLeft = cycleStart + winMs - now;
+      textEl.innerHTML = `Stock clearance ends in <strong>${formatHms(msLeft)}</strong> — don't miss it!`;
     };
     tick();
     window.__tcFlashInterval = setInterval(tick, 1000);
