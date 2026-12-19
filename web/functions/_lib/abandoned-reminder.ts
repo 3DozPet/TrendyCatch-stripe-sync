@@ -7,6 +7,22 @@ export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>)[c])
 }
 
+// Shown in both abandoned-cart emails only when this specific checkout
+// already has the $5 flash-clearance discount baked into its total (see
+// create-checkout.ts's `metadata[flash_discount]` — only ever set when the
+// coupon was actually created and attached at checkout time). Never invents
+// a discount for a session that doesn't have one: the figure below always
+// matches what's really already reflected in amount_total further down the
+// email, so nothing here can overpromise. The discount, once attached to
+// this Checkout Session, stays good for as long as the session itself
+// does (Stripe's own ~24h expiry) — it isn't re-tied to the shopper's
+// original 3-hour on-site window, so this is accurate for both the quick
+// nudge (~1h in) and the final reminder (sent close to that 24h expiry).
+function flashDiscountBannerHtml(session: any): string {
+  if (session?.metadata?.flash_discount !== '1') return ''
+  return `<div style="margin:0 0 18px;padding:10px 14px;border-radius:8px;background:#f1eaff;border:1px solid #d8c6ff;color:#4a2f8f;font-size:13.5px;font-weight:bold;">Your $5 off is already locked into the total below — it just hasn't been paid yet.</div>`
+}
+
 export function buildReminderEmailHtml(session: any): string {
   const name = session.customer_details?.name || ''
   const items = Array.isArray(session.line_items?.data) ? session.line_items.data : []
@@ -31,6 +47,7 @@ export function buildReminderEmailHtml(session: any): string {
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px 20px;color:#222;">
     <h2 style="margin:0 0 6px;">Still thinking it over${name ? ', ' + escapeHtml(name.split(' ')[0]) : ''}?</h2>
     <p style="margin:0 0 18px;color:#555;">You left this in your cart at TrendyCatch. It's still here whenever you're ready.</p>
+    ${flashDiscountBannerHtml(session)}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${itemRows}</table>
     <p style="margin:20px 0 0;color:#555;">Total: ${currency} ${amount.toFixed(2)}</p>
     <p style="margin:24px 0 0;font-size:12.5px;color:#999;">If you've already sorted this out elsewhere, no need to do anything — just ignore this email.</p>
@@ -121,6 +138,7 @@ export function buildQuickNudgeEmailHtml(session: any): string {
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px 20px;color:#222;">
     <h2 style="margin:0 0 6px;">You left something behind${name ? ', ' + escapeHtml(name.split(' ')[0]) : ''}</h2>
     <p style="margin:0 0 18px;color:#555;">Your cart's saved and waiting at TrendyCatch, whenever you're ready to grab it.</p>
+    ${flashDiscountBannerHtml(session)}
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">${itemRows}</table>
     <p style="margin:20px 0 0;color:#555;">Total: ${currency} ${amount.toFixed(2)}</p>
     <p style="margin:24px 0 0;font-size:12.5px;color:#999;">Already sorted elsewhere? No need to do anything — just ignore this email.</p>
