@@ -951,7 +951,7 @@ function startFlashBanner(prod) {
   // "subscribe to unlock" prompt here instead of a countdown that would
   // otherwise promise a discount this shopper can't actually redeem yet.
   if (localStorage.getItem("tc_subscribed") !== "1") {
-    renderFlashSubscribePrompt(prod, symbol, amount);
+    renderFlashSubscribePrompt(prod, symbol, amount, winMs);
     return;
   }
   formEl.style.display = "none";
@@ -980,11 +980,10 @@ function startFlashBanner(prod) {
 // homepage's "Get 10% off" form uses (one subscriber list either way),
 // which is also what sets the signed tc_subscribed cookie
 // create-checkout.ts checks before issuing the coupon.
-function renderFlashSubscribePrompt(prod, symbol, amount) {
+function renderFlashSubscribePrompt(prod, symbol, amount, winMs) {
   const el = document.getElementById("flashBanner");
   const textEl = document.getElementById("flashBannerText");
   const formEl = document.getElementById("flashSubscribeForm");
-  const winMs = prod.flashDiscount.windowHours * 60 * 60 * 1000;
   formEl.style.display = "";
 
   // Show today's real per-visitor window ticking down even before this
@@ -1003,7 +1002,7 @@ function renderFlashSubscribePrompt(prod, symbol, amount) {
       const msLeft = winMs - (now - cookie.start);
       textEl.innerHTML = `Subscribe in the next <strong>${formatHms(msLeft)}</strong> to lock in today's extra <strong class="flash-amount">${symbol}${amount} off</strong> at checkout —`;
     } else {
-      textEl.innerHTML = `Today's window has ended — subscribe now and get an extra <strong class="flash-amount">${symbol}${amount} off</strong> when it resets tomorrow —`;
+      textEl.innerHTML = `Today's window has ended — subscribe now to get an extra <strong class="flash-amount">${symbol}${amount} off</strong> on your next visit —`;
     }
   };
   tick();
@@ -1110,7 +1109,14 @@ function escapeHtml(str) {
 // rest of this session — Add to cart keeps working with no email on file
 // either way, they just don't get the flash discount until they subscribe.
 function maybeShowSubscribeSavePopup(prod) {
-  const fd = prod && prod.flashDiscount;
+  const DEFAULT_FLASH_DISCOUNT = {
+    windowHours: 3,
+    amounts: { AU: 5, NZ: 5, US: 5, CA: 5, EU: 5 },
+  };
+  const fd =
+    prod && Object.prototype.hasOwnProperty.call(prod, "flashDiscount")
+      ? prod.flashDiscount
+      : DEFAULT_FLASH_DISCOUNT;
   const amount = fd && fd.amounts ? fd.amounts[currentCountry] : undefined;
   if (!fd || typeof amount !== "number" || amount <= 0) return;
   if (localStorage.getItem("tc_subscribed") === "1") return;
